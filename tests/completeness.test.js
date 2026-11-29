@@ -100,6 +100,40 @@ test('Nearest-newer pages with a silently capped relay do not skip nearer second
   assert.ok(page.length>0);assert.equal(page.at(-1).created_at,anchor.created_at+1);
   assert.deepEqual(page.map(e=>e.created_at),Array.from({length:page.length},(_,i)=>anchor.created_at+page.length-i));
 });
+test('A short exact-second response does not claim that its unseen same-second suffix is exhausted', async () => {
+  const data=Array.from({length:80},(_,i)=>event(i+1,100)),c=connection(data,3);
+  const result=await readPage(c,{kinds:[1],since:100,until:100,limit:30});
+  assert.equal(result.source.count,3);assert.equal(result.source.exhausted,false);
+  assert.equal(result.source.boundaryUncertain,true);
+});
+test('A silently capped upward same-second prefix cannot skip the thirty nearest events', async () => {
+  const data=Array.from({length:80},(_,i)=>event(i+1,100)),c=connection(data,3),{pager}=paged([c]),anchor=data[60];
+  pager.events.set(anchor.id,anchor);
+  assert.deepEqual(await pager.load('newer',anchor,100),[]);
+  assert.deepEqual(c.calls.map(fs=>fs[0].limit),[30,60],'try one larger limit, then stop the unchanged prefix');
+  assert.equal(pager.search.blocked,true);assert.match(pager.warning,/件数制限/);
+  assert.deepEqual([...pager.events.values()],[anchor]);
+  assert.deepEqual(await pager.load('newer',anchor,100),[]);
+  assert.equal(c.calls.length,2,'the unresolved cursor must not resend the same ineffective requests');
+  await pager.load('latest',null,100);assert.equal(pager.search,null);
+});
+test('Larger same-second limits that reach the anchor still return the nearest thirty', async () => {
+  const data=Array.from({length:80},(_,i)=>event(i+1,100)),c=connection(data),{pager}=paged([c]);
+  const page=await pager.load('newer',data[60],100);
+  assert.deepEqual(page,data.slice(30,60));assert.deepEqual(c.calls.map(fs=>fs[0].limit),[30,60,120]);
+});
+test('A true short peer above a missing anchor is conservatively indistinguishable from a hidden same-second cap', async () => {
+  const anchor=event(61,100),short=[event(1,100),event(2,100),event(3,100)],c=connection(short),{pager}=paged([c]);
+  assert.deepEqual(await pager.load('newer',anchor,100),[]);
+  assert.equal(c.calls.length,2);assert.equal(pager.search.blocked,true);
+  assert.match(pager.warning,/最新/);
+});
+test('A peer missing the exact anchor can still prove coverage by returning an older same-second ID', async () => {
+  const data=Array.from({length:80},(_,i)=>event(i+1,100)),anchor=data[60];
+  const {pager}=paged([connection(data),connection(data.filter(e=>e.id!==anchor.id))]);
+  assert.deepEqual(await pager.load('newer',anchor,100),data.slice(30,60));
+  assert.equal(pager.search,null);
+});
 test('Saturation is evaluated per filter rather than from the merged union', async () => {
   const authors=[key(1),key(2)],data=authors.flatMap((author,j)=>Array.from({length:20},(_,i)=>event(j*100+i+1,100,author)));
   let calls=0;const pager=new EventPager(async fs=>{calls++;return {events:data,complete:true,errors:[]};},authors.map(author=>({kinds:[1],authors:[author]})));

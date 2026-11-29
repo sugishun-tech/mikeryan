@@ -80,17 +80,19 @@ test('Late replies after navigation cannot install relationship evidence in a ne
 });
 
 import { FollowerDirectory } from '../js/social/followers.js';
+import { ProfileView } from '../js/profiles/view.js';
 const relayA='wss://a.example/', relayB='wss://b.example/';
-function directoryWith({events=[],own=contact(owner,100),relays=[relayA],reverseMissing=[],fail={},direct,cap=Infinity}={}) {
+function directoryWith({events=[],own=contact(owner,100),relays=[relayA],reverseMissing=[],fail={},ignored=[],direct,cap=Infinity}={}) {
  const s=socialWith(k=>direct?.(k) ?? result(k===owner?(own?[own]:[]):events.filter(e=>e.pubkey===k)));
  const repo=s.repo, requests=[];repo.readRelays=()=>relays;
  repo.query=async (filters,options)=>{
    requests.push({filters,options});const relay=options.relays[0];
+   if(ignored.includes(relay))return {events:[],complete:false,errors:[],ignored:[{relay,reason:'blocked: kind not allowed'}]};
    if(fail[relay]) return result(typeof fail[relay]==='object'?fail[relay].events??[]:[],false);
    const found=sortEvents(filters.flatMap(f=>sortEvents(events.filter(e=>!reverseMissing.includes(e.pubkey)&&matchesFilter(e,f))).slice(0,Math.min(f.limit,cap))));
    return result(found);
  };
- return {directory:new FollowerDirectory(repo,s,owner),repo,s,requests,fail};
+ return {directory:new FollowerDirectory(repo,s,owner),repo,s,requests,fail,ignored};
 }
 test('Directory construction and read-state inspection perform no automatic network reads',()=>{
  const h=directoryWith();assert.equal(h.requests.length,0);assert.equal(h.directory.displayed.size,0);
@@ -105,6 +107,46 @@ test('An offline relay cannot hide another relay\'s confirmed followers',async()
  const page=await h.directory.next();assert.deepEqual(page.users,[a]);assert.equal(page.exhausted,false);
  assert.match(page.warning,/取得できません/);
  assert.equal(h.directory.streams[1].pager.events.size,0);
+});
+
+test('A refused follower lane is skipped for the rest of its traversal and does not prevent completion',async()=>{
+ const h=directoryWith({events:[contact(a,200,[owner])],relays:[relayA,relayB],ignored:[relayA]});
+ const first=await h.directory.next();assert.deepEqual(first.users,[a]);
+ assert.equal(h.directory.skippedCount,1);assert.equal(h.directory.discoveryConfirmed,true);
+ assert.doesNotMatch(first.warning,/blocked|取得できません/);
+ await h.directory.next();assert.equal(h.directory.exhausted,true);
+ await h.directory.next();assert.equal(h.requests.filter(r=>r.options.relays[0]===relayA).length,1);
+});
+
+test('All refused follower lanes terminate without repeated reads or claiming a successful discovery',async()=>{
+ const h=directoryWith({relays:[relayA,relayB],ignored:[relayA,relayB]});
+ const first=await h.directory.next();assert.deepEqual(first.users,[]);
+ assert.equal(h.directory.exhausted,true);assert.equal(h.directory.discoveryConfirmed,false);
+ assert.match(first.warning,/対応するリレーがありません/);
+ const count=h.requests.length;await h.directory.next();assert.equal(h.requests.length,count);
+});
+
+test('An explicit follower refresh re-evaluates a previously refused relay',async()=>{
+ const h=directoryWith({events:[contact(a,200,[owner])],ignored:[relayA]});
+ await h.directory.next();h.ignored.length=0;
+ const fresh=new FollowerDirectory(h.repo,h.s,owner);
+ assert.deepEqual((await fresh.next()).users,[a]);assert.equal(fresh.skippedCount,0);
+ assert.equal(h.requests.filter(r=>r.options.relays[0]===relayA).length,2);
+});
+
+test('All refused discovery lanes preserve an existing follower view even if the owner list was readable',async()=>{
+ const h=directoryWith({ignored:[relayA]}),rows=new Map([[a,{name:'existing row'}]]),old={name:'existing directory'};
+ const view={app:{repo:h.repo,social:h.s},owner,list:{isConnected:true},rowNodes:rows,listStatus:{textContent:'existing'},followerDirectory:old};
+ await ProfileView.prototype.followers.call(view);
+ assert.equal(view.rowNodes,rows);assert.equal(view.followerDirectory,old);
+ assert.match(view.listStatus.textContent,/一覧を維持/);
+});
+
+test('All failed discovery lanes cannot replace existing followers with only readable own mutuals',async()=>{
+ const h=directoryWith({fail:{[relayA]:true}}),rows=new Map([[a,{}]]);
+ const view={app:{repo:h.repo,social:h.s},owner,list:{isConnected:true},rowNodes:rows};
+ await assert.rejects(ProfileView.prototype.followers.call(view),/一覧を維持/);
+ assert.equal(view.rowNodes,rows);
 });
 test('A partial timed-out discovery response retains positive users without advancing that relay cursor',async()=>{
  const e=contact(a,200,[owner]);const h=directoryWith({events:[e],fail:{[relayA]:{events:[e]}}});

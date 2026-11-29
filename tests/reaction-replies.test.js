@@ -138,6 +138,13 @@ test('Incomplete own-like lookup cannot be treated as permission to sign a new l
   browser(t);const h=harness({queryHook:async()=>({events:[],complete:false,errors:[{relay:'wss://b.example/',reason:'offline'}]})});
   await assert.rejects(h.replies.like(received));assert.equal(h.calls.signs.length,0);assert.equal(h.calls.publishes.length,0);
 });
+
+test('A skipped rate-limited relay cannot establish absence of an existing reply like',async t=>{
+  browser(t);const h=harness({queryHook:async()=>({events:[],complete:true,errors:[],
+    ignored:[{relay:'wss://a.example/',reason:'rate-limited: busy'}]})});
+  await assert.rejects(h.replies.like(received),/既存のいいね/);
+  assert.equal(h.calls.signs.length,0);assert.equal(h.calls.publishes.length,0);
+});
 test('Spoofing a p tag does not make somebody else’s post an incoming reaction',async t=>{
   browser(t);const spoof=reaction([['e',otherPost.id],['p',alice]]);const h=harness({source:[...fixtures.events,spoof]});
   await assert.rejects(h.replies.like(spoof));assert.equal(h.calls.signs.length,0);assert.equal(h.calls.publishes.length,0);
@@ -161,6 +168,44 @@ test('Partial acceptance turns the heart red and retry targets only failed relay
   await h.replies.like(received);assert.equal(h.replies.state(received).status,'liked');
   const pending=await h.replies.pendingRows();assert.equal(pending.length,1);await h.replies.retry(pending[0].event);
   assert.deepEqual(h.calls.publishes[1].relays,['wss://b.example/']);assert.equal(h.calls.signs.length,1);
+});
+
+test('A refused reaction relay is terminal and does not produce a retry row after another accepts',async t=>{
+  browser(t);const h=harness({publishHook:async({relays})=>({results:relays.map((relay,i)=>i
+    ? {relay,accepted:false,ignored:true,retryable:false,reason:'blocked: kind not allowed'}
+    : {relay,accepted:true})})});
+  await h.replies.like(received);assert.equal(h.replies.state(received).status,'liked');
+  assert.deepEqual(await h.replies.pendingRows(),[]);
+  assert.deepEqual(await h.storage.get(`outbox:${alice}`),[]);
+  const before=h.calls.queries.length;await h.replies.prepare([received]);assert.equal(h.calls.queries.length,before);
+});
+
+test('All refused reaction destinations preserve an unsent state without signing again or offering retry',async t=>{
+  browser(t);const h=harness({publishHook:async({relays})=>({results:relays.map(relay=>({
+    relay,accepted:false,ignored:true,retryable:false,reason:'blocked: kind not allowed'}))})});
+  assert.equal(await h.replies.like(received),null);assert.equal(h.replies.state(received).status,'rejected');
+  assert.deepEqual(await h.replies.pendingRows(),[]);
+  const exact=h.calls.publishes[0].event;
+  assert.equal(await h.replies.retry(exact),null);assert.equal(await h.replies.like(received),null);
+  assert.equal(h.calls.signs.length,1);assert.equal(h.calls.publishes.length,1);
+  const fresh=harness();await fresh.replies.prepare([received]);
+  assert.equal(fresh.replies.state(received).status,'rejected');assert.equal(fresh.calls.queries.length,0);
+});
+
+test('Reaction retry keeps refused destinations excluded even when the generic outbox is missing',async t=>{
+  browser(t);let first=true;const h=harness({publishHook:async({relays})=>{
+    const results=first?[{relay:relays[0],accepted:true},
+      {relay:relays[1],accepted:false,ignored:true,retryable:false,reason:'blocked: kind not allowed'},
+      {relay:relays[2],accepted:false,reason:'timeout'}]:relays.map(relay=>({relay,accepted:true}));
+    first=false;return {results};
+  }});
+  h.settings.value.relays.push('wss://c.example/');
+  await h.replies.like(received);const rows=await h.replies.pendingRows();assert.equal(rows.length,1);
+  await h.storage.delete(`outbox:${alice}`);await h.replies.retry(rows[0].event);
+  assert.deepEqual(h.calls.publishes[1].relays,['wss://c.example/']);assert.equal(h.calls.signs.length,1);
+  assert.deepEqual(await h.replies.pendingRows(),[]);
+  const record=(await h.storage.get(`reaction-replies:${alice}`))[received.id];
+  assert.equal(record.results.find(r=>r.relay==='wss://b.example/').ignored,true);
 });
 test('Without durable storage no signed reply reaches the network',async t=>{
   const env=browser(t);env.storage.setItem=()=>{throw Error('quota');};const h=harness();

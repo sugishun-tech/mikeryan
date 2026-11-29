@@ -1,9 +1,22 @@
-import { LIMITS } from '../core/config.js?v=1.3.5';
-import { matchesFilter, nowSeconds, sleep } from '../core/utils.js?v=1.3.5';
-import { verifyEvent, validEventShape, eventSizeLimit, isPublicList } from '../core/crypto.js?v=1.3.5';
+import { LIMITS } from '../core/config.js?v=1.3.6';
+import { matchesFilter, nowSeconds, sleep } from '../core/utils.js?v=1.3.6';
+import { verifyEvent, validEventShape, eventSizeLimit, isPublicList } from '../core/crypto.js?v=1.3.6';
 
+const encoder = new TextEncoder();
+/** A refusal applies to this operation, not to every kind on this relay. */
+export function isRelayRefusal(reason) {
+  if (typeof reason !== 'string') return false;
+  const text = reason.slice(0, 2048).trim();
+  return /^(blocked|restricted|auth-required|payment-required|pow|invalid|unsupported|mute|rate-limited):/i.test(text)
+    || /\b(?:event[ -]+)?kinds?\b.{0,96}\b(?:not[ -]+(?:allowed|supported|accepted|permitted|allowlisted)|disallowed|unsupported|forbidden|disabled)\b/i.test(text)
+    || /\b(?:unsupported|disallowed|forbidden)[ -]+(?:event[ -]+)?kinds?\b/i.test(text)
+    || /\b(?:authentication|auth|payment|registration)\s+(?:is\s+)?required\b/i.test(text);
+}
 export class RelayError extends Error {
-  constructor(message, relay, partial = []) { super(message); this.name = 'RelayError'; this.relay = relay; this.partial = partial; }
+  constructor(message, relay, partial = [], { ignored = false } = {}) {
+    super(message); this.name = 'RelayError'; this.relay = relay; this.partial = partial;
+    this.ignored = ignored; this.retryable = !ignored;
+  }
 }
 export function cooldownFor(reason, failures = 1, random = Math.random) {
   if (/^(blocked|restricted|auth-required|pow|invalid|unsupported):/i.test(reason)) return 3600000;
@@ -16,24 +29,36 @@ export class RelayConnection {
   constructor(url, storage, { socketFactory = url => new WebSocket(url), verify = verifyEvent, gap = 1200, timeout = LIMITS.requestTimeout } = {}) {
     this.url = url; this.storage = storage; this.socketFactory = socketFactory; this.verify = verify;
     this.gap = gap; this.timeout = timeout; this.socket = null; this.connecting = null;
-    this.queue = Promise.resolve(); this.queued = 0; this.lastSent = 0; this.sequence = 0;
+    this.queue = Promise.resolve(); this.queued = 0; this.lastSent = 0; this.sequence = 0; this.epoch = 0;
+    this.cancelConnect = null;
     this.pending = new Map(); this.idleTimer = null; this.challenge = null;
     this.health = { until: 0, failures: 0, reason: '' };
     this.stats = { connections: 0, requests: 0, closes: 0, publishes: 0, events: 0, invalid: 0, sentBytes: 0, receivedBytes: 0 };
-    this.ready = storage.get(`health:${url}`).then(h => { if (h) this.health = h; });
+    this.ready = storage.get(`health:${url}`).then(h => {
+      if (!h || !Number.isFinite(h.until) || !Number.isFinite(h.failures) || typeof h.reason !== 'string') return;
+      // Older versions applied an hour-long global ban after a kind refusal.
+      // Keep transport/rate-limit cooldowns, but discard that obsolete ban.
+      if (isRelayRefusal(h.reason) && !/^rate-limited:/i.test(h.reason) && h.ignored !== false) {
+        return storage.delete(`health:${url}`);
+      }
+      this.health = {...h, ignored: h.ignored === true || /^rate-limited:/i.test(h.reason)};
+    }).catch(() => {});
   }
-  async penalize(reason) {
-    this.health = { failures: this.health.failures + 1, reason, until: Date.now() + cooldownFor(reason, this.health.failures + 1) };
-    await this.storage.set(`health:${this.url}`, this.health, 86400000);
+  async penalize(reason, ignored = false) {
+    this.health = { failures: this.health.failures + 1, reason, until: Date.now() + cooldownFor(reason, this.health.failures + 1), ignored };
+    try { await this.storage.set(`health:${this.url}`, this.health, 86400000); } catch { /* Cooldown still applies in this connection. */ }
   }
-  async succeeded() { this.health = { until: 0, failures: 0, reason: '' }; await this.storage.delete(`health:${this.url}`); }
+  async succeeded() { this.health = { until: 0, failures: 0, reason: '' }; try { await this.storage.delete(`health:${this.url}`); } catch {} }
   enqueue(task, { allowAuth = false } = {}) {
     if (this.queued >= 30) return Promise.reject(new RelayError('通信待ちが多いため、この操作を中断しました', this.url));
-    this.queued++;
+    this.queued++; const epoch = this.epoch;
     const run = this.queue.then(async () => {
       await this.ready;
-      if (this.health.until > Date.now() && !allowAuth) throw new RelayError(`${this.health.reason}（${Math.ceil((this.health.until - Date.now()) / 1000)}秒休止中）`, this.url);
-      await sleep(Math.max(0, this.lastSent + this.gap - Date.now()));
+      if (epoch !== this.epoch) throw new RelayError('error: 接続を終了しました', this.url);
+      if (this.health.until > Date.now() && !allowAuth) throw new RelayError(`${this.health.reason}（${Math.ceil((this.health.until - Date.now()) / 1000)}秒休止中）`, this.url, [], {ignored: this.health.ignored === true});
+      const delay = this.lastSent + this.gap - Date.now();
+      if (delay > 0) await sleep(delay);
+      if (epoch !== this.epoch) throw new RelayError('error: 接続を終了しました', this.url);
       return task();
     });
     this.queue = run.catch(() => {}).finally(() => { this.queued--; this.armIdle(); });
@@ -46,9 +71,10 @@ export class RelayConnection {
     this.connecting = new Promise((resolve, reject) => {
       let settled = false, socket;
       const fail = reason => {
-        if (!settled) { settled = true; clearTimeout(timer); reject(new RelayError(reason, this.url)); }
+        if (!settled) { settled = true; clearTimeout(timer); reject(reason instanceof RelayError ? reason : new RelayError(reason, this.url)); }
       };
       const timer = setTimeout(() => { fail('error: 接続タイムアウト'); socket?.close(); }, LIMITS.connectionTimeout);
+      this.cancelConnect = () => { const error = new RelayError('error: 接続を終了しました', this.url); error.cancelled = true; fail(error); };
       try { socket = this.socketFactory(this.url); this.socket = socket; } catch (e) { fail(e.message); return; }
       socket.onopen = () => { if (settled) { socket.close(); return; } settled = true; clearTimeout(timer); this.stats.connections++; resolve(); };
       socket.onmessage = event => { if (this.socket === socket) this.onMessage(event.data); };
@@ -59,18 +85,18 @@ export class RelayConnection {
         this.socket = null; this.challenge = null;
         for (const p of [...this.pending.values()]) p.fail('error: 接続が切れました');
       };
-    }).catch(async error => { await this.penalize(error.message); throw error; }).finally(() => { this.connecting = null; });
+    }).catch(async error => { if (!error.cancelled) await this.penalize(error.message); throw error; }).finally(() => { this.connecting = null; this.cancelConnect = null; });
     return this.connecting;
   }
   send(message) {
     if (this.socket?.readyState !== 1) throw new RelayError('error: 接続されていません', this.url);
-    const text = JSON.stringify(message); this.stats.sentBytes += new TextEncoder().encode(text).length;
+    const text = JSON.stringify(message); this.stats.sentBytes += encoder.encode(text).length;
     if (message[0] !== 'CLOSE') this.lastSent = Date.now();
     this.socket.send(text);
   }
   onMessage(raw) {
     if (typeof raw !== 'string') { this.stats.invalid++; return; }
-    const bytes = raw.length > LIMITS.frameBytes ? raw.length : new TextEncoder().encode(raw).length;
+    const bytes = raw.length > LIMITS.frameBytes ? raw.length : encoder.encode(raw).length;
     if (bytes > LIMITS.frameBytes) {
       this.stats.invalid++;
       for (const p of [...this.pending.values()]) p.fail('restricted: 応答が受信サイズ上限を超えました。空の一覧としては扱いません');
@@ -80,29 +106,38 @@ export class RelayConnection {
     let msg; try { msg = JSON.parse(raw); } catch { return; }
     if (!Array.isArray(msg)) return;
     if (msg[0] === 'AUTH' && typeof msg[1] === 'string' && msg[1].length < 4096) { this.challenge = msg[1]; return; }
-    const pending = this.pending.get(msg[1]);
     if (msg[0] === 'NOTICE') {
-      if (typeof msg[1] === 'string' && /^(rate-limited|blocked|restricted):/i.test(msg[1])) {
-        for (const p of [...this.pending.values()]) p.fail(msg[1]);
+      // NOTICE has no subscription id. Each connection runs only one request,
+      // so a narrowly recognized refusal can end it without a timeout/retry.
+      if (isRelayRefusal(msg[1])) {
+        for (const p of [...this.pending.values()]) p.fail(msg[1], {remote: true});
       }
       return;
     }
+    if (typeof msg[1] !== 'string') return;
+    const pending = this.pending.get(msg[1]);
     if (!pending) return;
     if (msg[0] === 'EVENT' && pending.event) pending.event(msg[2]);
     else if (msg[0] === 'EOSE' && pending.eose) pending.eose();
-    else if (msg[0] === 'CLOSED') pending.fail(String(msg[2] || 'error: リレーが購読を終了しました'));
-    else if (msg[0] === 'OK' && pending.ok) pending.ok(msg[2] === true, String(msg[3] ?? ''));
+    else if (msg[0] === 'CLOSED' && pending.event) pending.fail(typeof msg[2] === 'string' && msg[2] ? msg[2] : 'error: リレーが購読を終了しました', {remote: true, serverClosed: true});
+    else if (msg[0] === 'OK' && pending.ok && typeof msg[2] === 'boolean' && typeof msg[3] === 'string') pending.ok(msg[2], msg[3]);
   }
   query(filters) {
     return this.enqueue(async () => {
       await this.connect();
       return new Promise((resolve, reject) => {
         const id = `m${++this.sequence}`; const found = new Map(); let closed = false;
-        let verification = Promise.resolve(), received = 0, verificationFailed = false;
+        let verification = Promise.resolve(), received = 0, verificationFailed = false, discarded = false;
         const maximum = Math.min(6000, Math.max(1, filters.reduce((n,f) => n + (f.limit || 30), 0)) * 2);
-        const finish = async (error = null) => {
+        const finish = async (error = null, {remote = false, serverClosed = false, cancelled = false} = {}) => {
           if (closed) return; closed = true; clearTimeout(timer); this.pending.delete(id);
-          if (this.socket?.readyState === 1) { try { this.send(['CLOSE', id]); this.stats.closes++; } catch {} }
+          if (!serverClosed && this.socket?.readyState === 1) { try { this.send(['CLOSE', id]); this.stats.closes++; } catch {} }
+          if (cancelled || (remote && isRelayRefusal(error))) {
+            // Do not wait for expensive queued signature checks after refusal.
+            discarded = true;
+            if (!cancelled && /^rate-limited:/i.test(error)) await this.penalize(error, true);
+            reject(new RelayError(error, this.url, [], {ignored: !cancelled})); return;
+          }
           await verification;
           if (verificationFailed && !error) error = 'error: 署名検証を完了できませんでした';
           if (error) { await this.penalize(error); reject(new RelayError(error, this.url, [...found.values()])); }
@@ -110,12 +145,12 @@ export class RelayConnection {
         };
         const timer = setTimeout(() => finish('error: EOSEタイムアウト'), this.timeout);
         this.pending.set(id, {
-          fail: reason => void finish(reason), eose: () => void finish(),
+          fail: (reason, context) => void finish(reason, context), eose: () => void finish(),
           event: event => {
             if (closed) return;
             if (++received > maximum) { void finish('restricted: 応答件数の上限を超えました'); return; }
             if (isPublicList(event) && ((event.tags?.length > LIMITS.listTags) ||
-                new TextEncoder().encode(JSON.stringify(event)).length > eventSizeLimit(event))) {
+                encoder.encode(JSON.stringify(event)).length > eventSizeLimit(event))) {
               void finish('restricted: 公開リストが受信サイズ上限を超えました。空の一覧としては扱いません'); return;
             }
             const exactReplacement = [0,3,10000,10002].includes(event?.kind) &&
@@ -125,8 +160,13 @@ export class RelayConnection {
             }
             if (!filters.some(f => matchesFilter(event, f))) { this.stats.invalid++; return; }
             verification = verification.then(async () => {
+              // Request-local deduplication saves repeated signature work; it
+              // never persists fetched events or trusts an unverified copy.
+              if (discarded || found.has(event.id)) return;
               try {
-                if (await this.verify(event)) {found.set(event.id, event); this.stats.events++;}
+                const valid = await this.verify(event);
+                if (discarded) return;
+                if (valid) {found.set(event.id, event); this.stats.events++;}
                 else {this.stats.invalid++; if (exactReplacement) verificationFailed = true;}
               } catch {this.stats.invalid++; verificationFailed = true;}
             });
@@ -142,13 +182,17 @@ export class RelayConnection {
       await this.connect();
       return new Promise((resolve, reject) => {
         let finished = false;
-        const finish = async (success, reason) => {
+        const finish = async (success, reason, {remote = false, cancelled = false} = {}) => {
           if (finished) return; finished = true; clearTimeout(timer); this.pending.delete(event.id);
           if (success || /^duplicate:/i.test(reason)) { await this.succeeded(); resolve({ relay: this.url, accepted: true }); }
+          else if (cancelled || (remote && isRelayRefusal(reason))) {
+            if (!cancelled && /^rate-limited:/i.test(reason)) await this.penalize(reason, true);
+            reject(new RelayError(reason, this.url, [], {ignored: !cancelled}));
+          }
           else { await this.penalize(reason); reject(new RelayError(reason, this.url)); }
         };
         const timer = setTimeout(() => finish(false, 'error: OK応答タイムアウト'), LIMITS.publishTimeout);
-        this.pending.set(event.id, { fail: reason => void finish(false, reason), ok: (success, reason) => void finish(success, reason) });
+        this.pending.set(event.id, { fail: (reason, context) => void finish(false, reason, context), ok: (success, reason) => void finish(success, reason, {remote: true}) });
         try { this.send([auth ? 'AUTH' : 'EVENT', event]); this.stats.publishes++; }
         catch (e) { void finish(false, e.message); }
       });
@@ -156,8 +200,8 @@ export class RelayConnection {
   }
   armIdle() { clearTimeout(this.idleTimer); if (!this.queued && !this.pending.size) this.idleTimer = setTimeout(() => this.close(), LIMITS.idleTimeout); }
   close() {
-    clearTimeout(this.idleTimer);
-    for (const p of [...this.pending.values()]) p.fail('error: 接続を終了しました');
+    clearTimeout(this.idleTimer); this.epoch++; this.cancelConnect?.();
+    for (const p of [...this.pending.values()]) p.fail('error: 接続を終了しました', {cancelled: true});
     const socket = this.socket; this.socket = null; this.challenge = null; socket?.close();
   }
   snapshot() { return { relay: this.url, connected: this.socket?.readyState === 1, queued: this.queued, ...this.stats, ...this.health, authRequired: !!this.challenge }; }

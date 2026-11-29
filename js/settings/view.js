@@ -1,7 +1,8 @@
-import { APP_NAME, DEFAULTS } from '../core/config.js?v=1.3.5';
-import { el, button, busy, field, toast, empty } from '../ui/dom.js?v=1.3.5';
-import { lines, normalizeRelay } from '../core/utils.js?v=1.3.5';
-import { local } from '../core/storage.js?v=1.3.5';
+import { APP_NAME, DEFAULTS } from '../core/config.js?v=1.3.6';
+import { el, button, busy, field, toast, empty } from '../ui/dom.js?v=1.3.6';
+import { lines, normalizeRelay } from '../core/utils.js?v=1.3.6';
+import { local } from '../core/storage.js?v=1.3.6';
+import { isRetryableDelivery } from '../social/delivery.js?v=1.3.6';
 export async function settingsView(app,host){
   const s=app.settings.value,form=el('form',{class:'settings-form'}),inputs={};
   const add=(key,label,tag='input',attrs={})=>{const input=el(tag,{...attrs,value:Array.isArray(s[key])?s[key].join('\n'):s[key]});inputs[key]=input;form.append(field(label,input));return input;};
@@ -10,7 +11,7 @@ export async function settingsView(app,host){
   const login=button(app.session.pubkey?'アカウントを切り替える':'NIP-07でログイン',()=>busy(login,()=>app.login()),'button secondary');form.append(el('div',{class:'setting-actions'},login,app.session.pubkey?button('ログアウト',()=>{app.session.logout();app.router.go('#/global');},'button secondary'):null));
   form.append(el('h2',{},'リレー・通信'));
   add('relays','リレー（1行に1つ・上から読み取りに使用）','textarea',{rows:5,spellcheck:false,required:true});
-  form.append(el('p',{class:'help'},'読み取りは指定した台数だけ、書き込みは全リレーへ1回ずつ送信します。未使用タブの取得・定期ポーリング・無制限の再接続は行いません。リレーの利用条件による拒否は防げません。'));
+  form.append(el('p',{class:'help'},'読み取りは指定した台数だけ、書き込みは全リレーへ1回ずつ送信します。未対応kindや利用条件による拒否はそのリレーを飛ばして続け、再送対象から外します。'));
   add('readRelayCount','読み取りリレー数','input',{type:'number',min:1,max:12});
   add('requestGapMs','同じリレーへの要求間隔（ミリ秒）','input',{type:'number',min:800,max:10000,step:100});
   form.append(el('p',{class:'help'},'投稿の読み込みは1回につき最大30件です。'));
@@ -45,13 +46,13 @@ export async function settingsView(app,host){
   const outbox=el('section',{class:'settings-section'},el('h2',{},'未完了の送信'));host.append(outbox);
   if(app.session.pubkey){
     const pubkey=app.session.pubkey,epoch=app.session.epoch;
-    const rows=(await app.storage.get(`outbox:${pubkey}`)??[]).filter(item=>item.event.kind!==7);
+    const rows=(await app.storage.get(`outbox:${pubkey}`)??[]).filter(item=>item.event.kind!==7&&item.results?.some(isRetryableDelivery));
     let reactionError='';
     try{rows.push(...await app.social?.reactionReplies?.pendingRows?.()??[]);}catch(error){reactionError=error.message;}
     if(!host.isConnected||app.session.pubkey!==pubkey||app.session.epoch!==epoch)return;
     if(reactionError)outbox.append(el('p',{class:'warning'},reactionError));
     if(!rows.length&&!reactionError)outbox.append(el('p',{class:'help'},'未完了の送信はありません。'));
-    for(const item of rows){const row=el('div',{class:'outbox-item'},el('p',{},`${item.event.kind===7?'リアクションへのいいね':`kind:${item.event.kind}`} · ${new Date(item.time).toLocaleString()}`),el('p',{},item.event.content.slice(0,180)),el('p',{class:'help'},item.results.filter(r=>!r.accepted).map(r=>r.relay+': '+r.reason).join('\n')));
+    for(const item of rows){const row=el('div',{class:'outbox-item'},el('p',{},`${item.event.kind===7?'リアクションへのいいね':`kind:${item.event.kind}`} · ${new Date(item.time).toLocaleString()}`),el('p',{},item.event.content.slice(0,180)),el('p',{class:'help'},item.results.filter(isRetryableDelivery).map(r=>r.relay+': '+r.reason).join('\n')));
       const retry=button('未達リレーへ再送',()=>busy(retry,async()=>{await (item.event.kind===7?app.social.reactionReplies.retry(item.event):app.social.retry(item.event));toast('再送結果を更新しました');await app.render(app.router.route);}),'button secondary');row.append(retry);outbox.append(row);}
   }else outbox.append(el('p',{class:'help'},'ログインすると表示できます。'));
 }

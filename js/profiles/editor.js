@@ -1,4 +1,4 @@
-import { el, button, busy, field, toast } from '../ui/dom.js?v=1.3.5';
+import { el, button, busy, field, toast } from '../ui/dom.js?v=1.3.6';
 
 const PROFILE_FIELDS = {
   display_name: '表示名',
@@ -45,15 +45,15 @@ export function editProfileDialog(app, profile = {}) {
 
   // An error must be inside the modal: a page-level toast sits below the top layer.
   const error = el('p', { class: 'form-error', role: 'alert', hidden: true });
+  const status = el('p', { class: 'help', role: 'status', hidden: true });
   const save = button('保存する', null, 'button primary', { type: 'submit' });
-  form.append(error, save);
+  form.append(error, status, save);
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (saving || !form.reportValidity()) return;
     void busy(save, async () => {
       const fields = Object.fromEntries(Object.entries(inputs)
         .filter(([key,input])=>input.value!==initial[key]).map(([key,input])=>[key,input.value]));
-      app.social.checkSession(context);
       if(!Object.keys(fields).length){dialog.close();return;}
       saving = true;
       close.disabled = true;
@@ -61,8 +61,14 @@ export function editProfileDialog(app, profile = {}) {
       for (const input of Object.values(inputs)) input.disabled = true;
       error.hidden = true;
       error.textContent = '';
+      status.hidden = true;
       try {
-        await app.social.editProfile(fields,context);
+        app.social.checkSession(context);
+        if(!await app.social.editProfile(fields,context)){
+          status.textContent='どのリレーにも保存されていないため、編集内容を残しています。';
+          status.hidden=false;
+          return;
+        }
       } catch (cause) {
         error.textContent = cause?.message || 'プロフィールを保存できませんでした。';
         error.hidden = false;

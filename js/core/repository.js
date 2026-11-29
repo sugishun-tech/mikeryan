@@ -1,11 +1,24 @@
-import { matchesReference, referenceKey } from '../content/references.js?v=1.3.5';
-import { Emitter, chunks, compareEvents, isHex, latest, matchesFilter, parseJSON, sortEvents, stableJSON, unique } from './utils.js?v=1.3.5';
-import { LIMITS } from './config.js?v=1.3.5';
-import { ProfileCache, validProfile } from '../profiles/cache.js?v=1.3.5';
-import { compactLatestFilters } from '../network/profile-batch.js?v=1.3.5';
+import { matchesReference, referenceKey } from '../content/references.js?v=1.3.6';
+import { Emitter, chunks, compareEvents, isHex, latest, matchesFilter, parseJSON, sortEvents, stableJSON, unique } from './utils.js?v=1.3.6';
+import { LIMITS } from './config.js?v=1.3.6';
+import { ProfileCache, validProfile } from '../profiles/cache.js?v=1.3.6';
+import { compactLatestFilters } from '../network/profile-batch.js?v=1.3.6';
 
 const emptyResult = () => ({events: [], complete: true, errors: []});
 const relayScope = relays => stableJSON(unique(relays).sort());
+// Ordinary reads continue past a refused relay. A throttled latest-list read
+// is still insufficient evidence for overwriting that account's public list.
+const confirmedReplacement = result => result.complete &&
+  !result.ignored?.some(item => /^rate-limited\s*:/i.test(item.reason ?? ''));
+const onlyIgnored = result => !result.complete && !!result.ignored?.length && !result.errors?.length;
+const uniqueIssues = (results, key) => [...new Map(results.flatMap(result => result[key] ?? []).map(issue => [stableJSON(issue), issue])).values()];
+function incompleteRead(result, message) {
+  const error = new Error(message);
+  // Required reads must still stop edits, but a policy refusal is presented
+  // as an unavailable operation, never as a relay-error alert or retry hint.
+  if (onlyIgnored(result)) { error.ignored = true; error.retryable = false; }
+  return error;
+}
 
 /** Only kind:0 is persistent. Posts and lists belong to the current view. */
 export class Repository extends Emitter {
@@ -97,8 +110,14 @@ export class Repository extends Emitter {
     return record.event;
   }
   async rememberProfiles(events, relays, {fresh=false}={}) {
-    for(const pubkey of unique(events.filter(e=>e.kind===0).map(e=>e.pubkey))) {
-      const event=latest([...events.filter(e=>e.kind===0&&e.pubkey===pubkey),this.replacements.get(`0:${pubkey}`)]);
+    const profiles = new Map();
+    for (const event of events) {
+      if (event.kind !== 0) continue;
+      const current = profiles.get(event.pubkey);
+      if (!current || compareEvents(event, current) <= 0) profiles.set(event.pubkey, event);
+    }
+    for(const [pubkey, incoming] of profiles) {
+      const event=latest([incoming,this.replacements.get(`0:${pubkey}`)]);
       if(!validProfile(event) || (!fresh && this.profileRecords.has(pubkey)))continue;
       const saved=await this.profileCache.put(event,{replace:fresh});
       this.installProfile(saved);
@@ -112,10 +131,12 @@ export class Repository extends Emitter {
   }
   async profiles(pubkeys, options = {}) {
     const results = await Promise.all(unique(pubkeys).filter(isHex).map(p => this.replacementRead(0, p, options)));
-    if (options.required && results.some(r => !r.complete)) throw new Error('プロフィールの一部を確認できませんでした');
+    if (options.required && results.some(r => !confirmedReplacement(r)))
+      throw incompleteRead({complete:false, ignored:uniqueIssues(results,'ignored'), errors:uniqueIssues(results,'errors')}, 'プロフィールの一部を確認できませんでした');
     await this.verifyProfiles(pubkeys,{fresh:!!options.fresh});
+    const ignored=uniqueIssues(results,'ignored');
     return {events: sortEvents(results.flatMap(r => r.events)), complete: results.every(r => r.complete),
-      errors: results.flatMap(r => r.errors ?? [])};
+      errors: uniqueIssues(results,'errors'), ...(ignored.length?{ignored}:{})};
   }
 
   /** The profile path and the feed decoration path share in-progress reads. */
@@ -134,7 +155,7 @@ export class Repository extends Emitter {
   }
   async replacement(kind, pubkey, options = {}) {
     const result = await this.replacementRead(kind, pubkey, options);
-    if (options.required && !result.complete) throw new Error('最新のデータを全リレーで確認できませんでした。既存の設定を消さないため変更を中止しました');
+    if (options.required && !confirmedReplacement(result)) throw incompleteRead(result, '最新のデータを全リレーで確認できませんでした。既存の設定を消さないため変更を中止しました');
     // An absent/failed forced read is not replaced with an old response.
     return latest(result.events.filter(e => e.kind === kind && e.pubkey === pubkey));
   }
@@ -165,7 +186,7 @@ export class Repository extends Emitter {
           // Valid positive partial metadata can be stored, but never a missing result.
           const forced=new Set(group.filter(item=>item.fresh).flatMap(item=>item.filters.filter(f=>f.kinds?.includes(0)).flatMap(f=>f.authors)));
           await this.rememberProfiles(result.events.filter(e=>!forced.has(e.pubkey)), relays);
-          if(result.complete)await this.rememberProfiles(result.events.filter(e=>forced.has(e.pubkey)),relays,{fresh:true});
+          if(confirmedReplacement(result))await this.rememberProfiles(result.events.filter(e=>forced.has(e.pubkey)),relays,{fresh:true});
         }
         for (const item of group) {
           item.resolve({...result, events: result.events.filter(e => item.filters.some(f => matchesFilter(e, f)))});
@@ -184,8 +205,9 @@ export class Repository extends Emitter {
     const reads = authors.map(author => this.replacementRead(0, author));
     const results = await Promise.all(reads);
     await this.verifyProfiles(authors);
-    const errors = [...new Map(results.flatMap(r => r.errors ?? []).map(e => [stableJSON(e), e])).values()];
-    return {events: sortEvents(results.flatMap(r => r.events)), complete: results.every(r => r.complete), errors};
+    const errors = uniqueIssues(results,'errors'), ignored=uniqueIssues(results,'ignored');
+    return {events: sortEvents(results.flatMap(r => r.events)), complete: results.every(r => r.complete), errors,
+      ...(ignored.length?{ignored}:{})};
   }
   /** NIP-19/NIP-33 coordinates. Exact d-tag filters must not be compacted. */
   async address(reference) {
@@ -199,7 +221,7 @@ export class Repository extends Emitter {
     const promise=this.batchQuery([filter],relays).then(result=>{
       if (generation!==this.generation) return null;
       const event=latest(result.events.filter(e=>matchesReference(e,reference)));
-      if (!event && !result.complete) throw new Error('投稿の取得を完了できませんでした');
+      if (!event && !result.complete && !onlyIgnored(result)) throw new Error('投稿の取得を完了できませんでした');
       return event;
     }).finally(()=>this.pending.delete(key));
     this.pending.set(key,promise); return promise;
@@ -231,7 +253,7 @@ export class Repository extends Emitter {
         await Promise.all(result.events.map(event=>this.accept(event)));
         for(const item of group){
           const event=result.events.find(event=>event.id===item.id);
-          if(!event && !result.complete)item.reject(new Error('投稿の取得を完了できませんでした。同じ取得ボタンで再試行してください'));
+          if(!event && !result.complete && !onlyIgnored(result))item.reject(new Error('投稿の取得を完了できませんでした。同じ取得ボタンで再試行してください'));
           else item.resolve(event??null);
         }
       }catch(error){for(const item of group)item.reject(error);}

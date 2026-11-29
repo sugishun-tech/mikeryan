@@ -1,6 +1,6 @@
-import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.5';
-import { local } from '../core/storage.js?v=1.3.5';
-import { Emitter, lines, normalizeRelay, parseJSON, unique, isHex, parseMuteRule } from '../core/utils.js?v=1.3.5';
+import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.6';
+import { local } from '../core/storage.js?v=1.3.6';
+import { Emitter, lines, normalizeRelay, parseJSON, unique, isHex, parseMuteRule } from '../core/utils.js?v=1.3.6';
 const array = (v, fallback = []) => Array.isArray(v) ? v : fallback;
 export function validateSettings(input = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('設定JSONはオブジェクトで指定してください');

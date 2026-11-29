@@ -1,10 +1,13 @@
-import { APP_NAME, storagePrefix } from '../core/config.js?v=1.3.5';
-import { Emitter, isHex, normalizeRelay, unique } from '../core/utils.js?v=1.3.5';
-import { verifyEvent } from '../core/crypto.js?v=1.3.5';
+import { APP_NAME, storagePrefix } from '../core/config.js?v=1.3.6';
+import { Emitter, isHex, normalizeRelay, unique } from '../core/utils.js?v=1.3.6';
+import { verifyEvent } from '../core/crypto.js?v=1.3.6';
+import { isRetryableDelivery } from './delivery.js?v=1.3.6';
 
 const LOOKUP_LIMIT = 100;
-const lastTag = (event, name) => Array.isArray(event?.tags)
-  ? event.tags.filter(tag => Array.isArray(tag) && tag[0] === name).at(-1) : undefined;
+const lastTag = (event, name) => {
+  const tags=event?.tags;if(!Array.isArray(tags))return;
+  for(let i=tags.length-1;i>=0;i--)if(Array.isArray(tags[i])&&tags[i][0]===name)return tags[i];
+};
 const targetId = event => lastTag(event, 'e')?.[1];
 const incoming = (event, pubkey) => isHex(pubkey) && event?.kind === 7 &&
   isHex(event.id) && isHex(event.pubkey) && event.pubkey !== pubkey &&
@@ -12,6 +15,7 @@ const incoming = (event, pubkey) => isHex(pubkey) && event?.kind === 7 &&
 const likes = (event, target, pubkey) => event?.kind === 7 && event.pubkey === pubkey &&
   (event.content === '+' || event.content === '') && targetId(event) === target.id;
 const accepted = record => record.results.some(result => result.accepted);
+const deliveryState = record => accepted(record) ? 'liked' : record.results.some(isRetryableDelivery) ? 'pending' : 'rejected';
 const recordKey = pubkey => `reaction-replies:${pubkey}`;
 
 /** Only manually requested likes of incoming kind:7 notifications.
@@ -87,7 +91,7 @@ export class ReactionReplies extends Emitter {
       if (!incoming(target, context.pubkey) || !records[target.id]) continue;
       const record = await this.validateRecord(records[target.id], context.pubkey, target.id);
       if (!this.social.sameSession(context) || generation !== this.generation) return;
-      this.setState(target, context.pubkey, accepted(record) ? 'liked' : 'pending', {event: record.event});
+      this.setState(target, context.pubkey, deliveryState(record), {event: record.event});
     }
   }
   async lookup(targets, context, relays) {
@@ -97,13 +101,14 @@ export class ReactionReplies extends Emitter {
       kinds: [7], authors: [context.pubkey], '#e': targets.map(target => target.id), limit: LOOKUP_LIMIT
     }], {relays, retain: false});
     this.social.checkSession(context);
-    const found = new Map();
+    const found = new Map(), byId = new Map(targets.map(target=>[target.id,target]));
     for (const event of result.events ?? []) {
-      const target = targets.find(target => likes(event, target, context.pubkey));
-      if (target && await verifyEvent(event)) found.set(target.id, event);
+      const target = byId.get(targetId(event));
+      if (target && likes(event, target, context.pubkey) && await verifyEvent(event)) found.set(target.id, event);
     }
     this.social.checkSession(context);
-    return {found, complete: result.complete === true && (result.events?.length ?? 0) < LOOKUP_LIMIT};
+    return {found, complete: result.complete === true && (result.events?.length ?? 0) < LOOKUP_LIMIT &&
+      !result.ignored?.some(item=>/^rate-limited\s*:/i.test(item.reason??''))};
   }
   async prepare(events) {
     const context = this.social.sessionContext(), generation = this.generation;
@@ -123,8 +128,8 @@ export class ReactionReplies extends Emitter {
         if (records[target.id]) {
           const record = await this.validateRecord(records[target.id], context.pubkey, target.id);
           if (!live()) return;
-          this.setState(target, context.pubkey, accepted(record) ? 'liked' : 'pending', {event: record.event});
-          if (accepted(record)) continue;
+          this.setState(target, context.pubkey, deliveryState(record), {event: record.event});
+          if (accepted(record) || !record.results.some(isRetryableDelivery)) continue;
         } else this.setState(target, context.pubkey, 'checking');
         pending.push(target);
       }
@@ -139,13 +144,13 @@ export class ReactionReplies extends Emitter {
         const found = result.found.get(target.id);
         if (found) this.setState(target, context.pubkey, 'liked', {event: found});
         else if (this.state(target).status === 'pending') continue;
-        else if (records[target.id]) this.setState(target, context.pubkey, 'pending', {event: records[target.id].event});
+        else if (records[target.id]) this.setState(target, context.pubkey, deliveryState(records[target.id]), {event: records[target.id].event});
         else if (result.complete) this.setState(target, context.pubkey, 'idle');
         else this.setState(target, context.pubkey, 'error', {error: '送信済みか確認できませんでした。クリックすると再確認します'});
       }
     } catch (error) {
       if (live()) for (const target of targets) {
-        if (this.jobs.has(this.key(target, context.pubkey)) || ['liked', 'pending'].includes(this.state(target).status)) continue;
+        if (this.jobs.has(this.key(target, context.pubkey)) || ['liked', 'pending', 'rejected'].includes(this.state(target).status)) continue;
         this.setState(target, context.pubkey, 'error', {error: error.message});
       }
       throw error;
@@ -181,8 +186,11 @@ export class ReactionReplies extends Emitter {
       if (existing) {
         await this.validateRecord(existing, context.pubkey, target.id);
         this.social.checkSession(context);
-        this.setState(target, context.pubkey, accepted(existing) ? 'liked' : 'pending', {event: existing.event});
-        if (!accepted(existing)) throw new Error('このリアクションへのいいねは送信済みで結果未確認です。設定の「未完了の送信」から同じイベントを再送してください');
+        this.setState(target, context.pubkey, deliveryState(existing), {event: existing.event});
+        if (!accepted(existing)) {
+          if(!existing.results.some(isRetryableDelivery))return null;
+          throw new Error('このリアクションへのいいねは送信済みで結果未確認です。設定の「未完了の送信」から同じイベントを再送してください');
+        }
         return existing.event;
       }
       const relays = this.relays(), known = await this.lookup([target], context, relays);
@@ -220,7 +228,7 @@ export class ReactionReplies extends Emitter {
       return this.deliver(record, records, context, relays);
     }).catch(error => {
       const current = this.states.get(key);
-      if (!['liked', 'pending'].includes(current?.status)) this.setState(target, context.pubkey, 'error', {error: error.message});
+      if (!['liked', 'pending', 'rejected'].includes(current?.status)) this.setState(target, context.pubkey, 'error', {error: error.message});
       throw error;
     }).finally(() => { if (this.jobs.get(key) === job) this.jobs.delete(key); });
     this.jobs.set(key, job);
@@ -230,13 +238,13 @@ export class ReactionReplies extends Emitter {
     const {event, target} = record;
     this.setState(target, context.pubkey, 'sending');
     try {
-      return await this.#send(event, relays, record.results.filter(result => result.accepted), async result => {
+      return await this.#send(event, relays, record.results.filter(result => !isRetryableDelivery(result)), async result => {
         record.results = result.results;
         await this.save(context.pubkey, records);
-        this.setState(target, context.pubkey, accepted(record) ? 'liked' : 'pending', {event});
+        this.setState(target, context.pubkey, deliveryState(record), {event});
       });
     } catch (error) {
-      this.setState(target, context.pubkey, accepted(record) ? 'liked' : 'pending', {event});
+      this.setState(target, context.pubkey, deliveryState(record), {event});
       throw error;
     }
   }
@@ -246,7 +254,7 @@ export class ReactionReplies extends Emitter {
     const records = await this.records(context.pubkey), rows = [];
     for (const [id, record] of Object.entries(records)) {
       await this.validateRecord(record, context.pubkey, id);
-      if (record.results.some(result => !result.accepted)) rows.push(record);
+      if (record.results.some(isRetryableDelivery)) rows.push(record);
     }
     this.social.checkSession(context);
     return rows.sort((a, b) => b.time - a.time);
@@ -261,8 +269,8 @@ export class ReactionReplies extends Emitter {
       await this.validateRecord(record, context.pubkey, id);
       this.social.checkSession(context);
       if (record.event.id !== event.id) throw new Error('保存済みのいいねとイベントIDが一致しません');
-      const relays = record.results.filter(result => !result.accepted).map(result => result.relay);
-      if (!relays.length) return record.event;
+      const relays = record.results.filter(isRetryableDelivery).map(result => result.relay);
+      if (!relays.length) return accepted(record) ? record.event : null;
       // A previous failed storage write can be available only in this tab's
       // memory. Re-establish durable recovery before any retry reaches a relay.
       await this.save(context.pubkey, records, true);

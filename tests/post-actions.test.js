@@ -8,6 +8,7 @@ import { settingsView } from '../js/settings/view.js';
 import { DEFAULTS } from '../js/core/config.js';
 import { Emitter, isHex } from '../js/core/utils.js';
 import { installDOM } from './helpers/dom-fixture.js';
+import { busy } from '../js/ui/dom.js';
 
 const fixture=JSON.parse(fs.readFileSync(new URL('./fixtures/events.json',import.meta.url),'utf8'));
 const note=fixture.events.find(event=>event.id===fixture.root);
@@ -94,6 +95,42 @@ test('Reaction state updates affect the matching mounted heart without publishin
   replies.change(reaction,'liked');
   assert.equal(first.classList.contains('liked'),true);assert.equal(first.classList.contains('is-pending'),false);
   assert.equal(second.classList.contains('liked'),false);assert.equal(replies.calls.length,0);
+});
+
+test('A terminal relay refusal leaves the reaction unliked and disables resending', async t=>{
+  const dom=setup(t,{withReplies:true}),replies=dom.app.social.reactionReplies;
+  const card=dom.app.posts.render(reaction,{notification:true});dom.document.body.append(card);
+  const [heart]=dom.findAll(card,node=>node.classList.contains('heart-action'));
+  replies.change(reaction,'rejected');
+  assert.equal(heart.disabled,true);assert.equal(heart.classList.contains('liked'),false);
+  assert.equal(heart.getAttribute('aria-pressed'),'false');assert.match(heart.getAttribute('title'),/再送しません/);
+  heart.click();await dom.flush();assert.equal(replies.calls.length,0);
+});
+
+test('Settings hide refused destinations in both old and new outbox records',async t=>{
+  const dom=setup(t),host=dom.document.createElement('section');dom.document.body.append(host);
+  const refused={relay:'wss://refused.example/',accepted:false,reason:'blocked: kind not allowed'};
+  const timeout={relay:'wss://timeout.example/',accepted:false,reason:'request timeout'};
+  dom.app.storage={get:async()=>[
+    {event:note,time:Date.now(),results:[refused]},
+    {event:note,time:Date.now(),results:[{...refused,ignored:true,retryable:false}]},
+    {event:note,time:Date.now(),results:[refused,timeout]}
+  ]};
+  dom.app.network={stats:async()=>({mode:'direct',coalesced:0,relays:[]})};
+  await settingsView(dom.app,host);
+  const rows=dom.findAll(host,node=>node.classList.contains('outbox-item'));
+  assert.equal(rows.length,1);assert.match(rows[0].textContent,/timeout\.example/);
+  assert.doesNotMatch(rows[0].textContent,/refused\.example/);
+});
+
+test('Required reads refused by every relay produce a neutral status instead of an error alert',async t=>{
+  const dom=setup(t),region=dom.document.createElement('section'),button=dom.document.createElement('button');
+  dom.document.body.append(region,button);dom.document.getElementById=()=>region;
+  t.mock.method(globalThis,'setTimeout',()=>0);
+  await busy(button,async()=>{throw Object.assign(new Error('取得に対応するリレーがありません'),{ignored:true,retryable:false});});
+  const [notice]=dom.findAll(region,node=>node.classList.contains('toast'));
+  assert.ok(notice);assert.equal(notice.getAttribute('role'),'status');assert.equal(notice.classList.contains('error'),false);
+  assert.equal(button.disabled,false);
 });
 
 test('Reaction controls cannot act after the account changes, and reset releases the subscription',async t=>{

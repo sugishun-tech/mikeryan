@@ -1,9 +1,9 @@
-import { el, avatar, button, busy, icon, richText, copy, toast } from './dom.js?v=1.3.5';
-import { cleanClient, parentId, shortKey, isHex } from '../core/utils.js?v=1.3.5';
-import { profileHref, threadHref } from '../core/router.js?v=1.3.5';
-import { encodeKey } from '../core/nip19.js?v=1.3.5';
-import { contentPlan, referenceHref, referenceURI, repostReference } from '../content/references.js?v=1.3.5';
-import { Embeds } from './embeds.js?v=1.3.5';
+import { el, avatar, button, busy, icon, richText, copy, toast } from './dom.js?v=1.3.6';
+import { cleanClient, parentId, shortKey, isHex } from '../core/utils.js?v=1.3.6';
+import { profileHref, threadHref } from '../core/router.js?v=1.3.6';
+import { encodeKey } from '../core/nip19.js?v=1.3.6';
+import { contentPlan, referenceHref, referenceURI, repostReference } from '../content/references.js?v=1.3.6';
+import { Embeds } from './embeds.js?v=1.3.6';
 export class Posts {
   constructor(app){this.app=app;this.embeds=new Embeds(app,(event,options)=>this.render(event,options));this.reactionButtons=new Set();this.offReactions=null;}
   reset(){this.embeds.reset();this.offReactions?.();this.offReactions=null;this.reactionButtons.clear();}
@@ -79,9 +79,9 @@ export class Posts {
       const state=replies.state(event),status=state.status;
       const active=pubkey===app.session.pubkey&&replies.eligible(event);
       const liked=status==='liked',waiting=working||status==='checking'||status==='sending';
-      const labels={liked:'このリアクションにいいね済み',checking:'いいねを確認中',sending:'いいねを送信中',pending:'送信結果を確認できません。設定の「未完了の送信」から再送できます',error:'いいねを再確認して送信'};
+      const labels={liked:'このリアクションにいいね済み',checking:'いいねを確認中',sending:'いいねを送信中',pending:'送信結果を確認できません。設定の「未完了の送信」から再送できます',rejected:'このいいねを受理したリレーはありません。拒否されたリレーには再送しません',error:'いいねを再確認して送信'};
       const label=working?'いいねを送信中':labels[status]??'このリアクションにいいね';
-      heart.disabled=!active||liked||waiting||status==='pending';
+      heart.disabled=!active||liked||waiting||status==='pending'||status==='rejected';
       heart.classList.toggle('liked',liked);
       heart.classList.toggle('is-pending',status==='pending');
       heart.setAttribute('aria-pressed',String(liked));

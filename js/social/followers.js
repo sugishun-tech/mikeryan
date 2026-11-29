@@ -1,6 +1,6 @@
-import { EventPager } from '../feed/pagination.js?v=1.3.5';
-import { latest, sortEvents, unique } from '../core/utils.js?v=1.3.5';
-import { pubkeys } from './service.js?v=1.3.5';
+import { EventPager } from '../feed/pagination.js?v=1.3.6';
+import { latest, sortEvents, unique } from '../core/utils.js?v=1.3.6';
+import { pubkeys } from './service.js?v=1.3.6';
 
 /** One manual follower directory, discarded on refresh/navigation.
  * Relay cursors are independent: an offline relay may not suppress another
@@ -13,10 +13,15 @@ export class FollowerDirectory {
     this.repo = repo; this.social = social; this.owner = owner;
     this.generation = repo.generation;
     this.streams = repo.readRelays().map(relay => {
-      const stream = {relay, partial:[]};
+      const stream = {relay, partial:[], ignored:null, confirmed:false};
       stream.pager = new EventPager(async filters => {
         const result = await repo.query(filters, {relays:[relay], retain:false, page:true});
-        if (!result.complete) stream.partial.push(...result.events);
+        const refusal=result.ignored?.find(item=>item.relay===relay);
+        if(refusal && !result.errors?.length) {
+          // This lane is finished for the current directory traversal. A new
+          // explicit refresh constructs new lanes; no relay blacklist survives.
+          stream.ignored=refusal;stream.partial=[];
+        } else if (!result.complete) stream.partial.push(...result.events);
         return result;
       }, [{kinds:[3], '#p':[owner]}], 30);
       return stream;
@@ -45,11 +50,14 @@ export class FollowerDirectory {
     return pubkeys(event).filter(key => !this.ownChecked.has(key));
   }
   get exhausted() {
-    return !this.queued.size && !this.ownRemaining().length && this.streams.every(s => s.pager.exhausted);
+    return !this.queued.size && !this.ownRemaining().length && this.streams.every(s => s.ignored || s.pager.exhausted);
   }
+  get discoveryConfirmed() { return this.streams.some(s=>s.confirmed && !s.ignored); }
+  get skippedCount() { return this.streams.filter(s=>s.ignored).length; }
   get needsRetry() { return this.pending.size > 0 || !this.ownerComplete; }
   get warning() {
-    const warnings = this.streams.filter(s => s.pager.warning).map(s => `${s.relay}: ${s.pager.warning}`);
+    const warnings = this.streams.filter(s => !s.ignored && s.pager.warning).map(s => `${s.relay}: ${s.pager.warning}`);
+    if(this.streams.length && this.skippedCount===this.streams.length)warnings.push('今回のフォロワー検索に対応するリレーがありません。確認済みの情報のみ表示しています。');
     if (!this.ownerComplete) warnings.push('本人のフォローリストが未確認のため、相互フォロー候補の確認が未完了です。');
     if (this.pending.size) warnings.push(`${this.pending.size}人の最新フォロー状態が未確認です。受信済みの署名付き情報は保持しています。`);
     return warnings.join(' ');
@@ -120,10 +128,11 @@ export class FollowerDirectory {
     } else if (!this.queued.size) {
       const ownerRead = this.ownerAttempted ? Promise.resolve() : this.readOwner();
       const [pages] = await Promise.all([Promise.all(this.streams.map(async stream => {
-        if (stream.pager.exhausted) return [];
-        stream.partial = [];
+        if (stream.ignored || stream.pager.exhausted) return [];
+        stream.partial = [];stream.confirmed=false;
         try {
           const page = await stream.pager.older();
+          stream.confirmed=stream.pager.complete;
           // Membership discovery need not commit a chronological cursor. Show
           // verified positives from a timed-out response, but retry that exact
           // relay position next time rather than advancing over unseen users.

@@ -1,4 +1,4 @@
-import { storagePrefix } from './config.js?v=1.3.5';
+import { storagePrefix } from './config.js?v=1.3.6';
 /** Authored sends, reaction reply receipts, and relay cooldowns. Never read responses. */
 export class Storage {
   constructor(name = 'state') {

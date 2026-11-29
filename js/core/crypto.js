@@ -1,8 +1,8 @@
 /* Public-data-only BIP-340 verification. Never use these non-constant-time
  * point operations with private keys. All signing is delegated to NIP-07.
  * Equations: BIP-340; Jacobian coordinates avoid an inverse per addition. */
-import { isHex } from './utils.js?v=1.3.5';
-import { LIMITS } from './config.js?v=1.3.5';
+import { isHex } from './utils.js?v=1.3.6';
+import { LIMITS } from './config.js?v=1.3.6';
 const P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
 const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
 const G = [0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798n, 0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8n, 1n];
@@ -26,7 +26,19 @@ function add(a, b) {
   const nx = mod(r*r-hhh-2n*v);
   return [nx, mod(r*(v-nx)-s1*hhh), h*z1*z2%P];
 }
-function multiply(point, scalar) { let r = INF; while (scalar) { if (scalar&1n) r = add(r, point); point = double(point); scalar >>= 1n; } return r; }
+// Public verification scalars only. Share the doublings for s*G + t*point
+// instead of doing two independent 256-bit multiplications. The four choices
+// live only for this verification; no public keys or events are cached.
+function linearCombination(s, point, t) {
+  const choices = [INF, G, point, add(G, point)];
+  let result = INF;
+  for (let bit = 1n << 255n; bit; bit >>= 1n) {
+    result = double(result);
+    const choice = (s & bit ? 1 : 0) | (t & bit ? 2 : 0);
+    if (choice) result = add(result, choices[choice]);
+  }
+  return result;
+}
 export const bytesToHex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
 export function hexToBytes(hex) {
   if (typeof hex !== 'string' || hex.length % 2 || !/^[0-9a-f]*$/i.test(hex)) throw new Error('Invalid hexadecimal data');
@@ -47,7 +59,7 @@ export async function verifySchnorr(message, pubkeyHex, signatureHex) {
     const input = new Uint8Array(128 + message.length);
     input.set(tag); input.set(tag,32); input.set(hexToBytes(signatureHex.slice(0,64)),64); input.set(hexToBytes(pubkeyHex),96); input.set(message,128);
     const e = BigInt('0x'+bytesToHex(await sha256(input))) % N;
-    const result = add(multiply(G,s), multiply([px,py,1n], N-e));
+    const result = linearCombination(s, [px,py,1n], N-e);
     if (!result[2]) return false;
     const zi = pow(result[2],P-2n), x = result[0]*zi%P*zi%P, y = result[1]*zi%P*zi%P*zi%P;
     return x === r && (y&1n) === 0n;

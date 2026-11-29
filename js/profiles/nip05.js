@@ -1,4 +1,4 @@
-import { isHex, Emitter } from '../core/utils.js?v=1.3.5';
+import { isHex, Emitter } from '../core/utils.js?v=1.3.6';
 export function parseIdentifier(value) {
   if (typeof value !== 'string' || value.length > 320) return null;
   const match = value.trim().match(/^([a-z0-9._-]+)@([a-z0-9.-]+)$/i);

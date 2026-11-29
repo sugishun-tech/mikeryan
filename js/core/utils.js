@@ -12,7 +12,15 @@ export function parseMuteRule(rule) {
 export const shortKey = key => `${String(key).slice(0, 8)}…${String(key).slice(-4)}`;
 export const compareEvents = (a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id);
 export const sortEvents = events => [...new Map(events.filter(Boolean).map(e => [e.id, e])).values()].sort(compareEvents);
-export function latest(events) { return sortEvents(events)[0] ?? null; }
+export function latest(events) {
+  let newest = null;
+  // Preserve sortEvents' last-value-per-ID semantics without sorting a list
+  // when the caller only needs its newest member.
+  const byId = new Map();
+  for (const event of events) if (event) byId.set(event.id, event);
+  for (const event of byId.values()) if (!newest || compareEvents(event, newest) < 0) newest = event;
+  return newest;
+}
 export function parseJSON(value, fallback = null) { try { return JSON.parse(value); } catch { return fallback; } }
 export function stableJSON(value) {
   if (Array.isArray(value)) return `[${value.map(stableJSON).join(',')}]`;
@@ -55,7 +63,8 @@ export function parentId(event) {
 }
 export function replyTags(parent, self) {
   const root = parent.tags.find(t => t[0] === 'e' && t[3] === 'root' && isHex(t[1]));
-  const legacy = parent.tags.find(t => t[0] === 'e' && !t[3] && isHex(t[1]));
+  const quoted = new Set(parent.tags.filter(t => t[0] === 'q').map(t => t[1]));
+  const legacy = parent.tags.find(t => t[0] === 'e' && !t[3] && isHex(t[1]) && !quoted.has(t[1]));
   const ancestor = root ?? legacy;
   const tags = ancestor ? [['e', ancestor[1], ancestor[2] || '', 'root', ancestor[4] || ''], ['e', parent.id, '', 'reply', parent.pubkey]] : [['e', parent.id, '', 'root', parent.pubkey]];
   for (const key of unique([parent.pubkey, ...parent.tags.filter(t => t[0] === 'p').map(t => t[1])]).filter(isHex)) {

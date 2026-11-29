@@ -1,6 +1,6 @@
 {
   "name": "mikeryan",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "private": true,
   "type": "module",
   "description": "A single-site, low-traffic Nostr client for GitHub Pages",
@@ -16,7 +16,9 @@
     "test:browser:relationships": "python3 tests/browser_relationships.py",
     "test:browser:audit": "python3 tests/browser_audit.py",
     "test:transport": "python3 tests/transport_integration.py",
-    "test:browser:content": "python3 tests/browser_content.py"
+    "test:browser:content": "python3 tests/browser_content.py",
+    "benchmark:transport": "node scripts/benchmark-transport.mjs",
+    "benchmark:verification": "node scripts/benchmark-verification.mjs"
   },
   "engines": {
     "node": ">=20"

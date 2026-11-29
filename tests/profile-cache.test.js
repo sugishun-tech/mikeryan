@@ -6,7 +6,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {ProfileCache} from '../js/profiles/cache.js';
 import {Repository} from '../js/core/repository.js';
-import {DEFAULTS} from '../js/core/config.js';
+import {DEFAULTS,LIMITS} from '../js/core/config.js';
 import {fakeRelay} from './helpers/relay-fixture.js';
 import {idbFixture} from './helpers/idb-fixture.js';
 const d=JSON.parse(fs.readFileSync(new URL('./fixtures/traffic.json',import.meta.url)));
@@ -131,4 +131,44 @@ test('Evicted hot profile is restored from the persistent store with zero relay 
  for(let i=0;i<2001;i++)h.repo.installProfile({event:{...e,pubkey:i.toString(16).padStart(64,'0')},verification:null});
  assert.equal(h.repo.knownProfile(e.pubkey),null);
  await h.repo.profile(e.pubkey);assert.equal(h.repo.knownProfile(e.pubkey).id,e.id);assert.equal(h.requests().length,n);
+});
+test('Memory-only fallback obeys the same profile bound as failed persistent writes',async()=>{
+ const cache=new ProfileCache({indexedDB:null,localStorage:null});
+ for(let i=0;i<LIMITS.sessionProfiles+5;i++)await cache.put({...e,pubkey:i.toString(16).padStart(64,'0')});
+ assert.equal(cache.memory.size,LIMITS.sessionProfiles);
+ assert.equal(cache.memory.has('0'.repeat(64)),false);
+ assert.equal(cache.stats.writes,0,'memory fallback is not counted as a persistent write');
+});
+test('An old failed-write fallback cannot hide or overwrite a newer profile from another IndexedDB tab',async()=>{
+ const indexedDB=idbFixture(),a=new ProfileCache({indexedDB,localStorage:null}),b=new ProfileCache({indexedDB,localStorage:null});
+ indexedDB.failWrites=true;await a.put(e);assert.ok(a.memory.has(e.pubkey));
+ indexedDB.failWrites=false;await b.put(d.updated,{replace:true});
+ assert.equal((await a.get(e.pubkey)).event.id,d.updated.id,'read the newer committed record');
+ await a.put(e,{replace:true});
+ assert.equal((await b.get(e.pubkey)).event.id,d.updated.id,'old fallback must not downgrade the stored record');
+ assert.equal(a.memory.has(e.pubkey),false);await a.close();await b.close();
+});
+test('A localStorage fallback yields to newer committed metadata after quota recovery',async()=>{
+ const local=disk();let fail=true;
+ const wrapper={getItem:local.getItem,setItem:(...args)=>{if(fail)throw Error('quota');return local.setItem(...args);}};
+ const a=new ProfileCache({indexedDB:null,localStorage:wrapper}),b=new ProfileCache({indexedDB:null,localStorage:local});
+ await a.put(e);await b.put(d.updated,{replace:true});
+ assert.equal((await a.get(e.pubkey)).event.id,d.updated.id);
+ fail=false;await a.put(e,{replace:true});
+ assert.equal((await b.get(e.pubkey)).event.id,d.updated.id);
+});
+test('A readable failed-write profile survives a later storage read failure',async()=>{
+ let unreadable=false;
+ const local={getItem:()=>{if(unreadable)throw Error('unavailable');return null;},setItem:()=>{throw Error('quota');}};
+ const cache=new ProfileCache({indexedDB:null,localStorage:local});
+ await cache.put(e);unreadable=true;
+ assert.equal((await cache.get(e.pubkey)).event.id,e.id);
+});
+test('Concurrent refreshes cannot downgrade localStorage or memory fallback profiles',async()=>{
+ for(const localStorage of [disk(),null]){
+  const cache=new ProfileCache({indexedDB:null,localStorage});
+  await cache.put(e);
+  await Promise.all([cache.put(d.updated,{replace:true}),cache.put(e,{replace:true})]);
+  assert.equal((await cache.get(e.pubkey)).event.id,d.updated.id);
+ }
 });

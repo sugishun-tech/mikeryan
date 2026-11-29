@@ -1,4 +1,4 @@
-import { parseMuteRule } from '../core/utils.js?v=1.3.5';
+import { parseMuteRule } from '../core/utils.js?v=1.3.6';
 export class Moderation {
   constructor(settings, repository, session) { this.settings=settings; this.repo=repository; this.session=session; this.rebuild(); settings.on('change',()=>this.rebuild()); }
   rebuild() {

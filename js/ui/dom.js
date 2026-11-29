@@ -1,6 +1,6 @@
-import { contentLinks, linkHref, CONTENT_LIMITS } from '../content/references.js?v=1.3.5';
-import { safeURL } from '../core/utils.js?v=1.3.5';
-import { FALLBACK_ICON } from '../core/config.js?v=1.3.5';
+import { contentLinks, linkHref, CONTENT_LIMITS } from '../content/references.js?v=1.3.6';
+import { safeURL } from '../core/utils.js?v=1.3.6';
+import { FALLBACK_ICON } from '../core/config.js?v=1.3.6';
 export function el(tag,attributes={},...children){
   const node=document.createElement(tag);
   for(const [key,value]of Object.entries(attributes)){
@@ -70,7 +70,7 @@ export function richText(value){
 }
 
 export function toast(message,error=false){const region=document.getElementById('toasts');const node=el('div',{class:`toast${error?' error':''}`,role:error?'alert':'status'},message);region?.append(node);setTimeout(()=>node.remove(),error?12000:6000);}
-export async function busy(button,fn){if(button.disabled)return;button.disabled=true;button.setAttribute('aria-busy','true');try{return await fn();}catch(e){toast(e.message,true);return null;}finally{button.disabled=false;button.removeAttribute('aria-busy');}}
+export async function busy(button,fn){if(button.disabled)return;button.disabled=true;button.setAttribute('aria-busy','true');try{return await fn();}catch(e){toast(e.message,e.ignored!==true);return null;}finally{button.disabled=false;button.removeAttribute('aria-busy');}}
 export const empty=(title,detail='')=>el('div',{class:'empty-state'},el('h2',{},title),detail?el('p',{},detail):null);
 export const loading=()=>el('div',{class:'loading',role:'status'},el('span',{class:'spinner'}),'読み込み中…');
 export async function copy(text){try{await navigator.clipboard.writeText(text);toast('コピーしました');}catch{toast('クリップボードを利用できません',true);}}

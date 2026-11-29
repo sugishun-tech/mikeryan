@@ -1,9 +1,9 @@
-import { RelayConnection } from './relay.js?v=1.3.5';
-import { LIMITS } from '../core/config.js?v=1.3.5';
-import { canonicalFilters, chunks, normalizeRelay, sortEvents, stableJSON, unique } from '../core/utils.js?v=1.3.5';
-import { missingProfileFilters, missingReplacementFilters } from './profile-batch.js?v=1.3.5';
-import { readPage } from './page.js?v=1.3.5';
-import { verifyEvent } from '../core/crypto.js?v=1.3.5';
+import { RelayConnection } from './relay.js?v=1.3.6';
+import { LIMITS } from '../core/config.js?v=1.3.6';
+import { canonicalFilters, chunks, normalizeRelay, sortEvents, stableJSON, unique } from '../core/utils.js?v=1.3.6';
+import { missingProfileFilters, missingReplacementFilters } from './profile-batch.js?v=1.3.6';
+import { readPage } from './page.js?v=1.3.6';
+import { verifyEvent } from '../core/crypto.js?v=1.3.6';
 
 export class RelayPool {
   constructor(storage, options = {}) { this.storage = storage; this.options = options; this.connections = new Map(); this.inflight = new Map(); this.coalesced = 0; }
@@ -23,40 +23,55 @@ export class RelayPool {
     const key = `query:${stableJSON([urls, normalized, profileBatch, page])}`;
     if (this.inflight.has(key)) { this.coalesced++; return this.inflight.get(key); }
     const task = (async () => {
-      const events = [], errors = [], sources = [];
+      const events = [], errors = [], ignored = [], sources = [];
+      let completed = 0;
       // Every relay finishes independently. The fastest relay cannot truncate the others.
       await Promise.all(urls.map(async url => {
+        const receivedEvents = [], receivedSources = [];
         for (const group of chunks(normalized, page ? 1 : LIMITS.filters)) {
           try {
             const connection = this.connection(url, gap);
             if (page) {
               const result = await readPage(connection, group[0]);
-              events.push(...result.events); sources.push({relay: url, ...result.source});
+              receivedEvents.push(...result.events); receivedSources.push({relay: url, ...result.source});
               continue;
             }
             const received = await connection.query(group);
-            events.push(...received);
+            receivedEvents.push(...received);
             if (profileBatch) {
               // Bounded repair stages, per relay: a different relay cannot
               // hide missing identities here. Any refusal stops these repairs.
               for (const repair of chunks(missingProfileFilters(group, received), LIMITS.filters)) {
                 const repaired = await connection.query(repair);
-                events.push(...repaired);
+                receivedEvents.push(...repaired);
                 // Some relays apply a subscription-wide cap or process only
                 // the first filter. Isolate still-missing exact replacements.
                 for (const single of missingReplacementFilters(repair, repaired)) {
-                  events.push(...await connection.query([single]));
+                  receivedEvents.push(...await connection.query([single]));
                 }
               }
               for (const single of missingReplacementFilters(group, received, {excludeProfiles: true})) {
-                events.push(...await connection.query([single]));
+                receivedEvents.push(...await connection.query([single]));
               }
             }
           }
-          catch (e) { events.push(...(e.partial ?? [])); errors.push({ relay: url, reason: e.message }); break; }
+          catch (e) {
+            if (e.ignored) {
+              // Coverage from an unfinished relay cannot establish a page
+              // boundary. No repair, batch, or resend follows its refusal.
+              if (!page) events.push(...receivedEvents);
+              ignored.push({relay: url, reason: e.message});
+            } else {
+              events.push(...receivedEvents, ...(e.partial ?? []));
+              errors.push({relay: url, reason: e.message});
+            }
+            return;
+          }
         }
+        completed++; events.push(...receivedEvents); sources.push(...receivedSources);
       }));
-      const result = { events: sortEvents(events), complete: errors.length === 0, errors, ...(page ? {sources} : {}) };
+      const result = { events: sortEvents(events), complete: errors.length === 0 && completed > 0, errors,
+        ...(ignored.length ? {ignored} : {}), ...(page ? {sources} : {}) };
       return result;
     })();
     this.inflight.set(key, task);
@@ -69,7 +84,7 @@ export class RelayPool {
     const task = (async () => {
       const results = await Promise.all(urls.map(async relay => {
         try { await this.connection(relay, gap).publish(event); return { relay, accepted: true }; }
-        catch (e) { return { relay, accepted: false, reason: e.message }; }
+        catch (e) { return { relay, accepted: false, reason: e.message, ...(e.ignored ? {ignored: true, retryable: false} : {retryable: true}) }; }
       }));
       return { results, accepted: results.filter(r => r.accepted).length, total: results.length };
     })();

@@ -1,10 +1,13 @@
-import { LIMITS } from '../core/config.js?v=1.3.5';
-import { compareEvents, matchesFilter, nowSeconds, sortEvents } from '../core/utils.js?v=1.3.5';
+import { LIMITS } from '../core/config.js?v=1.3.6';
+import { compareEvents, matchesFilter, nowSeconds, sortEvents, stableJSON } from '../core/utils.js?v=1.3.6';
+
+const boundaryWarning = 'リレーの件数制限で同じ秒の境界を確認できませんでした。現在位置を維持しています。「最新」または表示位置を変えて読み込めます。';
 
 /** Manual, viewport-anchored pages. `events` is the current rendered timeline only. */
 export class EventPager {
   constructor(query, baseFilters, size = 30) {
-    this.query = query; this.baseFilters = baseFilters; this.size = Math.min(30, Math.max(1, size));
+    this.query = query; this.baseFilters = baseFilters;
+    this.size = Number.isFinite(size) ? Math.min(30, Math.max(1, Math.floor(size))) : 30;
     this.events = new Map(); this.busy = null; this.warning = ''; this.complete = true;
     this.exhausted = false; this.search = null; this.downSearch = null;
   }
@@ -19,7 +22,9 @@ export class EventPager {
     const filters = this.baseFilters.map(f => ({...f, ...range, limit}));
     const result = await this.query(filters);
     this.complete = result.complete;
-    if (!result.complete) this.warning = '一部のリレーから取得できませんでした。現在位置は進めていません。';
+    if (!result.complete) this.warning = result.ignored?.length && !result.errors?.length
+      ? 'この読み込みに対応するリレーから情報を取得できませんでした。現在位置は維持しています。'
+      : '一部のリレーから取得できませんでした。現在位置は進めていません。';
     const events = sortEvents(result.events);
     // The wire path supplies one independent coverage record per relay/filter.
     // A union count cannot establish that every stream reached the same cursor.
@@ -36,11 +41,13 @@ export class EventPager {
   }
   snapshot() {
     return {events: new Map(this.events), search: this.search && {...this.search},
-      downSearch: this.downSearch && {...this.downSearch}, exhausted: this.exhausted};
+      downSearch: this.downSearch && {...this.downSearch}, exhausted: this.exhausted,
+      complete: this.complete, warning: this.warning};
   }
   restore(state) {
     this.events = new Map(state.events); this.search = state.search;
     this.downSearch = state.downSearch; this.exhausted = state.exhausted;
+    this.complete = state.complete; this.warning = state.warning;
   }
   async perform(direction, anchor, now) {
     this.warning = ''; let page;
@@ -80,36 +87,57 @@ export class EventPager {
   }
   async above(anchor, now) {
     if (anchor.created_at > now) return [];
-    let {low, high, span, limit} = this.search?.anchor === anchor.id
+    if (this.search?.anchor === anchor.id && this.search.blocked) { this.warning = boundaryWarning; return []; }
+    // Keep only the checked time boundary, never a completed page. The next
+    // second is queried inclusively so late events in the boundary second are
+    // still found; an immediate second click cannot rescan the old interval.
+    if (this.search?.anchor === anchor.id && this.search.checkedUntil >= now) return [];
+    let {low, high, span, limit, progress = null} = this.search?.anchor === anchor.id
       ? this.search : {low: anchor.created_at, high: Math.min(now, anchor.created_at + 600), span: 600, limit: this.size};
+    if (this.search?.anchor === anchor.id && this.search.checkedUntil !== undefined) high = Math.min(now, low + span);
     high = Math.min(high, now);
     for (let attempt = 0; attempt < LIMITS.upwardQueries && low <= now; attempt++) {
-      this.search = {anchor: anchor.id, low, high, span, limit};
+      this.search = {anchor: anchor.id, low, high, span, limit, progress};
       const result = await this.request({since: low, until: high}, limit);
       if (!result.complete) return [];
-      const unfinished = result.sources.filter(s => !s.exhausted);
+      // A full result can already reach the anchor. Everything above that
+      // anchor is then covered, even when older same-second events remain.
+      const unfinished = result.sources.filter(s => !s.exhausted && (!s.oldest || compareEvents(s.oldest, anchor) < 0));
       if (unfinished.length) {
         // Relays return newest-first. A plain since+limit would jump over the
         // nearest posts, so narrow time before accepting an upward page.
         if (high > low) {
           const firstTime = Math.max(...unfinished.map(s => s.oldest?.created_at ?? high));
           high = low + Math.floor(Math.max(0, firstTime - low) / 2);
-          limit = this.size;
-        } else if (limit < LIMITS.maxPageLimit) limit = Math.min(LIMITS.maxPageLimit, limit * 2);
-        else {
-          this.warning = '同じ秒に多数の投稿があります。現在位置に近い投稿を確認できないため、位置は進めていません。';
-          return [];
+          limit = this.size; progress = null;
+        } else {
+          // Increasing limit is useful once, but a relay repeatedly returning
+          // the same prefix cannot establish the unseen end of this second.
+          // Keep only source cursor metadata across bounded search clicks.
+          const previous = new Map(progress ?? []);
+          const next = unfinished.map((source,index) => {
+            const {limit:ignored,...filter} = source.filter ?? {};
+            return [stableJSON([source.relay ?? index,filter]), `${source.count}:${source.oldest?.id ?? ''}`];
+          });
+          if (next.some(([key,value]) => previous.get(key) === value) || limit >= LIMITS.maxPageLimit) {
+            this.search = {anchor:anchor.id,low,high,span,limit,blocked:true};
+            this.warning = boundaryWarning; return [];
+          }
+          progress = next; limit = Math.min(LIMITS.maxPageLimit, limit * 2);
         }
         continue;
       }
       const page = result.events.filter(e => compareEvents(e, anchor) < 0).slice(-this.size);
       if (page.length) { this.search = null; return page; }
-      if (high >= now) { this.search = null; return []; }
+      if (high >= now) {
+        this.search = {anchor: anchor.id, low: high, high, span: 600, limit: this.size, checkedUntil: high};
+        return [];
+      }
       // Only skip a time interval after every selected relay completed it.
       low = high + 1; span = Math.min(span * 4, 30 * 86400);
-      high = Math.min(now, low + span); limit = this.size;
+      high = Math.min(now, low + span); limit = this.size; progress = null;
     }
-    this.search = {anchor: anchor.id, low, high, span, limit};
+    this.search = {anchor: anchor.id, low, high, span, limit, progress};
     this.warning = '現在位置に近い投稿を探すため、今回の取得を打ち切りました。「上」で検索を続けられます。';
     return [];
   }

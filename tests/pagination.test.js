@@ -67,3 +67,41 @@ test('Multiple author filters still add at most thirty total posts',async()=>{
 test('Old saved page sizes cannot expand the thirty-row limit',()=>{
  for(const batchSize of [10,200,100000])assert.equal(validateSettings({...DEFAULTS,batchSize}).batchSize,30);
 });
+test('An exhausted upward interval keeps a timestamp cursor, not a page cache',async()=>{
+ const anchor=event(1,100),events=[anchor];const {pager,calls}=setup(events);
+ assert.deepEqual(await pager.load('newer',anchor,1000),[]);
+ const afterFirst=calls.length;
+ assert.deepEqual(await pager.load('newer',anchor,1000),[]);
+ assert.equal(calls.length,afterFirst,'same-second clicks do not rescan the exhausted interval');
+ assert.equal('events' in pager.search,false);
+ const late=event(2,1000);events.push(late);
+ assert.deepEqual(await pager.load('newer',anchor,1001),[late]);
+ assert.equal(calls[afterFirst][0].since,1000,'include the checked second to retain late arrivals');
+ await pager.load('latest',null,1001);
+ assert.equal(pager.search,null,'latest always resets the cursor');
+});
+test('A full same-second source that reaches the upward anchor needs no larger query',async()=>{
+ const events=Array.from({length:2000},(_,i)=>event(i+1,100));const {pager,calls}=setup(events);
+ const page=await pager.load('newer',events[10],100);
+ assert.deepEqual(page,events.slice(0,10));
+ assert.equal(calls.length,1);
+ assert.equal(calls[0][0].limit,30);
+});
+test('Failed upward reads retain the last successful empty-interval boundary',async()=>{
+ const anchor=event(1,100),calls=[];let fail=false;
+ const pager=new EventPager(async fs=>{calls.push(fs);return {events:[],complete:!fail,errors:fail?[{reason:'offline'}]:[]};},[{kinds:[1]}]);
+ await pager.load('newer',anchor,1000);fail=true;
+ await pager.load('newer',anchor,1001);
+ assert.equal(pager.search.low,1000);
+ const failed=calls.at(-1);fail=false;
+ await pager.load('newer',anchor,1001);
+ assert.deepEqual(calls.at(-1),failed,'retry only the failed interval, never the entire past range');
+});
+test('Pager sizes are finite whole numbers and snapshots include read status',()=>{
+ for(const [size,want] of [[NaN,30],[Infinity,30],[-1,1],[2.5,2]]){
+  const pager=new EventPager(async()=>({events:[],complete:true}),[],size);assert.equal(pager.size,want);
+  pager.warning='before';pager.complete=false;const state=pager.snapshot();
+  pager.warning='after';pager.complete=true;pager.restore(state);
+  assert.equal(pager.warning,'before');assert.equal(pager.complete,false);
+ }
+});

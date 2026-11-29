@@ -1,14 +1,14 @@
-import { relayTab } from './relays-view.js?v=1.3.5';
-import { editProfileDialog } from './editor.js?v=1.3.5';
+import { relayTab } from './relays-view.js?v=1.3.6';
+import { editProfileDialog } from './editor.js?v=1.3.6';
 export { editProfileDialog };
-import { FollowerDirectory } from '../social/followers.js?v=1.3.5';
-import { FeedView } from '../feed/view.js?v=1.3.5';
-import { pubkeys } from '../social/service.js?v=1.3.5';
-import { el, avatar, button, busy, empty, loading, richText, copy } from '../ui/dom.js?v=1.3.5';
-import { profileHref } from '../core/router.js?v=1.3.5';
-import { encodeKey } from '../core/nip19.js?v=1.3.5';
-import { validProfile } from './cache.js?v=1.3.5';
-import { safeURL, latest } from '../core/utils.js?v=1.3.5';
+import { FollowerDirectory } from '../social/followers.js?v=1.3.6';
+import { FeedView } from '../feed/view.js?v=1.3.6';
+import { pubkeys } from '../social/service.js?v=1.3.6';
+import { el, avatar, button, busy, empty, loading, richText, copy } from '../ui/dom.js?v=1.3.6';
+import { profileHref } from '../core/router.js?v=1.3.6';
+import { encodeKey } from '../core/nip19.js?v=1.3.6';
+import { validProfile } from './cache.js?v=1.3.6';
+import { safeURL, latest } from '../core/utils.js?v=1.3.6';
 export class ProfileView {
   constructor(app,route,host){this.app=app;this.route=route;this.host=host;this.owner=route.pubkey;this.offset=0;this.listOperation=null;this.listVersion=0;this.loadedUsers=new Set();this.list=el('div',{class:'profile-tab-content'});}
   async init(){
@@ -67,7 +67,7 @@ export class ProfileView {
         if (this.list.isConnected) {
           this.listStatus ??= el('p', {class:'list-note',role:'status'});
           if (!this.listStatus.isConnected) this.list.append(this.listStatus);
-          this.listStatus.textContent = error.message + '。同じ取得ボタンで再試行できます。';
+          this.listStatus.textContent = error.message + (error.retryable===false?'':'。同じ取得ボタンで再試行できます。');
         }
       } finally {
         this.list.removeAttribute('aria-busy');
@@ -143,7 +143,11 @@ export class ProfileView {
     if (!this.list.isConnected) return;
     // Keep the current directory and all its rows if every discovery lane failed.
     // A subset reconstructed from old mutuals is not a successful fresh directory.
-    if (this.rowNodes?.size && !directory.ownerComplete && directory.streams.every(stream => !!stream.pager.warning)) {
+    if (this.rowNodes?.size && !directory.discoveryConfirmed) {
+      if(directory.skippedCount===directory.streams.length) {
+        this.listStatus.textContent='今回のフォロワー検索に対応するリレーがないため、表示済みの一覧を維持しています。';
+        return;
+      }
       throw new Error('フォロワー一覧の更新を確認できませんでした。表示済みの一覧を維持しています');
     }
     this.listVersion++; this.list.replaceChildren();
@@ -168,7 +172,7 @@ export class ProfileView {
     this.retryFollowers.hidden = !directory.needsRetry;
     const warnings = [directory.warning, this.detailsWarning].filter(Boolean);
     this.listStatus.textContent = `${this.rowNodes.size}人を表示` + (warnings.length ? ' · ' + warnings.join(' ') : '') +
-      (!directory.exhausted ? ' · 未確認の期間・候補があります。「次の30人を表示」で続けられます。' : directory.needsRetry ? ' · 候補の探索は終了しました。未確認の状態は再確認できます。' : ' · 読み取りリレー内の候補を最後まで確認しました。');
+      (!directory.exhausted ? ' · 未確認の期間・候補があります。「次の30人を表示」で続けられます。' : directory.needsRetry ? ' · 候補の探索は終了しました。未確認の状態は再確認できます。' : directory.skippedCount ? ' · 応答したリレーで確認可能な候補の探索を終了しました。' : ' · 読み取りリレー内の候補を最後まで確認しました。');
   }
   async appendFollowers(retry = false, initialPage = null) {
     const rows = this.rows, version = this.listVersion, directory = this.followerDirectory;

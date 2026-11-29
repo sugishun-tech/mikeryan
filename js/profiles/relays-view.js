@@ -1,5 +1,5 @@
-import { el, button, field, empty, toast } from '../ui/dom.js?v=1.3.5';
-import { normalizeRelay } from '../core/utils.js?v=1.3.5';
+import { el, button, field, empty, toast } from '../ui/dom.js?v=1.3.6';
+import { normalizeRelay } from '../core/utils.js?v=1.3.6';
 
 export function relayTab(app, owner, host) {
   const own=owner===app.session.pubkey, rows=el('div',{class:'public-relays'});
@@ -20,6 +20,7 @@ export function relayTab(app, owner, host) {
       const row=el('div',{class:'relay-row'},el('code',{},String(entry.url)),el('span',{class:'pill'},entry.mode));
       if(own&&normalizeRelay(entry.url))row.append(button('削除',()=>run(async()=>{
         const result=await app.social.changeRelay(owner,{action:'remove',url:entry.url});
+        if(result.rejected)return;
         paint(result.entries);toast(result.changed?'公開リレーから削除しました':'すでに削除されています');
       }),'button secondary',{title:entry.url+' を公開リレーから削除','aria-label':entry.url+' を削除'}));
       rows.append(row);
@@ -33,6 +34,7 @@ export function relayTab(app, owner, host) {
     form.append(field('新しい公開リレー',url),field('用途',mode),button('公開リレーに追加',null,'button primary',{type:'submit'}));
     form.addEventListener('submit',e=>{e.preventDefault();if(!form.reportValidity()||pending)return;
       void run(async()=>{const result=await app.social.changeRelay(owner,{action:'add',url:url.value,mode:mode.value});
+        if(result.rejected)return;
         paint(result.entries);url.value='';toast(result.changed?'公開リレーに追加しました':'すでに追加されています');});
     });
     host.append(form,el('p',{class:'help'},'追加・削除時は最新リストを確認して署名し、設定中のリレーへ公開します。接続先設定は変更しません。'));
