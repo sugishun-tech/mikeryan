@@ -1,7 +1,7 @@
-import { EventPager } from './pagination.js?v=1.3.8';
-import { chunks, compareEvents } from '../core/utils.js?v=1.3.8';
-import { el, button, busy, empty, avatar, toast } from '../ui/dom.js?v=1.3.8';
-import { local } from '../core/storage.js?v=1.3.8';
+import { EventPager } from './pagination.js?v=1.3.9';
+import { chunks, compareEvents } from '../core/utils.js?v=1.3.9';
+import { el, button, busy, empty, avatar, toast } from '../ui/dom.js?v=1.3.9';
+import { local } from '../core/storage.js?v=1.3.9';
 export function composer(app,parent=null){
   const area=el('textarea',{rows:3,placeholder:parent?'返信を投稿':'いまどうしてる？',maxLength:16000,'aria-label':parent?'返信本文':'投稿本文'});
   const draftKey=`draft:${app.session.pubkey}:${parent?.id??'post'}`;area.value=local.get(draftKey)??'';
@@ -86,8 +86,20 @@ export class FeedView {
     const node=this.nodes.get(position.id);
     if(node)window.scrollBy({top:node.getBoundingClientRect().top-position.top,behavior:'instant'});
   }
-  previewOlder(state,ready) {
-    if(!this.alive() || state!==this.readState)return;
+  previewEntries(state) {
+    const kept=this.pager.events, extra=state?.preview;
+    if(!extra)return kept;
+    if(state.reset)return extra;
+    // No history copy on an ordinary preview. Only a full reconciliation
+    // after a mute/profile change ever needs to iterate the combined rows.
+    return {size:kept.size+extra.size,*values(){
+      yield* kept.values();
+      for(const [id,e] of extra)if(!kept.has(id))yield e;
+    }};
+  }
+  previewPage(state,ready) {
+    // Notification actions require the explicit reaction-state check.
+    if(!this.alive() || state!==this.readState || this.notification)return;
     // Never run name-based moderation against a temporary blank profile.
     // Leave replies with unresolved preview authors for the final render.
     const repo=this.app.repo;
@@ -97,9 +109,10 @@ export class FeedView {
     });
     if(!safe.length)return;
     const position=this.scrollAnchor();
-    state.preview=new Map(state.checkpoint.events);
-    for(const event of safe)state.preview.set(event.id,event);
-    this.render({entries:state.preview,added:safe});
+    if(state.reset)state.previousPosition=position;
+    state.preview=new Map(safe.map(e=>[e.id,e]));
+    if(state.reset)for(const [id,e] of state.inserts)state.preview.set(id,e);
+    this.render({reset:state.reset,entries:this.previewEntries(state),added:safe});
     this.status.textContent=`${safe.length}件を先に表示 · 残りの投稿者情報を確認中…`;
     this.restorePosition(position);
   }
@@ -110,7 +123,7 @@ export class FeedView {
       page.length?`${page.length}件を取得${hidden?`（${hidden}件は表示条件により非表示）`:''}`:warning?'取得未完了です。読み込みボタンで再試行できます':'この範囲に投稿はありません',
       ...details,pending?'NIP-05を確認中…':null].filter(Boolean).join(' · ');
   }
-  async verifyOlder(keys,result) {
+  async verifyPage(keys,result) {
     // A not-yet-verified identity gets no exception to any display rule.
     // Identity.refresh handles badges. Re-evaluate rows if a valid identity
     // now qualifies for an exception, even when it was hidden on a prior page.
@@ -137,26 +150,23 @@ export class FeedView {
   }
   read(direction,{initial=false}={}) {
     if(this.operation)return this.operation;
-    const anchor=direction==='latest'?null:this.pager.edge(direction);
     this.ignoredReadRelays=new Map();
     this.operation=(async()=>{
       Object.values(this.buttons).forEach(b=>{b.disabled=true;});
       const loadingPosition=this.scrollAnchor();
       this.toolbar.setAttribute('aria-busy','true');this.status.textContent='読み込み中…';
       this.restorePosition(loadingPosition);
-      const checkpoint=this.pager.snapshot();
-      const readState={checkpoint,insertedIds:new Set()};this.readState=readState;
+      const readState=this.readState=this.pager.beginRead();
       this.lastResult=null;
       try{
         this.app.posts.beginRead?.();
         if(this.beforeRead){const filters=await this.beforeRead();if(!this.alive())return;if(filters)this.pager.baseFilters=filters;}
-        const page=await this.pager.load(direction,anchor);
+        const page=await this.pager.load(direction);
         if(!this.alive())return;
         await Promise.all(page.map(e=>this.app.repo.accept(e)));
         const candidates=page.filter(e=>this.candidate(e));
         let info;
-        const progressive=direction==='older' && anchor && !this.notification;
-        const options=progressive?{onCached:ready=>this.previewOlder(readState,ready)}:undefined;
+        const options={onCached:ready=>this.previewPage(readState,ready)};
         try { info=candidates.length ? await this.app.repo.decorate(candidates,options) : {complete:true}; }
         catch(error) { info={events:[],complete:false,errors:[{reason:error.message}]}; }
         // Unknown due to a failed metadata read is not a confirmed incomplete
@@ -176,25 +186,32 @@ export class FeedView {
         // Capture at commit time: the reader may have scrolled while the
         // network or metadata was pending. Never jump back to the click time.
         const position=this.scrollAnchor();
-        // A successful signed post can arrive while a read is pending. It is
-        // part of this view even if the older query snapshot cannot contain it.
-        for(const id of readState.insertedIds)this.pager.insert(checkpoint.events.get(id));
-        const reset=(direction==='latest'||!anchor)&&this.pager.complete;
+        this.pager.commitRead();
+        // A replacement preview already removed the previous timeline.
+        // Reuse its mounted cards and fill the remaining gaps in place.
+        const reset=readState.reset && !readState.preview;
         if(reset || page.length || !this.pager.events.size)this.render({reset,added:page});
         const result=this.lastResult={page,warning:this.pager.warning,pending:!!info.unverified?.length,
           details:[refusedProfiles?'取得に対応するリレーがない投稿者情報は省略しました':!info.complete?'投稿者情報の一部を取得できませんでした':null,reactionWarning]};
         this.showStatus(result);
         if(direction==='latest'&&this.pager.complete&&!initial) window.scrollTo({top:Math.max(0,window.scrollY+this.start.getBoundingClientRect().top-56),behavior:'instant'});
         else this.restorePosition(position);
-        if(result.pending)void this.verifyOlder(info.unverified,result);
+        if(result.pending)void this.verifyPage(info.unverified,result);
       } catch(error){
-        this.pager.restore(checkpoint);
+        this.pager.rollbackRead(readState);
         if(this.alive()){
-          const position=this.scrollAnchor();this.render();this.status.textContent=error.message;this.restorePosition(position);
+          const position=readState.previousPosition??this.scrollAnchor();
+          this.render();this.status.textContent=error.message;this.restorePosition(position);
         }
         throw error;
       }
-      finally{this.ignoredReadRelays=null;this.readState=null;Object.values(this.buttons).forEach(b=>{b.disabled=false;});this.toolbar.removeAttribute('aria-busy');this.refreshVerified();}
+      finally{
+        if(this.pager.transaction===readState)this.pager.rollbackRead(readState);
+        this.ignoredReadRelays=null;this.readState=null;
+        Object.values(this.buttons).forEach(b=>{b.disabled=false;});
+        this.toolbar.removeAttribute('aria-busy');
+        this.refreshVerified();
+      }
     })().finally(()=>{this.operation=null;});
     return this.operation;
   }
@@ -224,11 +241,50 @@ export class FeedView {
     }
     return true;
   }
+  // A run of consecutive new cards can be mounted in one DOM operation.
+  // Never move existing cards, which may own an iframe or a focused control.
+  mountRun(events,before=null,replace=false) {
+    // A page is at most 200 rows. A settings change can reveal a much
+    // longer history at once, so bound variadic DOM calls on that path.
+    if(events.length>4096){
+      for(const group of chunks(events,4096)){this.mountRun(group,before,replace);replace=false;}
+      return;
+    }
+    const cards=events.map(event=>this.app.posts.render(event,{notification:this.notification}));
+    if(replace)this.list.replaceChildren(...cards);
+    else if(!before)this.list.append(...cards);
+    else if(before===this.list.firstElementChild && this.list.prepend)this.list.prepend(...cards);
+    else if(before.before)before.before(...cards);
+    else for(const node of cards)this.list.insertBefore(node,before);
+    if(replace)this.nodes.clear();
+    for(let i=0;i<cards.length;i++)this.nodes.set(events[i].id,cards[i]);
+  }
+  mergeRows(rows) {
+    const current=this.visibleEvents;
+    // Pagination returns sorted rows. A late ID or a staged profile can
+    // still put a new run between previously mounted rows.
+    for(let from=0;from<rows.length;){
+      let index=current.length;
+      if(index && compareEvents(rows[from],current.at(-1))<0) {
+        let lo=0,hi=index;
+        while(lo<hi){
+          const mid=(lo+hi)>>>1;
+          if(compareEvents(current[mid],rows[from])<0)lo=mid+1;
+          else hi=mid;
+        }
+        index=lo;
+      }
+      const next=current[index];
+      let end=from+1;
+      while(end<rows.length && (!next || compareEvents(rows[end],next)<0))end++;
+      const run=from===0 && end===rows.length ? rows : rows.slice(from,end);
+      this.mountRun(run,next?this.nodes.get(next.id):null);
+      current.splice(index,0,...run);
+      from=end;
+    }
+  }
   render({reset=false,entries=this.pager.events,added=null}={}){
     if(!this.alive())return;
-    if(reset){this.list.replaceChildren();this.nodes.clear();}
-    const first=this.list.firstElementChild;
-    if(first?.classList.contains('empty-state'))first.remove();
     const {repo,session,settings}=this.app;
     const mute=repo.replacements.get(`10000:${session.pubkey}`);
     const incremental=added && !reset && this.renderedSettings===settings.value &&
@@ -243,55 +299,50 @@ export class FeedView {
       }
       return this.visible(event);
     };
+    const first=this.list.firstElementChild;
+    const placeholder=first?.classList.contains('empty-state');
     if(incremental){
-      // Already mounted cards keep their controls, iframe and identity state.
-      // A late ID can also belong in the middle of the boundary second.
-      const tail=[];
+      const fresh=new Map();
       for(const event of added){
-        if(this.nodes.has(event.id) || !visible(event))continue;
-        const node=this.app.posts.render(event,{notification:this.notification});
-        this.nodes.set(event.id,node);
-        if(!this.visibleEvents.length || compareEvents(this.visibleEvents.at(-1),event)<0){
-          this.visibleEvents.push(event);tail.push(node);continue;
-        }
-        // An out-of-order insert may need one of the staged nodes as its anchor.
-        if(tail.length){this.list.append(...tail);tail.length=0;}
-        let lo=0,hi=this.visibleEvents.length;
-        while(lo<hi){
-          const mid=(lo+hi)>>>1;
-          if(compareEvents(this.visibleEvents[mid],event)<0)lo=mid+1;
-          else hi=mid;
-        }
-        const before=this.visibleEvents[lo];
-        this.list.insertBefore(node,before?this.nodes.get(before.id):null);
-        this.visibleEvents.splice(lo,0,event);
+        if(!this.nodes.has(event.id) && !fresh.has(event.id) && visible(event))fresh.set(event.id,event);
       }
-      if(tail.length)this.list.append(...tail);
+      if(fresh.size){
+        const rows=[...fresh.values()].sort(compareEvents);
+        if(placeholder){
+          this.visibleEvents=rows;
+          this.mountRun(rows,null,true);
+        }else this.mergeRows(rows);
+      }
     }else{
       this.visibleEvents=Array.from(entries.values()).filter(visible).sort(compareEvents);
-      const ids=new Set(this.visibleEvents.map(e=>e.id));
-      for(const [id,node] of this.nodes)if(!ids.has(id)){node.remove();this.nodes.delete(id);}
-      let cursor=this.list.firstElementChild;
-      for(const event of this.visibleEvents){
-        let node=this.nodes.get(event.id);
-        if(!node){node=this.app.posts.render(event,{notification:this.notification});this.nodes.set(event.id,node);}
-        if(node!==cursor)this.list.insertBefore(node,cursor);else cursor=cursor.nextElementSibling;
+      if(reset || !this.visibleEvents.length || placeholder){
+        if(this.visibleEvents.length)this.mountRun(this.visibleEvents,null,true);
+      }else{
+        // Reconcile a changed mute, profile or rollback. Retained signed IDs
+        // stay in canonical order; fill only the gaps between those nodes.
+        const ids=new Set(this.visibleEvents.map(e=>e.id));
+        for(const [id,node] of this.nodes)if(!ids.has(id)){node.remove();this.nodes.delete(id);}
+        let pending=[];
+        for(const event of this.visibleEvents){
+          const node=this.nodes.get(event.id);
+          if(!node)pending.push(event);
+          else if(pending.length){this.mountRun(pending,node);pending=[];}
+        }
+        if(pending.length)this.mountRun(pending);
       }
     }
-    if(!this.visibleEvents.length)this.list.append(empty(entries.size?'表示できる投稿がありません':'投稿が見つかりません',entries.size?'現在の表示・ミュート条件で非表示になっています。':'設定中のリレーの範囲です。'));
+    if(!this.visibleEvents.length && (!placeholder || this.emptyFiltered!==!!entries.size)){
+      this.emptyFiltered=!!entries.size;
+      this.list.replaceChildren(empty(entries.size?'表示できる投稿がありません':'投稿が見つかりません',entries.size?'現在の表示・ミュート条件で非表示になっています。':'設定中のリレーの範囲です。'));
+      this.nodes.clear();
+    }
   }
   async insert(event){
     if(!this.alive())return;
     const position=this.scrollAnchor(),state=this.readState;
     this.pager.insert(event);
-    if(state){
-      if(!state.checkpoint.events.has(event.id))state.checkpoint.localIds.add(event.id);
-      state.checkpoint.events.set(event.id,event);state.insertedIds.add(event.id);
-      state.preview?.set(event.id,event);
-    }
-    // Until a read commits, keep its existing rendered view plus authored
-    // inserts. A metadata failure must not expose an unconfirmed remote page.
-    this.render({entries:state?.preview??state?.checkpoint.events??this.pager.events});
+    if(state?.reset)state.preview?.set(event.id,event);
+    this.render({entries:this.previewEntries(state),added:[event]});
     this.restorePosition(position);
   }
 }

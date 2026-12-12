@@ -1,4 +1,4 @@
-# テスト方法 · 1.3.8
+# テスト方法 · 1.3.9
 
 ## 実行方法
 
@@ -59,12 +59,26 @@ CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_smoke.py
 
 公開のテスト鍵は実アカウントやウォレットには使用しない。配布する`default.json`やユーザーの設定はテストで書き換えない。
 
-## 「下」の速度と取得範囲
+## 3操作の共通ベンチマーク
+
+比較対象には1.3.8のソースZIPの展開先を指定する。現行版だけを測る場合は `--baseline` とその引数を省く。
+
+```sh
+node --test tests/down-view-speed.test.js tests/render-page.test.js tests/feed-profiles.test.js tests/relay-refusals.test.js
+npm run benchmark:timeline -- --baseline /path/to/1.3.8/mikeryan --peers 1 --samples 5 --output docs/timeline-benchmark-results.json
+npm run benchmark:timeline -- --baseline /path/to/1.3.8/mikeryan --peers 2 --samples 5 --output docs/timeline-benchmark-pair.json
+npm run benchmark:feed -- --baseline /path/to/1.3.8/mikeryan --output docs/feed-benchmark-results.json
+npm run benchmark:down -- --baseline /path/to/1.3.8/mikeryan --output docs/down-benchmark-results.json
+```
+
+`benchmark:timeline` は同じ署名済み30件を「下」「上」「最新」で読み、最初の新規行、全30件、ボタンの再有効化、認証結果保存の各時点を区別する。1台・2台ともメモリ上の模擬リレーを使い、外部には接続しない。実ブラウザーの描画は含まない。`--samples` は1〜99の奇数。各試行で最終ID・順序・ボタン状態を検査する。
+
+## 「下」の個別試験
 
 ```sh
 node --test tests/down-view-speed.test.js tests/feed-boundaries.test.js
-npm run benchmark:down -- --baseline /path/to/1.3.7/mikeryan --output docs/down-benchmark-results.json
-npm run benchmark:down-view -- --baseline /path/to/1.3.7/mikeryan --samples 5 --output docs/down-view-benchmark-results.json
+npm run benchmark:down -- --baseline /path/to/1.3.8/mikeryan --output /tmp/down-counts.json
+npm run benchmark:down-view -- --baseline /path/to/1.3.8/mikeryan --samples 5 --output /tmp/down-view.json
 ```
 
 旧版ZIPの展開先を指定する。最初のベンチマークはリレー照会回数と取得IDを確認する。次のベンチマークは同一の署名済み投稿で最初の行追加と30件完了を区別する。要求間隔は本体の既定値を使い、NIP-05を無効にしたメモリ内の模擬リレーと簡易DOMで測定する。公開リレーの応答や画面の描画時間は含まない。NIP-05の遅延と、その間の取得・ミュート・画面変更は別途、応答完了を制御した自動テストで検査する。

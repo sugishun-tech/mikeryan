@@ -1,9 +1,9 @@
-import { RelayConnection } from './relay.js?v=1.3.8';
-import { LIMITS } from '../core/config.js?v=1.3.8';
-import { canonicalFilters, chunks, normalizeRelay, sortEvents, stableJSON, unique } from '../core/utils.js?v=1.3.8';
-import { missingProfileFilters, missingReplacementFilters } from './profile-batch.js?v=1.3.8';
-import { readPage } from './page.js?v=1.3.8';
-import { verifyEvent } from '../core/crypto.js?v=1.3.8';
+import { RelayConnection } from './relay.js?v=1.3.9';
+import { LIMITS } from '../core/config.js?v=1.3.9';
+import { canonicalFilters, chunks, normalizeRelay, sortEvents, stableJSON, unique } from '../core/utils.js?v=1.3.9';
+import { missingProfileFilters, missingReplacementFilters } from './profile-batch.js?v=1.3.9';
+import { readPage } from './page.js?v=1.3.9';
+import { verifyEvent } from '../core/crypto.js?v=1.3.9';
 
 export class RelayPool {
   constructor(storage, options = {}) { this.storage = storage; this.options = options; this.connections = new Map(); this.inflight = new Map(); this.coalesced = 0; }
@@ -24,6 +24,9 @@ export class RelayPool {
     if (this.inflight.has(key)) { this.coalesced++; return this.inflight.get(key); }
     const task = (async () => {
       const events = [], errors = [], ignored = [], sources = [];
+      // One short-lived verification table for this page request, including
+      // parallel peers and boundary repairs. It never outlives the query.
+      const checks = page ? new Map() : null;
       let completed = 0;
       // Every relay finishes independently. The fastest relay cannot truncate the others.
       await Promise.all(urls.map(async url => {
@@ -32,7 +35,7 @@ export class RelayPool {
           try {
             const connection = this.connection(url, gap);
             if (page) {
-              const result = await readPage(connection, group[0]);
+              const result = await readPage(connection, group[0], checks);
               receivedEvents.push(...result.events); receivedSources.push({relay: url, ...result.source});
               continue;
             }
@@ -70,8 +73,10 @@ export class RelayPool {
         }
         completed++; events.push(...receivedEvents); sources.push(...receivedSources);
       }));
-      const result = { events: sortEvents(events), complete: errors.length === 0 && completed > 0, errors,
-        ...(ignored.length ? {ignored} : {}), ...(page ? {sources} : {}) };
+      // A single successful page is already sorted and unique in readPage.
+      const ordered = page && sources.length===1 && !errors.length ? events : sortEvents(events);
+      const result = { events: ordered, complete: errors.length === 0 && completed > 0, errors,
+        ...(ignored.length ? {ignored} : {}), ...(page ? {sources, orderedUnique:true} : {}) };
       return result;
     })();
     this.inflight.set(key, task);

@@ -1,8 +1,8 @@
-import { matchesReference, referenceKey } from '../content/references.js?v=1.3.8';
-import { Emitter, chunks, compareEvents, isHex, latest, matchesFilter, parseJSON, sortEvents, stableJSON, unique } from './utils.js?v=1.3.8';
-import { LIMITS } from './config.js?v=1.3.8';
-import { ProfileCache, validProfile } from '../profiles/cache.js?v=1.3.8';
-import { compactLatestFilters } from '../network/profile-batch.js?v=1.3.8';
+import { matchesReference, referenceKey } from '../content/references.js?v=1.3.9';
+import { Emitter, chunks, compareEvents, isHex, latest, matchesFilter, parseJSON, sortEvents, stableJSON, unique } from './utils.js?v=1.3.9';
+import { LIMITS } from './config.js?v=1.3.9';
+import { ProfileCache, validProfile } from '../profiles/cache.js?v=1.3.9';
+import { compactLatestFilters } from '../network/profile-batch.js?v=1.3.9';
 
 const emptyResult = () => ({events: [], complete: true, errors: []});
 const relayScope = relays => stableJSON(unique(relays).sort());
@@ -42,15 +42,18 @@ export class Repository extends Emitter {
     // Public profile data is deliberately shared across login/logout and reloads.
   }
   async cachedProfiles(pubkeys) {
-    await Promise.all(unique(pubkeys).filter(isHex).map(async key => {
-      if (this.profileRecords.has(key)) return;
-      if (!this.profileLoads.has(key)) {
-        const load = this.profileCache.get(key).then(record => { if (record && !this.profileRecords.has(key)) this.installProfile(record); })
+    const loads = [];
+    for (const key of new Set(pubkeys)) {
+      if (this.profileRecords.has(key) || !isHex(key)) continue;
+      let load = this.profileLoads.get(key);
+      if (!load) {
+        load = this.profileCache.get(key).then(record => { if (record && !this.profileRecords.has(key)) this.installProfile(record); })
           .finally(()=>this.profileLoads.delete(key));
         this.profileLoads.set(key,load);
       }
-      await this.profileLoads.get(key);
-    }));
+      loads.push(load);
+    }
+    if (loads.length) await Promise.all(loads);
   }
   installProfile(record) {
     this.profileEpoch++;
@@ -68,8 +71,10 @@ export class Repository extends Emitter {
   async verifyProfiles(pubkeys,{fresh=false}={}) {
     if (!this.verifier || !this.settings.value.verifyNip05) return;
     await Promise.all(unique(pubkeys).filter(isHex).map(async key=>{
-      const record=this.profileRecords.get(key), identifier=parseJSON(record?.event.content,{})?.nip05;
-      if (!record || !identifier || typeof identifier !== 'string' || (!fresh && record.verification)) return;
+      const record=this.profileRecords.get(key);
+      if (!record || (!fresh && record.verification)) return;
+      const identifier=this.parseProfile(record.event).nip05;
+      if (!identifier || typeof identifier !== 'string') return;
       const id=record.event.id, pendingKey=`verify:${id}:${fresh}`;
       if (this.pending.has(pendingKey)) return this.pending.get(pendingKey);
       const job=(async()=>{
@@ -104,7 +109,9 @@ export class Repository extends Emitter {
     return result;
   }
   peekProfile(pubkey) {
-    const event = this.replacements.get(`0:${pubkey}`);
+    return this.parseProfile(this.replacements.get(`0:${pubkey}`));
+  }
+  parseProfile(event) {
     if (!event) return {};
     let profile = this.parsedProfiles.get(event);
     if (!profile) {
@@ -204,8 +211,18 @@ export class Repository extends Emitter {
           await this.rememberProfiles(result.events.filter(e=>!forced.has(e.pubkey)), relays);
           if(confirmedReplacement(result))await this.rememberProfiles(result.events.filter(e=>forced.has(e.pubkey)),relays,{fresh:true});
         }
+        // Most callers request one exact author. Index once, retaining all
+        // versions and kinds in relay order. Always apply the original filters.
+        const byAuthor = group.length > 1 ? new Map() : null;
+        if (byAuthor) for (const event of result.events) {
+          let bucket = byAuthor.get(event.pubkey);
+          if (!bucket) byAuthor.set(event.pubkey,bucket=[]);
+          bucket.push(event);
+        }
         for (const item of group) {
-          item.resolve({...result, events: result.events.filter(e => item.filters.some(f => matchesFilter(e, f)))});
+          const authors = item.filters.length === 1 && item.filters[0].authors;
+          const candidates = byAuthor && authors?.length === 1 ? byAuthor.get(authors[0]) ?? [] : result.events;
+          item.resolve({...result, events: candidates.filter(e => item.filters.some(f => matchesFilter(e, f)))});
         }
       } catch (error) {
         const result = {events: [], complete: false, errors: relays.map(relay => ({relay, reason: error.message}))};
@@ -218,35 +235,45 @@ export class Repository extends Emitter {
   async decorate(events, options) {
     const authors = unique(events.map(e => e.pubkey)).filter(isHex);
     const progressive = typeof options?.onCached === 'function';
-    let reads;
-    if (progressive) {
-      const generation = this.generation, relays = this.readRelays();
-      // Resolve disk hits together so a slow IndexedDB read cannot split a
-      // single page into several batches or cause duplicate profile lookups.
+    const generation = this.generation;
+    if (authors.some(key=>!this.profileRecords.has(key))) {
       await this.cachedProfiles(authors);
       if (generation !== this.generation) return {...emptyResult(),complete:false};
-      const ready = events.filter(e=>this.profileRecords.has(e.pubkey));
-      if (ready.length && ready.length < events.length) options.onCached(ready);
-      reads = authors.map(author=>this.readAfterCache(0,author,relays));
-      if (this.batchTimer && ready.length < events.length) {
+    }
+    // Touch the LRU once per known author without building a resolved promise
+    // and a synthetic per-author network result for every cache hit.
+    const profiles = [], missing = [];
+    for (const key of authors) {
+      const event = this.knownProfile(key);
+      if (event) profiles.push(event);
+      else missing.push(key);
+    }
+    let results = [];
+    if (missing.length) {
+      if (progressive && profiles.length) options.onCached(events.filter(e=>this.profileRecords.has(e.pubkey)));
+      const relays = this.readRelays();
+      const reads = missing.map(author=>this.readAfterCache(0,author,relays));
+      if (progressive && this.batchTimer) {
         // The whole page is already queued. Don't wait out the 60 ms window.
         clearTimeout(this.batchTimer);
         void this.flushBatch();
       }
-    } else reads = authors.map(author => this.replacementRead(0, author));
-    const results = await Promise.all(reads);
+      results = await Promise.all(reads);
+      for (const result of results) profiles.push(...result.events);
+    }
     let unverified;
     if (!progressive) await this.verifyProfiles(authors);
     else if (this.verifier && this.settings.value.verifyNip05) {
       unverified=authors.filter(key=>{
         const record=this.profileRecords.get(key);
         if(!record || record.verification)return false;
-        const value=this.peekProfile(key).nip05;
+        const value=this.parseProfile(record.event).nip05;
         return typeof value==='string' && value.length>0;
       });
     }
-    const errors = uniqueIssues(results,'errors'), ignored=uniqueIssues(results,'ignored');
-    return {events: sortEvents(results.flatMap(r => r.events)), complete: results.every(r => r.complete), errors,
+    const errors = results.length ? uniqueIssues(results,'errors') : [];
+    const ignored = results.length ? uniqueIssues(results,'ignored') : [];
+    return {events: sortEvents(profiles), complete: results.every(r => r.complete), errors,
       ...(unverified?.length?{unverified}:{}),
       ...(ignored.length?{ignored}:{})};
   }

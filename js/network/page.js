@@ -1,15 +1,16 @@
-import { LIMITS } from '../core/config.js?v=1.3.8';
-import { sortEvents } from '../core/utils.js?v=1.3.8';
+import { LIMITS } from '../core/config.js?v=1.3.9';
+import { sortEvents } from '../core/utils.js?v=1.3.9';
 
 /** A short EOSE is not proof that the requested interval was exhausted.
  * Probe below it before merging with another relay's older data. Repairs are
  * inclusive at the last second; never step past an unresolved same-second cap.
  * All data here belongs only to the current, explicit query.
  */
-export async function readPage(connection, filter) {
+export async function readPage(connection, filter, checks) {
+  const query = f => connection.query([f], checks);
   let events = [];
   try {
-    events = sortEvents(await connection.query([filter]));
+    events = sortEvents(await query(filter));
     let exhausted = !events.length, blocked = false, boundaryUncertain = false;
     const target = filter.limit;
     if (events.length && events.length < target) {
@@ -29,13 +30,13 @@ export async function readPage(connection, filter) {
         // Always revisit a last second cut from a longer interval. Even
         // when the previous second is empty, it may contain more IDs.
         // Only probe first when re-sending the whole prefix cannot help.
-        const prior = async () => (await connection.query([{...filter,until:tail.created_at-1,limit:1}])).length > 0;
+        const prior = async () => (await query({...filter,until:tail.created_at-1,limit:1})).length > 0;
         const probeFirst = !up && prefix === events.length;
         if (probeFirst && !(await prior())) exhausted = true;
         else {
           const limit = up ? target : prefix === events.length ? Math.min(LIMITS.maxPageLimit,target+prefix)
             : target - events.length + prefix;
-          const next = await connection.query([{...filter, until:tail.created_at, limit}]);
+          const next = await query({...filter, until:tail.created_at, limit});
           const combined = sortEvents([...events,...next]);
           if (combined.length > events.length) events = combined;
           else {
@@ -47,7 +48,7 @@ export async function readPage(connection, filter) {
         }
       }
     }
-    events = events.slice(0, target);
+    if (events.length > target) events = events.slice(0, target);
     if (events.length >= target) exhausted = false;
     const tail = events.at(-1);
     // A bounded continuation can also reach the requested lower second on

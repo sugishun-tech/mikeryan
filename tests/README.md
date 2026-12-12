@@ -1,4 +1,4 @@
-# Tests · 1.3.8
+# Tests · 1.3.9
 
 Current results and limits: [TEST_RESULTS.md](../docs/TEST_RESULTS.md).
 Commands and fixtures: [TESTING.md](../docs/TESTING.md).
@@ -10,12 +10,13 @@ npm run build
 node --test tests/reaction-replies.test.js
 npm run test:transport
 npm run test:feed
+npm run benchmark:timeline -- --baseline /path/to/1.3.8/mikeryan --peers 2 --samples 5
 npm run benchmark:feed -- --baseline /path/to/original/mikeryan
 npm run benchmark:down -- --baseline /path/to/1.3.7/mikeryan
 npm run benchmark:down-view -- --baseline /path/to/1.3.7/mikeryan --samples 5
 ```
 
-The 1.3.8 regressions include relay refusal completion without retry, parallel
+The 1.3.9 regressions include relay refusal completion without retry, parallel
 publication to all explicitly configured destinations, up/down by fetched timestamps, including muted posts,
 late arrivals, adjustable page sizes, same-second tie ordering, same-second cap safety, scroll/read races, authored inserts during
 pending reads, and profile persistence recovery. The native transport suite

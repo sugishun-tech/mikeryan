@@ -1,6 +1,6 @@
-import { LIMITS } from '../core/config.js?v=1.3.8';
-import { matchesFilter, nowSeconds, sleep } from '../core/utils.js?v=1.3.8';
-import { verifyEvent, validEventShape, eventSizeLimit, isPublicList } from '../core/crypto.js?v=1.3.8';
+import { LIMITS } from '../core/config.js?v=1.3.9';
+import { matchesFilter, nowSeconds, sleep } from '../core/utils.js?v=1.3.9';
+import { verifyEvent, validEventShape, eventSizeLimit, isPublicList } from '../core/crypto.js?v=1.3.9';
 
 const encoder = new TextEncoder();
 /** A refusal applies to this operation, not to every kind on this relay. */
@@ -122,7 +122,22 @@ export class RelayConnection {
     else if (msg[0] === 'CLOSED' && pending.event) pending.fail(typeof msg[2] === 'string' && msg[2] ? msg[2] : 'error: リレーが購読を終了しました', {remote: true, serverClosed: true});
     else if (msg[0] === 'OK' && pending.ok && typeof msg[2] === 'boolean' && typeof msg[3] === 'string') pending.ok(msg[2], msg[3]);
   }
-  query(filters) {
+  verifyForPage(event, checks) {
+    // Inputs came from JSON.parse and passed shape and filter checks. An ID
+    // alone is never proof. Compare the full object (signature and extra
+    // fields included) so a changed copy must pass all original checks.
+    if (!checks || isPublicList(event)) return this.verify(event);
+    const prior=checks.get(event.id);
+    if (prior && JSON.stringify(prior.event)===JSON.stringify(event)) return prior.result;
+    if (prior || checks.size>=LIMITS.maxPageLimit) return this.verify(event);
+    const result=Promise.resolve(this.verify(event));
+    checks.set(event.id,{event,result});
+    // Only accepted, size-checked events can remain after verification.
+    const discard=()=>checks.delete(event.id);
+    result.then(valid=>{if(!valid)discard();},discard);
+    return result;
+  }
+  query(filters, checks) {
     return this.enqueue(async () => {
       await this.connect();
       return new Promise((resolve, reject) => {
@@ -164,7 +179,7 @@ export class RelayConnection {
               // never persists fetched events or trusts an unverified copy.
               if (discarded || found.has(event.id)) return;
               try {
-                const valid = await this.verify(event);
+                const valid = await this.verifyForPage(event, checks);
                 if (discarded) return;
                 if (valid) {found.set(event.id, event); this.stats.events++;}
                 else {this.stats.invalid++; if (exactReplacement) verificationFailed = true;}

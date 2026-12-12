@@ -1,6 +1,6 @@
-import { storagePrefix, LIMITS } from '../core/config.js?v=1.3.8';
-import { isHex, parseJSON, compareEvents } from '../core/utils.js?v=1.3.8';
-import { verifyEvent, validEventShape } from '../core/crypto.js?v=1.3.8';
+import { storagePrefix, LIMITS } from '../core/config.js?v=1.3.9';
+import { isHex, parseJSON, compareEvents } from '../core/utils.js?v=1.3.9';
+import { verifyEvent, validEventShape } from '../core/crypto.js?v=1.3.9';
 
 export function validProfile(event) {
   const value = parseJSON(event?.content);

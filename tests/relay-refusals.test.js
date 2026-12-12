@@ -188,3 +188,37 @@ test('An obsolete policy cooldown is discarded without suppressing a supported k
   const h = wire(t, (socket, message) => { if (message[0] === 'REQ') reply(socket, message); }, {storage});
   const result = await h.pool.query({...query, relays: [good]}); assert.equal(result.complete, true); assert.deepEqual(result.events, [note]);
 });
+
+test('Overlapping relays share exact page verification only inside one query and keep independent coverage',async t=>{
+  let checks=0;
+  const h=wire(t,(socket,message)=>{
+    if(message[0]==='REQ')reply(socket,message);
+  },{verify:async event=>{checks++;await tick();return event.sig===note.sig;}});
+  const page={...query,filters:[{kinds:[1],limit:1}],page:true};
+  for(let attempt=1;attempt<=2;attempt++){
+    const result=await h.pool.query(page);
+    assert.deepEqual(result.events,[note]);
+    assert.equal(result.sources.length,2);
+    assert.ok(result.sources.every(s=>s.count===1));
+    assert.equal(checks,attempt);
+  }
+  assert.equal(h.storage.memory.size,0);
+});
+
+test('A matching ID on another relay cannot reuse verification of different fields or a different signature',async t=>{
+  let changed;
+  const {verifyEvent}=await import('../js/core/crypto.js');
+  let checks=0;
+  const h=wire(t,(socket,message)=>{
+    if(message[0]==='REQ')reply(socket,message,[socket.url===bad?changed:note]);
+  },{verify:async event=>{checks++;return verifyEvent(event);}});
+  for(const patch of [{sig:'0'.repeat(128)},{content:note.content+'?'},{tags:[['p','a'.repeat(64)]]},
+    {created_at:note.created_at-1},{pubkey:'1'.repeat(64)},{extra:'x'.repeat(263000)}]){
+    changed={...note,...patch};
+    const page=await h.pool.query({...query,filters:[{kinds:[1],limit:1}],page:true});
+    assert.deepEqual(page.events,[note]);
+    assert.equal(page.sources.find(s=>s.relay===bad).count,0);
+    assert.equal(page.sources.find(s=>s.relay===good).count,1);
+  }
+  assert.equal(checks,12);
+});

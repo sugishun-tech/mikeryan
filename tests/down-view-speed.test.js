@@ -215,3 +215,97 @@ test('A late NIP-05 result cannot restore old rows after Latest replaces them',a
   assert.equal(view.status.textContent,'1件を取得');
   assert.deepEqual([...view.pager.events.keys()],[key(10)]);
 });
+
+// The same profile, moderation, commit and recovery contract applies in
+// every direction. No page becomes the next cursor before metadata succeeds.
+for(const direction of ['older','newer','latest']){
+  function staged(t){
+    const {repo,profile,view,render}=setup(t);
+    const pending=gate(),reply=gate();
+    const initial=note(90,1,direction==='older'?900:100);
+    profile(1);profile(3,{complete:false});
+    render([initial],true);
+    window.scrollTo=()=>{};
+    view.start.getBoundingClientRect=()=>({top:0});
+    repo.replacements.set('10000:'+key(0),{tags:[['p',key(4)]]});
+    const rows=[note(21,1,800),note(22,2,790),note(23,1,780),note(24,3,770),note(25,4,760)];
+    repo.profileCache.get=async()=>null;
+    repo.network={query:async request=>{
+      if(request.page)return {complete:true,events:[...rows,rows[1]].reverse(),errors:[]};
+      pending.release(request);
+      return reply.waiting;
+    }};
+    return {repo,view,pending,reply,profile,initial};
+  }
+  test(direction+' shares staged display, raw boundaries and transactional commit',async t=>{
+    const {view,pending,reply,profile,initial}=staged(t);
+    const read=view.read(direction);
+    assert.deepEqual((await pending.waiting).filters,[{kinds:[0],authors:[key(2)],limit:1}]);
+    assert.equal(view.pager.edge('older'),initial);
+    assert.equal(view.pager.edge('newer'),initial);
+    const prev=direction==='latest' ? [] : [90];
+    const join=ids=>direction==='older'?[...prev,...ids]:[...ids,...prev];
+    assert.deepEqual(visibleIds(view),join([21,23]));
+    const first=view.nodes.get(key(21));
+    await view.insert(note(100,1,1100));
+    profile(2);
+    reply.release({complete:true,events:[],errors:[]});
+    await read;
+    assert.deepEqual(visibleIds(view),[100,...join([21,22,23])]);
+    assert.equal(view.nodes.get(key(21)),first);
+    assert.equal(view.pager.edge('older').id,key(direction==='newer'?90:25));
+    assert.equal(view.pager.edge('newer').id,key(direction==='older'?90:21));
+    assert.equal(view.pager.transaction,null);
+    assert.equal(view.pager.localIds.size,1);
+    assert.match(view.status.textContent,/5件を取得.*2件は表示条件/);
+  });
+  test(direction+' restores the committed timeline and pending local post on profile failure',async t=>{
+    const {view,pending,reply,initial}=staged(t);
+    const read=view.read(direction);
+    await pending.waiting;
+    await view.insert(note(100,1,1100));
+    reply.release({complete:false,events:[],errors:[{relay:'test',reason:'unavailable'}]});
+    await assert.rejects(read,/投稿者情報/);
+    assert.deepEqual(visibleIds(view),[100,90]);
+    assert.equal(view.pager.edge('older'),initial);
+    assert.equal(view.pager.edge('newer'),initial);
+    assert.equal(view.pager.transaction,null);
+    assert.ok(!view.buttons[direction].disabled);
+  });
+  test(direction+' allows another operation before NIP-05 and keeps verified exceptions pending until then',async t=>{
+    const {view,repo,check}=delayedVerification(t);
+    window.scrollTo=()=>{};view.start.getBoundingClientRect=()=>({top:0});
+    if(direction==='newer')repo.network.query=async()=>({complete:true,events:[note(2,2,6000),note(3,1,6100)],errors:[]});
+    await view.read(direction);
+    assert.ok(!view.buttons[direction].disabled);
+    assert.equal(view.nodes.has(key(2)),false);
+    assert.match(view.status.textContent,/NIP-05を確認中/);
+    check.release({state:'valid'});
+    await idle();
+    assert.ok(view.nodes.has(key(2)));
+    assert.doesNotMatch(view.status.textContent,/確認中/);
+  });
+}
+
+test('After indexing, a 10000-row timeline needs neither a global scan nor a map clone on any direction',async t=>{
+  const {repo,view,profile}=setup(t);
+  profile(1);
+  window.scrollTo=()=>{};view.start.getBoundingClientRect=()=>({top:0});
+  class Traced extends Map {
+    [Symbol.iterator](){throw Error('full Map copy/iteration');}
+    values(){if(this.indexed)throw Error('full history scan');return super.values();}
+  }
+  const events=view.pager.events=new Traced();
+  for(let i=1;i<=10000;i++)events.set(key(i),note(i,1,20000-i));
+  view.pager.edge('older');
+  events.indexed=true;
+  // This test covers the pager and transaction, not the cost of painting.
+  view.render=()=>{};
+  for(const [action,id,at] of [['older',10001,9999],['newer',10002,20000],['latest',10003,20001]]){
+    const row=note(id,1,at);
+    repo.network={query:async()=>({complete:true,events:[row],errors:[]})};
+    await view.read(action);
+    assert.equal(view.pager.edge(action==='older'?'older':'newer').id,key(id));
+  }
+  assert.equal(view.pager.events.size,1);
+});

@@ -1,5 +1,5 @@
-import { normalizeRelay } from '../core/utils.js?v=1.3.8';
-import { isRelayRefusal } from '../network/relay.js?v=1.3.8';
+import { normalizeRelay } from '../core/utils.js?v=1.3.9';
+import { isRelayRefusal } from '../network/relay.js?v=1.3.9';
 
 /** Explicit relay refusals are final for this signed event. Older outbox
  * records have only a reason string, so apply the same policy to them too.

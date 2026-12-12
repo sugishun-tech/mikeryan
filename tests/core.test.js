@@ -50,9 +50,13 @@ test('Restored session refuses signing with another extension account',async()=>
 test('Signature cancellation is not retried automatically',async()=>{
  let calls=0;globalThis.window={nostr:{getPublicKey:async()=>alice,signEvent:async()=>{calls++;throw Error('Denied by user');}}};const a=new Session();await a.login();await assert.rejects(a.sign({kind:1,tags:[],content:'x'}),/Denied/);assert.equal(calls,1);
 });
-test('Only relay cooldowns and pending user-authored sends can be persisted',async()=>{
+test('Only relay cooldowns and pending user-authored sends can be persisted',async t=>{
+ let clock=1000;
+ t.mock.method(Date,'now',()=>clock);
  const s=new Storage();for(const key of ['query:x','event:x','latest:0:x','page:x','likes:x','nip05doc:x'])await assert.rejects(s.set(key,{}),/保存しません/);
- await s.set('health:x',{until:1},2);assert.deepEqual(await s.get('health:x'),{until:1});await sleep(5);assert.equal(await s.get('health:x'),undefined);
+ await s.set('health:x',{until:1},2);
+ clock+=1;assert.deepEqual(await s.get('health:x'),{until:1});
+ clock+=1;assert.equal(await s.get('health:x'),undefined);
  await s.set('outbox:x',[{id:'pending'}]);assert.equal((await s.get('outbox:x')).length,1);await s.delete('outbox:x');assert.equal(await s.get('outbox:x'),undefined);
 });
 function repoHarness(){store.clear();let calls=[];const storage=new Storage();const network={query:async q=>{calls.push(q);return {events:sortEvents(fixture.events.filter(e=>q.filters.some(f=>matchesFilter(e,f)))),complete:true,errors:[]};}};return {repo:new Repository(storage,network,{value:{...DEFAULTS}}),calls,storage};}
