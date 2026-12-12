@@ -1,7 +1,7 @@
-import { APP_NAME, storagePrefix } from '../core/config.js?v=1.3.9';
-import { Emitter, isHex, normalizeRelay, unique } from '../core/utils.js?v=1.3.9';
-import { verifyEvent } from '../core/crypto.js?v=1.3.9';
-import { isRetryableDelivery } from './delivery.js?v=1.3.9';
+import { APP_NAME, storagePrefix } from '../core/config.js?v=1.3.10';
+import { Emitter, isHex, normalizeRelay, unique } from '../core/utils.js?v=1.3.10';
+import { verifyEvent } from '../core/crypto.js?v=1.3.10';
+import { isRetryableDelivery } from './delivery.js?v=1.3.10';
 
 const LOOKUP_LIMIT = 100;
 const lastTag = (event, name) => {

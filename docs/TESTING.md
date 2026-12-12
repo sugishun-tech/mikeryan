@@ -1,4 +1,4 @@
-# テスト方法 · 1.3.9
+# テスト方法 · 1.3.10
 
 ## 実行方法
 
@@ -27,6 +27,21 @@ node --test tests/relay-refusals.test.js tests/publishing.test.js tests/feed-pag
 `reaction-replies.test.js`で通知への返礼を検査する。受信kind:7だけにボタンが付くこと、最後のe/pタグと所有者の判定、NIP-25の送信タグ、赤い送信済み表示、連打・タブ間・再読み込み時の重複抑止、保存失敗時の送信停止、未完了照合時の送信停止、同一署名イベントだけの再送、アカウント切替を重点的に確認する。テストには公開の署名済みフィクスチャと模擬リレーを使い、公開リレーへ実際のいいねを送信しない。
 
 `npm run test:feed` はローカルリレー1台に接続し、実際の署名検証とフィードのボタン操作を通す。DOMは高さ固定の試験用実装。実際のブラウザーとレイアウトを確認するには `npm run test:browser:feed` を使う。
+
+## フィードの実画面試験
+
+Playwright、websockets、cryptography、テスト用ブラウザーを用意する。Firefox版はPlaywrightのFirefoxを使用する。Chromium版は `CHROMIUM_PATH` もしくはPATH上の `chromium` を使う。
+
+```sh
+python3 tests/browser_feed.py --firefox
+python3 tests/browser_feed.py --firefox --legacy
+python3 tests/browser_feed.py --firefox --legacy --narrow
+CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_feed.py
+CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_feed.py --legacy
+CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_feed.py --legacy --narrow
+```
+
+通常試験では先頭から1ピクセルだけスクロールした状態、途中を読んでいる状態、最新投稿がミュートされた状態で表示位置を確認する。`--legacy` は各回新しいブラウザープロファイルに旧設定80件とサイト指定30件を入れ、署名済み新着80件を読み込む。取得件数・表示件数・非表示件数、全IDの順序、ジャンプ時の追加通信を確認する。`--narrow` は幅360ピクセル・高さ740ピクセルとし、非表示の内訳が折り返す場合に同じ操作を繰り返す。各試験のリレーはローカルで動作し、公開リレーには接続しない。
 
 ## ブラウザーでの確認
 
@@ -61,14 +76,14 @@ CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_smoke.py
 
 ## 3操作の共通ベンチマーク
 
-比較対象には1.3.8のソースZIPの展開先を指定する。現行版だけを測る場合は `--baseline` とその引数を省く。
+比較対象には1.3.9のソースZIPの展開先を指定する。現行版だけを測る場合は `--baseline` とその引数を省く。
 
 ```sh
 node --test tests/down-view-speed.test.js tests/render-page.test.js tests/feed-profiles.test.js tests/relay-refusals.test.js
-npm run benchmark:timeline -- --baseline /path/to/1.3.8/mikeryan --peers 1 --samples 5 --output docs/timeline-benchmark-results.json
-npm run benchmark:timeline -- --baseline /path/to/1.3.8/mikeryan --peers 2 --samples 5 --output docs/timeline-benchmark-pair.json
-npm run benchmark:feed -- --baseline /path/to/1.3.8/mikeryan --output docs/feed-benchmark-results.json
-npm run benchmark:down -- --baseline /path/to/1.3.8/mikeryan --output docs/down-benchmark-results.json
+npm run benchmark:timeline -- --baseline /path/to/1.3.9/mikeryan --peers 1 --samples 5 --output docs/timeline-benchmark-results.json
+npm run benchmark:timeline -- --baseline /path/to/1.3.9/mikeryan --peers 2 --samples 5 --output docs/timeline-benchmark-pair.json
+npm run benchmark:feed -- --baseline /path/to/1.3.9/mikeryan --output docs/feed-benchmark-results.json
+npm run benchmark:down -- --baseline /path/to/1.3.9/mikeryan --output docs/down-benchmark-results.json
 ```
 
 `benchmark:timeline` は同じ署名済み30件を「下」「上」「最新」で読み、最初の新規行、全30件、ボタンの再有効化、認証結果保存の各時点を区別する。1台・2台ともメモリ上の模擬リレーを使い、外部には接続しない。実ブラウザーの描画は含まない。`--samples` は1〜99の奇数。各試行で最終ID・順序・ボタン状態を検査する。
@@ -77,8 +92,8 @@ npm run benchmark:down -- --baseline /path/to/1.3.8/mikeryan --output docs/down-
 
 ```sh
 node --test tests/down-view-speed.test.js tests/feed-boundaries.test.js
-npm run benchmark:down -- --baseline /path/to/1.3.8/mikeryan --output /tmp/down-counts.json
-npm run benchmark:down-view -- --baseline /path/to/1.3.8/mikeryan --samples 5 --output /tmp/down-view.json
+npm run benchmark:down -- --baseline /path/to/1.3.9/mikeryan --output /tmp/down-counts.json
+npm run benchmark:down-view -- --baseline /path/to/1.3.9/mikeryan --samples 5 --output /tmp/down-view.json
 ```
 
 旧版ZIPの展開先を指定する。最初のベンチマークはリレー照会回数と取得IDを確認する。次のベンチマークは同一の署名済み投稿で最初の行追加と30件完了を区別する。要求間隔は本体の既定値を使い、NIP-05を無効にしたメモリ内の模擬リレーと簡易DOMで測定する。公開リレーの応答や画面の描画時間は含まない。NIP-05の遅延と、その間の取得・ミュート・画面変更は別途、応答完了を制御した自動テストで検査する。

@@ -1,8 +1,8 @@
-import { relayEntries, relayListTags, changeRelayTags } from '../profiles/relay-list.js?v=1.3.9';
-import { APP_NAME, OUTBOX_RETENTION, storagePrefix } from '../core/config.js?v=1.3.9';
-import { Emitter, compareEvents, isHex, latest, nowSeconds, normalizeRelay, parseJSON, replyTags, unique } from '../core/utils.js?v=1.3.9';
-import { ReactionReplies } from './reaction-replies.js?v=1.3.9';
-import { isRetryableDelivery, normalizeDelivery } from './delivery.js?v=1.3.9';
+import { relayEntries, relayListTags, changeRelayTags } from '../profiles/relay-list.js?v=1.3.10';
+import { APP_NAME, OUTBOX_RETENTION, storagePrefix } from '../core/config.js?v=1.3.10';
+import { Emitter, compareEvents, isHex, latest, nowSeconds, normalizeRelay, parseJSON, replyTags, unique } from '../core/utils.js?v=1.3.10';
+import { ReactionReplies } from './reaction-replies.js?v=1.3.10';
+import { isRetryableDelivery, normalizeDelivery } from './delivery.js?v=1.3.10';
 const pubkeys = event => unique((event?.tags ?? []).filter(t=>t[0]==='p' && isHex(t[1])).map(t=>t[1]));
 const REACTION_REPLY = Symbol('notification reaction reply');
 const checkOutgoing = (event, permission) => { if (event.kind === 7 && permission !== REACTION_REPLY) throw new Error('いいねの送信は通知のリアクション専用ボタンから行ってください'); };

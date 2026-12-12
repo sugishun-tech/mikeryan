@@ -1,5 +1,5 @@
-import { LIMITS } from '../core/config.js?v=1.3.9';
-import { compareEvents, stableJSON } from '../core/utils.js?v=1.3.9';
+import { LIMITS } from '../core/config.js?v=1.3.10';
+import { compareEvents, stableJSON } from '../core/utils.js?v=1.3.10';
 
 const bounded = n => Math.min(LIMITS.maxPageLimit, n);
 
@@ -31,6 +31,7 @@ export class PageRange {
     this.limit = bounded(size + (anchor ? boundary.count : 1));
     if (newer) {
       this.last = boundary.last;
+      this.withBoundary = size + boundary.count;
       this.low = anchor.created_at;
       this.checked = this.low - 1;
       this.ceiling = now;
@@ -73,16 +74,30 @@ export class PageRange {
       return events.slice(0,end);
     }
 
+    const mayFinish = this.high === this.now || attempt+1 === this.budget ||
+      this.pieces.some(p=>p.from<=this.high+1 && p.to>this.high);
     const incomplete = sources.filter(s=>{
       if (s.exhausted) return false;
       if (!s.oldest || s.oldest.created_at > this.low) return true;
       if (s.oldest.created_at < this.low) return false;
-      if (!this.closed) return compareEvents(s.oldest,this.last)<0;
-      return !s.boundaryUncertain || compareEvents(s.oldest,this.anchor)<0;
+      // Reaching the first known ID does not prove the rest of its
+      // second was seen. A late ID can fall between two known IDs.
+      if (compareEvents(s.oldest,this.last)<0) return true;
+      if (!this.closed) return false;
+      if (!s.boundaryUncertain) return true;
+      // A page-sized answer including the anchor may have been silently
+      // clipped before a late, larger ID. Revisit that second in isolation
+      // before crossing it. A larger window already scheduled for a sparse
+      // range will recheck the same second, so don't probe it twice.
+      return s.count>=this.size && (this.high===this.low || (mayFinish && s.count<this.withBoundary));
     });
     if (incomplete.length) {
-      // A peer or author group need not contain the known anchor.
-      if (!this.overlap && sources.length>1 && incomplete.some(s=>s.boundaryUncertain)) {
+      // A peer or author group need not contain the known anchor. A
+      // crowded boundary second also needs proof from the earlier side.
+      const checkEarlier = this.closed && this.high===this.low;
+      if (this.overlap && checkEarlier && incomplete.some(s=>s.blocked)) {
+        this.blocked = true;
+      } else if (!this.overlap && (sources.length>1 || checkEarlier) && incomplete.some(s=>s.boundaryUncertain)) {
         this.overlap = true; this.previous = null;
       } else this.narrow(events,incomplete,attempt,remaining);
       return null;

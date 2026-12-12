@@ -1,8 +1,8 @@
-import { matchesReference, referenceKey } from '../content/references.js?v=1.3.9';
-import { Emitter, chunks, compareEvents, isHex, latest, matchesFilter, parseJSON, sortEvents, stableJSON, unique } from './utils.js?v=1.3.9';
-import { LIMITS } from './config.js?v=1.3.9';
-import { ProfileCache, validProfile } from '../profiles/cache.js?v=1.3.9';
-import { compactLatestFilters } from '../network/profile-batch.js?v=1.3.9';
+import { matchesReference, referenceKey } from '../content/references.js?v=1.3.10';
+import { Emitter, chunks, compareEvents, isHex, latest, matchesFilter, parseJSON, sortEvents, stableJSON, unique } from './utils.js?v=1.3.10';
+import { LIMITS } from './config.js?v=1.3.10';
+import { ProfileCache, validProfile } from '../profiles/cache.js?v=1.3.10';
+import { compactLatestFilters } from '../network/profile-batch.js?v=1.3.10';
 
 const emptyResult = () => ({events: [], complete: true, errors: []});
 const relayScope = relays => stableJSON(unique(relays).sort());

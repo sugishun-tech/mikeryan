@@ -1,6 +1,6 @@
-import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.9';
-import { local } from '../core/storage.js?v=1.3.9';
-import { Emitter, lines, normalizeRelay, parseJSON, unique, isHex, parseMuteRule } from '../core/utils.js?v=1.3.9';
+import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.10';
+import { local } from '../core/storage.js?v=1.3.10';
+import { Emitter, lines, normalizeRelay, parseJSON, unique, isHex, parseMuteRule } from '../core/utils.js?v=1.3.10';
 const array = (v, fallback = []) => Array.isArray(v) ? v : fallback;
 function parseBatchSize(value) {
   if (typeof value === 'string' && /^\d+$/.test(value.trim())) value = Number(value);
@@ -31,8 +31,10 @@ export function validateSettings(input = {}) {
     batchSize,
     readRelayCount: Math.max(1, Math.min(relays.length, Math.floor(Number(merged.readRelayCount) || 2))),
     requestGapMs: Math.max(800, Math.min(10000, Math.floor(Number(merged.requestGapMs) || 1200))),
-    muteDisplayNamePatterns: array(merged.muteDisplayNamePatterns).map(String),
-    muteContentPatterns: array(merged.muteContentPatterns).map(String),
+    // A blank line in JSON has the same meaning as in the settings form.
+    // RegExp('') would otherwise hide every unverified author.
+    muteDisplayNamePatterns: array(merged.muteDisplayNamePatterns).filter(s=>s.trim()),
+    muteContentPatterns: array(merged.muteContentPatterns).filter(s=>s.trim()),
     mutedPubkeys: unique(array(merged.mutedPubkeys).map(x => String(x).trim().toLowerCase())),
     hideIncompleteProfiles: Boolean(merged.hideIncompleteProfiles),
     loadImages: Boolean(merged.loadImages),
@@ -72,13 +74,62 @@ function legacySettings() {
 }
 export class Settings extends Emitter {
   constructor() { super(); this.value = validateSettings(DEFAULTS); this.migrated = false; this.warning = ''; }
+  currentBatchSize() {
+    // Another tab may have saved the count since this feed was created.
+    // Do not replace this tab's relay list, mute rules or pending edits.
+    const raw=local.get('settings');
+    const confirmed=this.legacyFallback && local.get('batch-choice')===String(this.legacyFallback);
+    if(raw!==null && (raw!==this.lastSaved || confirmed)){
+      this.lastSaved=raw;
+      this.legacyFallback=null;
+      const count=parseBatchSize(parseJSON(raw)?.batchSize);
+      if(count!==null && count!==this.value.batchSize)this.value={...this.value,batchSize:count};
+    }
+    return this.value.batchSize;
+  }
   async load() {
     this.migrated = false; this.warning = '';
-    let value = parseJSON(local.get('settings'));
-    if (!value) { value = legacySettings(); this.migrated = !!value; }
-    if (!value || (this.migrated && !value.relays)) {
-      // A legacy installation can store only a page size. Keep the site's relays.
-      try { const res = await fetch(new URL('../../default.json', import.meta.url)); if (res.ok) value = { ...DEFAULTS, ...await res.json(), ...value }; } catch {}
+    this.legacyFallback=null;
+    this.lastSaved=local.get('settings');
+    let value = parseJSON(this.lastSaved);
+    const old=legacySettings();
+    const legacySize=parseBatchSize(old?.batchSize);
+    const possibleCopy=value && legacySize!==null && value.batchSize===legacySize &&
+      local.get('batch-choice')!==String(legacySize);
+    if (!value) { value = old; this.migrated = !!value; }
+    if (!value || this.migrated || possibleCopy) {
+      // An origin-wide legacy size can also belong to a different site.
+      // 1.3.7–9 copied it into the path's settings on the first launch.
+      let site;
+      try {
+        const res=await fetch(new URL('../../default.json',import.meta.url),{cache:'no-cache'});
+        if(res.ok)site=await res.json();
+      } catch {}
+      if (!site && this.migrated && old.batchSize!=null) {
+        // Retry migration on the next visit, without writing a stale size.
+        value={...value,batchSize:DEFAULTS.batchSize};
+        this.warning='初期設定を読めないため取得件数は一時的に30件。旧設定の保存は保留。';
+      } else if(site) {
+        const size=parseBatchSize(site.batchSize);
+        if(possibleCopy) {
+          // Only reconsider a byte-for-byte copy of the old migration.
+          // Do not rewrite an existing preference. Explicit saves take
+          // precedence, even when choosing the old size again.
+          if(size!==null && size!==legacySize){
+            try {
+              const previous=validateSettings(old.relays?old:{...site,...old});
+              if(JSON.stringify(previous)===this.lastSaved){
+                this.legacyFallback=legacySize;
+                value={...value,batchSize:size};
+                this.warning=`旧設定の${legacySize}件と一致したため、サイト設定の${size}件を使用。取得件数は設定画面で変更可能。`;
+              }
+            } catch {}
+          }
+        } else {
+          value={...DEFAULTS,...site,...value};
+          if(size!==null)value.batchSize=size;
+        }
+      }
     }
     // Previous versions ignored this field. Don't discard mute or relay settings
     // because of a stale invalid size. New saves and imports are checked strictly.
@@ -92,7 +143,13 @@ export class Settings extends Emitter {
   }
   save(input) {
     const value = validateSettings(input);
-    if (!local.set('settings', JSON.stringify(value))) throw new Error('設定を保存できません。ブラウザーのサイトデータ保存を許可してください');
+    const raw=JSON.stringify(value);
+    if (!local.set('settings', raw)) throw new Error('設定を保存できません。ブラウザーのサイトデータ保存を許可してください');
+    // Mark choices that are indistinguishable from a legacy copy on disk.
+    if(parseBatchSize(legacySettings()?.batchSize)===value.batchSize)
+      local.set('batch-choice',String(value.batchSize));
+    this.legacyFallback=null;
+    this.lastSaved=raw;
     this.value = value; this.emit('change', value); return value;
   }
   reset() { return this.save(DEFAULTS); }

@@ -1,0 +1,157 @@
+{
+  "version": "1.3.10",
+  "browser": "Firefox 153.0",
+  "test": "Read-only, historical public events via a local WebSocket bridge to WSS. Controlled until timestamps, NIP-05 and remote images disabled, test public key mutes. Counts exclude one separate reference REQ per relay. No posts, IDs or keys stored in this report.",
+  "results": [
+    {
+      "relay": "wss://yabu.me/",
+      "referenceSample": 160,
+      "start": 1797076938,
+      "end": 1797078137,
+      "distinctIds": 140,
+      "actions": [
+        {
+          "direction": "latest",
+          "accepted": 30,
+          "displayed": 3,
+          "hidden": 27,
+          "inViewport": 3,
+          "orderAndIdsMatch": true,
+          "reqCumulative": 2,
+          "profileReqCumulative": 1,
+          "closeCumulative": 2
+        },
+        {
+          "direction": "newer",
+          "accepted": 30,
+          "displayed": 6,
+          "hidden": 24,
+          "inViewport": 3,
+          "orderAndIdsMatch": true,
+          "reqCumulative": 7,
+          "profileReqCumulative": 3,
+          "closeCumulative": 7
+        },
+        {
+          "direction": "newer",
+          "accepted": 30,
+          "displayed": 0,
+          "hidden": 30,
+          "inViewport": 0,
+          "orderAndIdsMatch": true,
+          "reqCumulative": 9,
+          "profileReqCumulative": 3,
+          "closeCumulative": 9
+        },
+        {
+          "direction": "newer",
+          "accepted": 20,
+          "displayed": 2,
+          "hidden": 18,
+          "inViewport": 2,
+          "orderAndIdsMatch": true,
+          "reqCumulative": 11,
+          "profileReqCumulative": 4,
+          "closeCumulative": 11
+        },
+        {
+          "direction": "newer",
+          "accepted": 0,
+          "displayed": 0,
+          "hidden": 0,
+          "inViewport": 0,
+          "orderAndIdsMatch": true,
+          "reqCumulative": 12,
+          "profileReqCumulative": 4,
+          "closeCumulative": 12
+        },
+        {
+          "direction": "older",
+          "accepted": 30,
+          "displayed": 3,
+          "hidden": 27,
+          "inViewport": 0,
+          "orderAndIdsMatch": true,
+          "reqCumulative": 14,
+          "profileReqCumulative": 5,
+          "closeCumulative": 14
+        }
+      ]
+    },
+    {
+      "relay": "wss://relay-jp.nostr.wirednet.jp/",
+      "referenceSample": 160,
+      "start": 1797076699,
+      "end": 1797078137,
+      "distinctIds": 140,
+      "actions": [
+        {
+          "direction": "latest",
+          "accepted": 30,
+          "displayed": 12,
+          "hidden": 18,
+          "inViewport": 3,
+          "orderAndIdsMatch": true,
+          "reqCumulative": 2,
+          "profileReqCumulative": 1,
+          "closeCumulative": 2
+        },
+        {
+          "direction": "newer",
+          "accepted": 30,
+          "displayed": 11,
+          "hidden": 19,
+          "inViewport": 3,
+          "orderAndIdsMatch": true,
+          "reqCumulative": 5,
+          "profileReqCumulative": 2,
+          "closeCumulative": 5
+        },
+        {
+          "direction": "newer",
+          "accepted": 30,
+          "displayed": 16,
+          "hidden": 14,
+          "inViewport": 3,
+          "orderAndIdsMatch": true,
+          "reqCumulative": 9,
+          "profileReqCumulative": 4,
+          "closeCumulative": 9
+        },
+        {
+          "direction": "newer",
+          "accepted": 20,
+          "displayed": 11,
+          "hidden": 9,
+          "inViewport": 3,
+          "orderAndIdsMatch": true,
+          "reqCumulative": 11,
+          "profileReqCumulative": 5,
+          "closeCumulative": 11
+        },
+        {
+          "direction": "newer",
+          "accepted": 0,
+          "displayed": 0,
+          "hidden": 0,
+          "inViewport": 0,
+          "orderAndIdsMatch": true,
+          "reqCumulative": 12,
+          "profileReqCumulative": 5,
+          "closeCumulative": 12
+        },
+        {
+          "direction": "older",
+          "accepted": 30,
+          "displayed": 19,
+          "hidden": 11,
+          "inViewport": 0,
+          "orderAndIdsMatch": true,
+          "reqCumulative": 14,
+          "profileReqCumulative": 6,
+          "closeCumulative": 14
+        }
+      ]
+    }
+  ]
+}

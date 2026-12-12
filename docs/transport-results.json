@@ -23,7 +23,7 @@
     "Python servers observed the fanout event exactly once at each of three actual sockets",
     "Refused native relay received only the four explicit REQs and no repair or automatic resend"
   ],
-  "noticeElapsedMs": 4.623,
+  "noticeElapsedMs": 7.141,
   "fixtureQueryTimeoutMs": 2000,
   "boundaries": "Node native WebSocket and production cryptographic verification; three independent local Python relays; public test keys; no browser or public relay. NOTICE completion is checked by its terminal reason, not a fragile latency threshold.",
   "wire_counts": {

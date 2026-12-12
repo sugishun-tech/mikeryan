@@ -2,3105 +2,3177 @@ TAP version 13
 # Subtest: Outgoing reactions cannot be signed or sent through publish
 ok 1 - Outgoing reactions cannot be signed or sent through publish
   ---
-  duration_ms: 8.858545
+  duration_ms: 17.523009
   type: 'test'
   ...
 # Subtest: Outgoing reactions cannot be signed or sent through sendSigned
 ok 2 - Outgoing reactions cannot be signed or sent through sendSigned
   ---
-  duration_ms: 0.580394
+  duration_ms: 2.122011
   type: 'test'
   ...
 # Subtest: Outgoing reactions cannot be signed or sent through retry
 ok 3 - Outgoing reactions cannot be signed or sent through retry
   ---
-  duration_ms: 0.419372
+  duration_ms: 1.098986
   type: 'test'
   ...
 # Subtest: Ordinary posting still signs and publishes after reaction sending is removed
 ok 4 - Ordinary posting still signs and publishes after reaction sending is removed
   ---
-  duration_ms: 2.407998
+  duration_ms: 5.242097
   type: 'test'
   ...
 # Subtest: Pending login cannot undo an explicit logout
 ok 5 - Pending login cannot undo an explicit logout
   ---
-  duration_ms: 1.073518
+  duration_ms: 2.048042
   type: 'test'
   ...
 # Subtest: A stale login cannot overwrite a newer login attempt
 ok 6 - A stale login cannot overwrite a newer login attempt
   ---
-  duration_ms: 0.370749
+  duration_ms: 0.82035
   type: 'test'
   ...
 # Subtest: Queued signing snapshots the requested body and tags at click time
 ok 7 - Queued signing snapshots the requested body and tags at click time
   ---
-  duration_ms: 13.611686
+  duration_ms: 48.490587
   type: 'test'
   ...
 # Subtest: Logout and login to the same key invalidate an older signing operation
 ok 8 - Logout and login to the same key invalidate an older signing operation
   ---
-  duration_ms: 0.761577
+  duration_ms: 1.241001
   type: 'test'
   ...
 # Subtest: Account changes during signature verification are checked again before return
 ok 9 - Account changes during signature verification are checked again before return
   ---
-  duration_ms: 7.47434
+  duration_ms: 20.14582
   type: 'test'
   ...
 # Subtest: follow: delayed read cannot sign old-account data using a new account
 ok 10 - follow: delayed read cannot sign old-account data using a new account
   ---
-  duration_ms: 1.155871
+  duration_ms: 4.13679
   type: 'test'
   ...
 # Subtest: profile: delayed read cannot sign old-account data using a new account
 ok 11 - profile: delayed read cannot sign old-account data using a new account
   ---
-  duration_ms: 0.437179
+  duration_ms: 1.080742
   type: 'test'
   ...
 # Subtest: A successful old-view account read cannot overwrite a newer received follow list
 ok 12 - A successful old-view account read cannot overwrite a newer received follow list
   ---
-  duration_ms: 0.523308
+  duration_ms: 0.945619
   type: 'test'
   ...
 # Subtest: Follow read-modify-write preserves a newer signed current-view list
 ok 13 - Follow read-modify-write preserves a newer signed current-view list
   ---
-  duration_ms: 1.976928
+  duration_ms: 3.01321
   type: 'test'
   ...
 # Subtest: Concurrent incomplete sends retain both signed events in the outbox
 ok 14 - Concurrent incomplete sends retain both signed events in the outbox
   ---
-  duration_ms: 2.517623
+  duration_ms: 5.536775
   type: 'test'
   ...
 # Subtest: A transport exception after signing preserves the exact event for retry
 ok 15 - A transport exception after signing preserves the exact event for retry
   ---
-  duration_ms: 0.984593
+  duration_ms: 2.349098
   type: 'test'
   ...
 # Subtest: Concurrent retries of one event share one send operation
 ok 16 - Concurrent retries of one event share one send operation
   ---
-  duration_ms: 1.335032
+  duration_ms: 5.26553
   type: 'test'
   ...
 # Subtest: Outbox removes acknowledgements completed in another tab, not stale memory
 ok 17 - Outbox removes acknowledgements completed in another tab, not stale memory
   ---
-  duration_ms: 0.695567
+  duration_ms: 0.933234
   type: 'test'
   ...
 # Subtest: A failed persistent write remains readable from the current tab instead of stale disk
 ok 18 - A failed persistent write remains readable from the current tab instead of stale disk
   ---
-  duration_ms: 1.817408
+  duration_ms: 0.748568
   type: 'test'
   ...
 # Subtest: State storage reports failed persistence instead of silently claiming success
 ok 19 - State storage reports failed persistence instead of silently claiming success
   ---
-  duration_ms: 0.30504
+  duration_ms: 0.583954
   type: 'test'
   ...
 # Subtest: A failed profile write cannot downgrade a newer known record
 ok 20 - A failed profile write cannot downgrade a newer known record
   ---
-  duration_ms: 1.142091
+  duration_ms: 2.327021
   type: 'test'
   ...
 # Subtest: Profile persistence failure retains current-session metadata for reload within the tab
 ok 21 - Profile persistence failure retains current-session metadata for reload within the tab
   ---
-  duration_ms: 0.533664
+  duration_ms: 1.444567
   type: 'test'
   ...
 # Subtest: Malformed settings are rejected without replacing saved settings: null
 ok 22 - Malformed settings are rejected without replacing saved settings: null
   ---
-  duration_ms: 0.324068
+  duration_ms: 0.473035
   type: 'test'
   ...
 # Subtest: Malformed settings are rejected without replacing saved settings: []
 ok 23 - Malformed settings are rejected without replacing saved settings: []
   ---
-  duration_ms: 0.082123
+  duration_ms: 0.063162
   type: 'test'
   ...
 # Subtest: Malformed settings are rejected without replacing saved settings: 42
 ok 24 - Malformed settings are rejected without replacing saved settings: 42
   ---
-  duration_ms: 0.050016
+  duration_ms: 0.039155
   type: 'test'
   ...
 # Subtest: Malformed settings are rejected without replacing saved settings: "broken"
 ok 25 - Malformed settings are rejected without replacing saved settings: "broken"
   ---
-  duration_ms: 0.041382
+  duration_ms: 0.306855
   type: 'test'
   ...
 # Subtest: Malformed settings are rejected without replacing saved settings: {"relays":"wss://example.com"}
 ok 26 - Malformed settings are rejected without replacing saved settings: {"relays":"wss://example.com"}
   ---
-  duration_ms: 0.042003
+  duration_ms: 0.054275
   type: 'test'
   ...
 # Subtest: Malformed settings are rejected without replacing saved settings: {"muteContentPatterns":"x"}
 ok 27 - Malformed settings are rejected without replacing saved settings: {"muteContentPatterns":"x"}
   ---
-  duration_ms: 0.041793
+  duration_ms: 0.034433
   type: 'test'
   ...
 # Subtest: Malformed settings are rejected without replacing saved settings: {"loadImages":"false"}
 ok 28 - Malformed settings are rejected without replacing saved settings: {"loadImages":"false"}
   ---
-  duration_ms: 0.049074
+  duration_ms: 0.037233
   type: 'test'
   ...
 # Subtest: Legacy settings migration remains usable when persistence is denied
 ok 29 - Legacy settings migration remains usable when persistence is denied
   ---
-  duration_ms: 1.093758
+  duration_ms: 9.383005
   type: 'test'
   ...
 # Subtest: A queued event lookup does not start new traffic after its view is disposed
 ok 30 - A queued event lookup does not start new traffic after its view is disposed
   ---
-  duration_ms: 61.891492
+  duration_ms: 64.235519
   type: 'test'
   ...
 # Subtest: Event lookup failures remain retryable errors rather than false not-found results
 ok 31 - Event lookup failures remain retryable errors rather than false not-found results
   ---
-  duration_ms: 61.290416
+  duration_ms: 67.450298
   type: 'test'
   ...
 # Subtest: A late CLOSE from an old socket does not fail a replacement socket request
 ok 32 - A late CLOSE from an old socket does not fail a replacement socket request
   ---
-  duration_ms: 2.846348
+  duration_ms: 27.820698
   type: 'test'
   ...
 # Subtest: Invalid signed contact response is not a confirmed empty public list
 ok 33 - Invalid signed contact response is not a confirmed empty public list
   ---
-  duration_ms: 2.281407
+  duration_ms: 14.060298
   type: 'test'
   ...
 # Subtest: Public relay edits preserve the newer signed current-view list over stale relay reads
 ok 34 - Public relay edits preserve the newer signed current-view list over stale relay reads
   ---
-  duration_ms: 1.688474
+  duration_ms: 16.031521
   type: 'test'
   ...
 # Subtest: Account switching during public relay preflight cannot sign the previous account edit
 ok 35 - Account switching during public relay preflight cannot sign the previous account edit
   ---
-  duration_ms: 0.392972
+  duration_ms: 0.930193
   type: 'test'
   ...
 # Subtest: Rejected signing is not stored as an unsigned outbox item and the next write can proceed
 ok 36 - Rejected signing is not stored as an unsigned outbox item and the next write can proceed
   ---
-  duration_ms: 0.210658
+  duration_ms: 1.006612
   type: 'test'
   ...
 # Subtest: Profile editing rejects malformed latest JSON instead of erasing fields: {broken
 ok 37 - Profile editing rejects malformed latest JSON instead of erasing fields: {broken
   ---
-  duration_ms: 0.301845
+  duration_ms: 1.586774
   type: 'test'
   ...
 # Subtest: Profile editing rejects malformed latest JSON instead of erasing fields: null
 ok 38 - Profile editing rejects malformed latest JSON instead of erasing fields: null
   ---
-  duration_ms: 0.21241
+  duration_ms: 0.478671
   type: 'test'
   ...
 # Subtest: Profile editing rejects malformed latest JSON instead of erasing fields: []
 ok 39 - Profile editing rejects malformed latest JSON instead of erasing fields: []
   ---
-  duration_ms: 0.156435
+  duration_ms: 4.248645
   type: 'test'
   ...
 # Subtest: Profile editing rejects malformed latest JSON instead of erasing fields: 42
 ok 40 - Profile editing rejects malformed latest JSON instead of erasing fields: 42
   ---
-  duration_ms: 0.257979
+  duration_ms: 0.4683
   type: 'test'
   ...
 # Subtest: Nonempty partial latest results never replace the screen or become a cursor
 ok 41 - Nonempty partial latest results never replace the screen or become a cursor
   ---
-  duration_ms: 1.929006
+  duration_ms: 6.739942
   type: 'test'
   ...
 # Subtest: First read with one failed relay does not install a partial timeline
 ok 42 - First read with one failed relay does not install a partial timeline
   ---
-  duration_ms: 0.275165
+  duration_ms: 0.482922
   type: 'test'
   ...
 # Subtest: Snapshot rollback retains both timeline and directional search state
 ok 43 - Snapshot rollback retains both timeline and directional search state
   ---
-  duration_ms: 0.963672
+  duration_ms: 2.203838
   type: 'test'
   ...
 # Subtest: A short page with older data is not marked exhausted and repairs stay bounded
 ok 44 - A short page with older data is not marked exhausted and repairs stay bounded
   ---
-  duration_ms: 0.383127
+  duration_ms: 8.784598
   type: 'test'
   ...
 # Subtest: Ordinary capped streams merge without jumping over a slower stream
 ok 45 - Ordinary capped streams merge without jumping over a slower stream
   ---
-  duration_ms: 5.897155
+  duration_ms: 26.596118
   type: 'test'
   ...
 # Subtest: A capped same-second response cannot jump to an older peer relay
 ok 46 - A capped same-second response cannot jump to an older peer relay
   ---
-  duration_ms: 1.49339
+  duration_ms: 2.934036
   type: 'test'
   ...
 # Subtest: Unequal relay histories retain a safe common coverage boundary
 ok 47 - Unequal relay histories retain a safe common coverage boundary
   ---
-  duration_ms: 5.373596
+  duration_ms: 31.328079
   type: 'test'
   ...
 # Subtest: Short exhausted histories still allow other relay streams to continue
 ok 48 - Short exhausted histories still allow other relay streams to continue
   ---
-  duration_ms: 0.640375
+  duration_ms: 0.691527
   type: 'test'
   ...
 # Subtest: Nearest-newer pages with a silently capped relay do not skip nearer seconds
 ok 49 - Nearest-newer pages with a silently capped relay do not skip nearer seconds
   ---
-  duration_ms: 3.072599
+  duration_ms: 12.44473
   type: 'test'
   ...
 # Subtest: A short exact-second response does not claim that its unseen same-second suffix is exhausted
 ok 50 - A short exact-second response does not claim that its unseen same-second suffix is exhausted
   ---
-  duration_ms: 0.895289
+  duration_ms: 1.454542
   type: 'test'
   ...
 # Subtest: A silently capped upward same-second prefix cannot skip the thirty nearest events
 ok 51 - A silently capped upward same-second prefix cannot skip the thirty nearest events
   ---
-  duration_ms: 1.337966
+  duration_ms: 9.973283
   type: 'test'
   ...
 # Subtest: Larger same-second limits that reach the anchor still return the nearest thirty
 ok 52 - Larger same-second limits that reach the anchor still return the nearest thirty
   ---
-  duration_ms: 1.842245
+  duration_ms: 2.595384
   type: 'test'
   ...
 # Subtest: A true short peer above a missing anchor is conservatively indistinguishable from a hidden same-second cap
 ok 53 - A true short peer above a missing anchor is conservatively indistinguishable from a hidden same-second cap
   ---
-  duration_ms: 0.356598
+  duration_ms: 0.676466
   type: 'test'
   ...
 # Subtest: A peer missing the exact anchor can still prove coverage by returning an older same-second ID
 ok 54 - A peer missing the exact anchor can still prove coverage by returning an older same-second ID
   ---
-  duration_ms: 2.6284
+  duration_ms: 7.742032
   type: 'test'
   ...
 # Subtest: Saturation is evaluated per filter rather than from the merged union
 ok 55 - Saturation is evaluated per filter rather than from the merged union
   ---
-  duration_ms: 0.631322
+  duration_ms: 1.074806
   type: 'test'
   ...
 # Subtest: Older search resumes at its increased limit instead of repeating the same six probes
 ok 56 - Older search resumes at its increased limit instead of repeating the same six probes
   ---
-  duration_ms: 15.84776
+  duration_ms: 38.697476
   type: 'test'
   ...
 # Subtest: Latest list batching preserves kinds and never changes ordinary timeline filters
 ok 57 - Latest list batching preserves kinds and never changes ordinary timeline filters
   ---
-  duration_ms: 0.791944
+  duration_ms: 7.614189
   type: 'test'
   ...
 # Subtest: Missing latest contacts are repaired per author, never inferred as unfollowed
 ok 58 - Missing latest contacts are repaired per author, never inferred as unfollowed
   ---
-  duration_ms: 0.267032
+  duration_ms: 0.677644
   type: 'test'
   ...
 # Subtest: All-empty multi-filter replies still isolate required public lists
 ok 59 - All-empty multi-filter replies still isolate required public lists
   ---
-  duration_ms: 0.104668
+  duration_ms: 2.438556
   type: 'test'
   ...
 # Subtest: Wire path repairs a mute list ignored by a first-filter-only relay
 ok 60 - Wire path repairs a mute list ignored by a first-filter-only relay
   ---
-  duration_ms: 26.35849
+  duration_ms: 123.021714
   type: 'test'
   ...
 # Subtest: Wire page queries isolate different author groups so ignored filters cannot lose users
 ok 61 - Wire page queries isolate different author groups so ignored filters cannot lose users
   ---
-  duration_ms: 52.57681
+  duration_ms: 212.885445
   type: 'test'
   ...
 # Subtest: 4000-person signed follow and mute lists verify without relaxing note/profile bounds
 ok 62 - 4000-person signed follow and mute lists verify without relaxing note/profile bounds
   ---
-  duration_ms: 17.392433
+  duration_ms: 57.126306
   type: 'test'
   ...
 # Subtest: Large follow/mute lists survive the full transport/repository path with all keys intact
 ok 63 - Large follow/mute lists survive the full transport/repository path with all keys intact
   ---
-  duration_ms: 88.06921
+  duration_ms: 113.205168
   type: 'test'
   ...
 # Subtest: An oversize public list is an incomplete read, not a successful empty list
 ok 64 - An oversize public list is an incomplete read, not a successful empty list
   ---
-  duration_ms: 74.467368
+  duration_ms: 287.700804
   type: 'test'
   ...
 # Subtest: A crypto-provider exception settles the request and closes it instead of hanging
 ok 65 - A crypto-provider exception settles the request and closes it instead of hanging
   ---
-  duration_ms: 2.450061
+  duration_ms: 2.27232
   type: 'test'
   ...
 # Subtest: Connection queue still spaces requests after successful EOSE
 ok 66 - Connection queue still spaces requests after successful EOSE
   ---
-  duration_ms: 83.196874
+  duration_ms: 134.70123
   type: 'test'
   ...
 # Subtest: NIP-21 note: decoding, winner, clickable route
 ok 67 - NIP-21 note: decoding, winner, clickable route
   ---
-  duration_ms: 5.413206
+  duration_ms: 15.438676
   type: 'test'
   ...
 # Subtest: NIP-21 note: depth 2 cannot start another rich reference
 ok 68 - NIP-21 note: depth 2 cannot start another rich reference
   ---
-  duration_ms: 0.282616
+  duration_ms: 0.284085
   type: 'test'
   ...
 # Subtest: NIP-21 note: retrieval failure is contained and coalesced
 ok 69 - NIP-21 note: retrieval failure is contained and coalesced
   ---
-  duration_ms: 11.862681
+  duration_ms: 27.297367
   type: 'test'
   ...
 # Subtest: NIP-21 nevent: decoding, winner, clickable route
 ok 70 - NIP-21 nevent: decoding, winner, clickable route
   ---
-  duration_ms: 1.272297
+  duration_ms: 2.680991
   type: 'test'
   ...
 # Subtest: NIP-21 nevent: depth 2 cannot start another rich reference
 ok 71 - NIP-21 nevent: depth 2 cannot start another rich reference
   ---
-  duration_ms: 0.10634
+  duration_ms: 0.155632
   type: 'test'
   ...
 # Subtest: NIP-21 nevent: retrieval failure is contained and coalesced
 ok 72 - NIP-21 nevent: retrieval failure is contained and coalesced
   ---
-  duration_ms: 0.970182
+  duration_ms: 2.537555
   type: 'test'
   ...
 # Subtest: NIP-21 npub: decoding, winner, clickable route
 ok 73 - NIP-21 npub: decoding, winner, clickable route
   ---
-  duration_ms: 0.271939
+  duration_ms: 0.600236
   type: 'test'
   ...
 # Subtest: NIP-21 npub: depth 2 cannot start another rich reference
 ok 74 - NIP-21 npub: depth 2 cannot start another rich reference
   ---
-  duration_ms: 0.052769
+  duration_ms: 0.111518
   type: 'test'
   ...
 # Subtest: NIP-21 npub: retrieval failure is contained and coalesced
 ok 75 - NIP-21 npub: retrieval failure is contained and coalesced
   ---
-  duration_ms: 0.481545
+  duration_ms: 0.624858
   type: 'test'
   ...
 # Subtest: NIP-21 nprofile: decoding, winner, clickable route
 ok 76 - NIP-21 nprofile: decoding, winner, clickable route
   ---
-  duration_ms: 0.283748
+  duration_ms: 0.553616
   type: 'test'
   ...
 # Subtest: NIP-21 nprofile: depth 2 cannot start another rich reference
 ok 77 - NIP-21 nprofile: depth 2 cannot start another rich reference
   ---
-  duration_ms: 0.065449
+  duration_ms: 0.190641
   type: 'test'
   ...
 # Subtest: NIP-21 nprofile: retrieval failure is contained and coalesced
 ok 78 - NIP-21 nprofile: retrieval failure is contained and coalesced
   ---
-  duration_ms: 0.10617
+  duration_ms: 0.217583
   type: 'test'
   ...
 # Subtest: NIP-21 naddr: decoding, winner, clickable route
 ok 79 - NIP-21 naddr: decoding, winner, clickable route
   ---
-  duration_ms: 0.357128
+  duration_ms: 0.488303
   type: 'test'
   ...
 # Subtest: NIP-21 naddr: depth 2 cannot start another rich reference
 ok 80 - NIP-21 naddr: depth 2 cannot start another rich reference
   ---
-  duration_ms: 0.038187
+  duration_ms: 0.081807
   type: 'test'
   ...
 # Subtest: NIP-21 naddr: retrieval failure is contained and coalesced
 ok 81 - NIP-21 naddr: retrieval failure is contained and coalesced
   ---
-  duration_ms: 0.244008
+  duration_ms: 0.624421
   type: 'test'
   ...
 # Subtest: NIP-19 naddr coordinate includes UTF-8 identifier, pubkey, kind and is reversible
 ok 82 - NIP-19 naddr coordinate includes UTF-8 identifier, pubkey, kind and is reversible
   ---
-  duration_ms: 1.676115
+  duration_ms: 1.352972
   type: 'test'
   ...
 # Subtest: NIP-19 nevent retains optional author/kind/relay hints
 ok 83 - NIP-19 nevent retains optional author/kind/relay hints
   ---
-  duration_ms: 0.343747
+  duration_ms: 0.428295
   type: 'test'
   ...
 # Subtest: naddr local routes survive parse and reconstruction
 ok 84 - naddr local routes survive parse and reconstruction
   ---
-  duration_ms: 0.454044
+  duration_ms: 0.904625
   type: 'test'
   ...
 # Subtest: Invalid checksum, secrets, overlong and mixed-case NIP-21 never become embeds
 ok 85 - Invalid checksum, secrets, overlong and mixed-case NIP-21 never become embeds
   ---
-  duration_ms: 0.433303
+  duration_ms: 0.609336
   type: 'test'
   ...
 # Subtest: First NIP-21 only; all later links preserved by lexer
 ok 86 - First NIP-21 only; all later links preserved by lexer
   ---
-  duration_ms: 0.163306
+  duration_ms: 0.24294
   type: 'test'
   ...
 # Subtest: Lexer removes sentence punctuation without breaking balanced URL paths or losing offsets
 ok 87 - Lexer removes sentence punctuation without breaking balanced URL paths or losing offsets
   ---
-  duration_ms: 0.12606
+  duration_ms: 0.281718
   type: 'test'
   ...
 # Subtest: First body candidate wins across Nostr, image, X, YouTube and q
 ok 88 - First body candidate wins across Nostr, image, X, YouTube and q
   ---
-  duration_ms: 2.180806
+  duration_ms: 2.067955
   type: 'test'
   ...
 # Subtest: Direct image jpg: query safe, HTTPS only, depth and settings limits
 ok 89 - Direct image jpg: query safe, HTTPS only, depth and settings limits
   ---
-  duration_ms: 0.206711
+  duration_ms: 0.310754
   type: 'test'
   ...
 # Subtest: Direct image JPEG: query safe, HTTPS only, depth and settings limits
 ok 90 - Direct image JPEG: query safe, HTTPS only, depth and settings limits
   ---
-  duration_ms: 0.078529
+  duration_ms: 0.135577
   type: 'test'
   ...
 # Subtest: Direct image png: query safe, HTTPS only, depth and settings limits
 ok 91 - Direct image png: query safe, HTTPS only, depth and settings limits
   ---
-  duration_ms: 0.080952
+  duration_ms: 0.181453
   type: 'test'
   ...
 # Subtest: Direct image webp: query safe, HTTPS only, depth and settings limits
 ok 92 - Direct image webp: query safe, HTTPS only, depth and settings limits
   ---
-  duration_ms: 0.045658
+  duration_ms: 0.149551
   type: 'test'
   ...
 # Subtest: Direct image gif: query safe, HTTPS only, depth and settings limits
 ok 93 - Direct image gif: query safe, HTTPS only, depth and settings limits
   ---
-  duration_ms: 0.042164
+  duration_ms: 0.078711
   type: 'test'
   ...
 # Subtest: Direct image avif: query safe, HTTPS only, depth and settings limits
 ok 94 - Direct image avif: query safe, HTTPS only, depth and settings limits
   ---
-  duration_ms: 0.032449
+  duration_ms: 0.126543
   type: 'test'
   ...
 # Subtest: Direct image apng: query safe, HTTPS only, depth and settings limits
 ok 95 - Direct image apng: query safe, HTTPS only, depth and settings limits
   ---
-  duration_ms: 0.060131
+  duration_ms: 0.192032
   type: 'test'
   ...
 # Subtest: Direct image bmp: query safe, HTTPS only, depth and settings limits
 ok 96 - Direct image bmp: query safe, HTTPS only, depth and settings limits
   ---
-  duration_ms: 0.093882
+  duration_ms: 0.158093
   type: 'test'
   ...
 # Subtest: NIP-92 m/dim/alt allow extensionless images without arbitrary imeta-only loading
 ok 97 - NIP-92 m/dim/alt allow extensionless images without arbitrary imeta-only loading
   ---
-  duration_ms: 0.341053
+  duration_ms: 0.761605
   type: 'test'
   ...
 # Subtest: Multiple image links select exactly the first
 ok 98 - Multiple image links select exactly the first
   ---
-  duration_ms: 0.111789
+  duration_ms: 0.315024
   type: 'test'
   ...
 # Subtest: YouTube youtube: one valid ID, no player beyond depth 2
 ok 99 - YouTube youtube: one valid ID, no player beyond depth 2
   ---
-  duration_ms: 0.303367
+  duration_ms: 0.464116
   type: 'test'
   ...
 # Subtest: YouTube youtubeWatch: one valid ID, no player beyond depth 2
 ok 100 - YouTube youtubeWatch: one valid ID, no player beyond depth 2
   ---
-  duration_ms: 0.185018
+  duration_ms: 0.304842
   type: 'test'
   ...
 # Subtest: YouTube youtubeShorts: one valid ID, no player beyond depth 2
 ok 101 - YouTube youtubeShorts: one valid ID, no player beyond depth 2
   ---
-  duration_ms: 0.217167
+  duration_ms: 0.234484
   type: 'test'
   ...
 # Subtest: YouTube youtubeMultiple: one valid ID, no player beyond depth 2
 ok 102 - YouTube youtubeMultiple: one valid ID, no player beyond depth 2
   ---
-  duration_ms: 0.18555
+  duration_ms: 0.469236
   type: 'test'
   ...
 # Subtest: X x: one post embed within the depth limit, with links retained
 ok 103 - X x: one post embed within the depth limit, with links retained
   ---
-  duration_ms: 0.754848
+  duration_ms: 0.701751
   type: 'test'
   ...
 # Subtest: X twitter: one post embed within the depth limit, with links retained
 ok 104 - X twitter: one post embed within the depth limit, with links retained
   ---
-  duration_ms: 0.563078
+  duration_ms: 0.746753
   type: 'test'
   ...
 # Subtest: X xMultiple: one post embed within the depth limit, with links retained
 ok 105 - X xMultiple: one post embed within the depth limit, with links retained
   ---
-  duration_ms: 0.190667
+  duration_ms: 0.508972
   type: 'test'
   ...
 # Subtest: No arbitrary iframe or unsafe URL: https://youtube.com.evil.example/watch?v=M7lc1UVf-VE
 ok 106 - No arbitrary iframe or unsafe URL: https://youtube.com.evil.example/watch?v=M7lc1UVf-VE
   ---
-  duration_ms: 0.114032
+  duration_ms: 0.204789
   type: 'test'
   ...
 # Subtest: No arbitrary iframe or unsafe URL: https://youtu.be/a
 ok 107 - No arbitrary iframe or unsafe URL: https://youtu.be/a
   ---
-  duration_ms: 0.050095
+  duration_ms: 0.106632
   type: 'test'
   ...
 # Subtest: No arbitrary iframe or unsafe URL: https://youtube.com/watch?v=M7lc1UVf-VE.bad
 ok 108 - No arbitrary iframe or unsafe URL: https://youtube.com/watch?v=M7lc1UVf-VE.bad
   ---
-  duration_ms: 0.08606
+  duration_ms: 0.152027
   type: 'test'
   ...
 # Subtest: No arbitrary iframe or unsafe URL: https://x.com/a/status/1/trailing
 ok 109 - No arbitrary iframe or unsafe URL: https://x.com/a/status/1/trailing
   ---
-  duration_ms: 0.076946
+  duration_ms: 0.203382
   type: 'test'
   ...
 # Subtest: No arbitrary iframe or unsafe URL: https://x.com.evil.example/a/status/123
 ok 110 - No arbitrary iframe or unsafe URL: https://x.com.evil.example/a/status/123
   ---
-  duration_ms: 0.088223
+  duration_ms: 0.154347
   type: 'test'
   ...
 # Subtest: No arbitrary iframe or unsafe URL: https://evil.example/video.mp4
 ok 111 - No arbitrary iframe or unsafe URL: https://evil.example/video.mp4
   ---
-  duration_ms: 0.086681
+  duration_ms: 0.104185
   type: 'test'
   ...
 # Subtest: No arbitrary iframe or unsafe URL: javascript:alert(1)
 ok 112 - No arbitrary iframe or unsafe URL: javascript:alert(1)
   ---
-  duration_ms: 0.065789
+  duration_ms: 0.1212
   type: 'test'
   ...
 # Subtest: No arbitrary iframe or unsafe URL: data:image/png;base64,xxx
 ok 113 - No arbitrary iframe or unsafe URL: data:image/png;base64,xxx
   ---
-  duration_ms: 0.055554
+  duration_ms: 0.108148
   type: 'test'
   ...
 # Subtest: No arbitrary iframe or unsafe URL: https://u:p@x.com/a/status/1
 ok 114 - No arbitrary iframe or unsafe URL: https://u:p@x.com/a/status/1
   ---
-  duration_ms: 0.088383
+  duration_ms: 0.15836
   type: 'test'
   ...
 # Subtest: No arbitrary iframe or unsafe URL: https://x.com:444/a/status/123
 ok 115 - No arbitrary iframe or unsafe URL: https://x.com:444/a/status/123
   ---
-  duration_ms: 0.058167
+  duration_ms: 0.104022
   type: 'test'
   ...
 # Subtest: No arbitrary iframe or unsafe URL: https://x.com/home
 ok 116 - No arbitrary iframe or unsafe URL: https://x.com/home
   ---
-  duration_ms: 0.056084
+  duration_ms: 3.422398
   type: 'test'
   ...
 # Subtest: q-only references are quotes and not legacy replies
 ok 117 - q-only references are quotes and not legacy replies
   ---
-  duration_ms: 0.769419
+  duration_ms: 1.671941
   type: 'test'
   ...
 # Subtest: Reposts have no reply parent and their original consumes the sole slot
 ok 118 - Reposts have no reply parent and their original consumes the sole slot
   ---
-  duration_ms: 1.396694
+  duration_ms: 1.527516
   type: 'test'
   ...
 # Subtest: Repost repostJSON: verifies and uses JSON without event fetch
 ok 119 - Repost repostJSON: verifies and uses JSON without event fetch
   ---
-  duration_ms: 41.127711
+  duration_ms: 86.864588
   type: 'test'
   ...
 # Subtest: Repost generic: verifies and uses JSON without event fetch
 ok 120 - Repost generic: verifies and uses JSON without event fetch
   ---
-  duration_ms: 8.593986
+  duration_ms: 14.338222
   type: 'test'
   ...
 # Subtest: Repost genericNested: verifies and uses JSON without event fetch
 ok 121 - Repost genericNested: verifies and uses JSON without event fetch
   ---
-  duration_ms: 1.938089
+  duration_ms: 6.608032
   type: 'test'
   ...
 # Subtest: Repost repostEmpty: safely fetches its exact tagged original
 ok 122 - Repost repostEmpty: safely fetches its exact tagged original
   ---
-  duration_ms: 1.56626
+  duration_ms: 2.633716
   type: 'test'
   ...
 # Subtest: Repost repostMalformed: safely fetches its exact tagged original
 ok 123 - Repost repostMalformed: safely fetches its exact tagged original
   ---
-  duration_ms: 1.369493
+  duration_ms: 1.29468
   type: 'test'
   ...
 # Subtest: Repost repostForged: safely fetches its exact tagged original
 ok 124 - Repost repostForged: safely fetches its exact tagged original
   ---
-  duration_ms: 2.573858
+  duration_ms: 2.193136
   type: 'test'
   ...
 # Subtest: Repost genericEmpty: safely fetches its exact tagged original
 ok 125 - Repost genericEmpty: safely fetches its exact tagged original
   ---
-  duration_ms: 0.182024
+  duration_ms: 0.823571
   type: 'test'
   ...
 # Subtest: Forged embedded JSON is not trusted even when wrapper was signed
 ok 126 - Forged embedded JSON is not trusted even when wrapper was signed
   ---
-  duration_ms: 2.071891
+  duration_ms: 6.519052
   type: 'test'
   ...
 # Subtest: Repost missing and network-failure cases resolve to null, never reject
 ok 127 - Repost missing and network-failure cases resolve to null, never reject
   ---
-  duration_ms: 2.683002
+  duration_ms: 14.699817
   type: 'test'
   ...
 # Subtest: NIP-18 inner event ID/kind constraints reject mismatching content
 ok 128 - NIP-18 inner event ID/kind constraints reject mismatching content
   ---
-  duration_ms: 1.469564
+  duration_ms: 4.151271
   type: 'test'
   ...
 # Subtest: Self-repost returns null without recursive resolution
 ok 129 - Self-repost returns null without recursive resolution
   ---
-  duration_ms: 0.263297
+  duration_ms: 0.64588
   type: 'test'
   ...
 # Subtest: NIP-21 duplicates and note/nevent aliases share a single fetch
 ok 130 - NIP-21 duplicates and note/nevent aliases share a single fetch
   ---
-  duration_ms: 0.678102
+  duration_ms: 1.998274
   type: 'test'
   ...
 # Subtest: nevent constraints are applied per caller even after a shared ID fetch
 ok 131 - nevent constraints are applied per caller even after a shared ID fetch
   ---
-  duration_ms: 1.452068
+  duration_ms: 1.90518
   type: 'test'
   ...
 # Subtest: Current-view events are reused, never fetched twice from relay
 ok 132 - Current-view events are reused, never fetched twice from relay
   ---
-  duration_ms: 0.192921
+  duration_ms: 0.53709
   type: 'test'
   ...
 # Subtest: View changes invalidate settled and late results; relay hints do not add connections
 ok 133 - View changes invalidate settled and late results; relay hints do not add connections
   ---
-  duration_ms: 4.302071
+  duration_ms: 3.763882
   type: 'test'
   ...
 # Subtest: Single-flight memo is bounded and explicit read reset allows retry
 ok 134 - Single-flight memo is bounded and explicit read reset allows retry
   ---
-  duration_ms: 624.157946
+  duration_ms: 781.453208
   type: 'test'
   ...
 # Subtest: Address fetch sends exact kind/author/d filter and selects newest matching version
 ok 135 - Address fetch sends exact kind/author/d filter and selects newest matching version
   ---
-  duration_ms: 62.407319
+  duration_ms: 64.395088
   type: 'test'
   ...
 # Subtest: Global, home and notifications include repost kinds in actual feed filters
 ok 136 - Global, home and notifications include repost kinds in actual feed filters
   ---
-  duration_ms: 0.327804
+  duration_ms: 4.952415
   type: 'test'
   ...
 # Subtest: npub and note roundtrip with checksum / uppercase validation
 ok 137 - npub and note roundtrip with checksum / uppercase validation
   ---
-  duration_ms: 8.660653
+  duration_ms: 15.852886
   type: 'test'
   ...
 # Subtest: Hash / legacy routing supports a single project subpath
 ok 138 - Hash / legacy routing supports a single project subpath
   ---
-  duration_ms: 1.350475
+  duration_ms: 1.75829
   type: 'test'
   ...
 # Subtest: Safe URLs reject insecure remote WebSocket and credentials
 ok 139 - Safe URLs reject insecure remote WebSocket and credentials
   ---
-  duration_ms: 0.313452
+  duration_ms: 0.441791
   type: 'test'
   ...
 # Subtest: NIP-10 direct and nested reply tags preserve root but exclude self
 ok 140 - NIP-10 direct and nested reply tags preserve root but exclude self
   ---
-  duration_ms: 0.396948
+  duration_ms: 1.171404
   type: 'test'
   ...
 # Subtest: Settings validation, old-schema compatibility, and regular expression errors
 ok 141 - Settings validation, old-schema compatibility, and regular expression errors
   ---
-  duration_ms: 0.811733
+  duration_ms: 1.522536
   type: 'test'
   ...
 # Subtest: Persisted public key restores without asking extension again; logout stays out
 ok 142 - Persisted public key restores without asking extension again; logout stays out
   ---
-  duration_ms: 6.218293
+  duration_ms: 0.939383
   type: 'test'
   ...
 # Subtest: Restored session refuses signing with another extension account
 ok 143 - Restored session refuses signing with another extension account
   ---
-  duration_ms: 0.596589
+  duration_ms: 1.170137
   type: 'test'
   ...
 # Subtest: Signature cancellation is not retried automatically
 ok 144 - Signature cancellation is not retried automatically
   ---
-  duration_ms: 0.301885
+  duration_ms: 0.610003
   type: 'test'
   ...
 # Subtest: Only relay cooldowns and pending user-authored sends can be persisted
 ok 145 - Only relay cooldowns and pending user-authored sends can be persisted
   ---
-  duration_ms: 1.012345
+  duration_ms: 1.645884
   type: 'test'
   ...
 # Subtest: Concurrent profiles use one author-list filter; only explicit refresh re-fetches known profiles
 ok 146 - Concurrent profiles use one author-list filter; only explicit refresh re-fetches known profiles
   ---
-  duration_ms: 246.395666
+  duration_ms: 255.54622
   type: 'test'
   ...
 # Subtest: Navigation discards posts but retains persistent public profiles through logout
 ok 147 - Navigation discards posts but retains persistent public profiles through logout
   ---
-  duration_ms: 61.699263
+  duration_ms: 64.536848
   type: 'test'
   ...
 # Subtest: Old replaceable events cannot overwrite newer current-screen metadata
 ok 148 - Old replaceable events cannot overwrite newer current-screen metadata
   ---
-  duration_ms: 0.429777
+  duration_ms: 0.781994
   type: 'test'
   ...
 # Subtest: Read-modify-write refuses incomplete latest list reads
 ok 149 - Read-modify-write refuses incomplete latest list reads
   ---
-  duration_ms: 60.955532
+  duration_ms: 73.422582
   type: 'test'
   ...
 # Subtest: NIP-05 validates identifier and pubkey equality without response storage
 ok 150 - NIP-05 validates identifier and pubkey equality without response storage
   ---
-  duration_ms: 7.076116
+  duration_ms: 16.903682
   type: 'test'
   ...
 # Subtest: NIP-05 singleflight and semaphore never exceed two concurrent requests
 ok 151 - NIP-05 singleflight and semaphore never exceed two concurrent requests
   ---
-  duration_ms: 57.921366
+  duration_ms: 58.348993
   type: 'test'
   ...
 # Subtest: NIP-05 CORS / HTTP failure remains unknown and does not suppress a subsequent request
 ok 152 - NIP-05 CORS / HTTP failure remains unknown and does not suppress a subsequent request
   ---
-  duration_ms: 0.366522
+  duration_ms: 0.648161
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 0
 ok 153 - BIP-340 official verification vector 0
   ---
-  duration_ms: 27.368182
+  duration_ms: 75.248918
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 1
 ok 154 - BIP-340 official verification vector 1
   ---
-  duration_ms: 3.049234
+  duration_ms: 12.66139
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 2
 ok 155 - BIP-340 official verification vector 2
   ---
-  duration_ms: 1.495473
+  duration_ms: 4.090137
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 3
 ok 156 - BIP-340 official verification vector 3
   ---
-  duration_ms: 1.471647
+  duration_ms: 6.375329
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 4
 ok 157 - BIP-340 official verification vector 4
   ---
-  duration_ms: 1.645059
+  duration_ms: 12.786015
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 5
 ok 158 - BIP-340 official verification vector 5
   ---
-  duration_ms: 0.38477
+  duration_ms: 0.748465
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 6
 ok 159 - BIP-340 official verification vector 6
   ---
-  duration_ms: 5.970205
+  duration_ms: 13.058099
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 7
 ok 160 - BIP-340 official verification vector 7
   ---
-  duration_ms: 2.659256
+  duration_ms: 9.830829
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 8
 ok 161 - BIP-340 official verification vector 8
   ---
-  duration_ms: 6.438249
+  duration_ms: 11.570336
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 9
 ok 162 - BIP-340 official verification vector 9
   ---
-  duration_ms: 1.415733
+  duration_ms: 6.665201
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 10
 ok 163 - BIP-340 official verification vector 10
   ---
-  duration_ms: 0.932354
+  duration_ms: 1.948068
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 11
 ok 164 - BIP-340 official verification vector 11
   ---
-  duration_ms: 3.385871
+  duration_ms: 8.20092
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 12
 ok 165 - BIP-340 official verification vector 12
   ---
-  duration_ms: 0.147032
+  duration_ms: 0.261889
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 13
 ok 166 - BIP-340 official verification vector 13
   ---
-  duration_ms: 0.114613
+  duration_ms: 0.177472
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 14
 ok 167 - BIP-340 official verification vector 14
   ---
-  duration_ms: 0.085089
+  duration_ms: 0.13381
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 15
 ok 168 - BIP-340 official verification vector 15
   ---
-  duration_ms: 3.768588
+  duration_ms: 19.89656
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 16
 ok 169 - BIP-340 official verification vector 16
   ---
-  duration_ms: 3.801076
+  duration_ms: 11.956425
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 17
 ok 170 - BIP-340 official verification vector 17
   ---
-  duration_ms: 2.382319
+  duration_ms: 14.172767
   type: 'test'
   ...
 # Subtest: BIP-340 official verification vector 18
 ok 171 - BIP-340 official verification vector 18
   ---
-  duration_ms: 1.69931
+  duration_ms: 7.763705
   type: 'test'
   ...
 # Subtest: Independent OpenSSL/Python fixture: all signed Nostr kinds verify
 ok 172 - Independent OpenSSL/Python fixture: all signed Nostr kinds verify
   ---
-  duration_ms: 71.814882
+  duration_ms: 310.638577
   type: 'test'
   ...
 # Subtest: Reject modified content, id, signature, author, tags and timestamp
 ok 173 - Reject modified content, id, signature, author, tags and timestamp
   ---
-  duration_ms: 1.71283
+  duration_ms: 12.884564
   type: 'test'
   ...
 # Subtest: Strict event format rejects invalid scalar types and large bodies
 ok 174 - Strict event format rejects invalid scalar types and large bodies
   ---
-  duration_ms: 1.751699
+  duration_ms: 4.343972
   type: 'test'
   ...
 # Subtest: Malformed signatures and non-curve public keys never throw
 ok 175 - Malformed signatures and non-curve public keys never throw
   ---
-  duration_ms: 0.392761
+  duration_ms: 0.680902
   type: 'test'
   ...
 # Subtest: Down with a new author checks only 30 more rows and appends them in one DOM operation
 ok 176 - Down with a new author checks only 30 more rows and appends them in one DOM operation
   ---
-  duration_ms: 62.711252
+  duration_ms: 174.855285
   type: 'test'
   ...
 # Subtest: Down still rechecks old hidden rows on metadata, verification, eviction and public mute changes
 ok 177 - Down still rechecks old hidden rows on metadata, verification, eviction and public mute changes
   ---
-  duration_ms: 3.65116
+  duration_ms: 7.538277
   type: 'test'
   ...
 # Subtest: An older page can append a run, merge a late tied ID, and skip duplicates and muted rows
 ok 178 - An older page can append a run, merge a late tied ID, and skip duplicates and muted rows
   ---
-  duration_ms: 0.680546
+  duration_ms: 2.746686
   type: 'test'
   ...
 # Subtest: Down paints only eligible cached authors while the single unknown profile batch is pending
 ok 179 - Down paints only eligible cached authors while the single unknown profile batch is pending
   ---
-  duration_ms: 5.003869
+  duration_ms: 11.07777
   type: 'test'
   ...
 # Subtest: A failed Down profile lookup rolls back the partial view and edge but keeps a concurrent post
 ok 180 - A failed Down profile lookup rolls back the partial view and edge but keeps a concurrent post
   ---
-  duration_ms: 2.662762
+  duration_ms: 5.608821
   type: 'test'
   ...
 # Subtest: Older is usable before slow NIP-05 completes and applies verified exceptions only on success
 ok 181 - Older is usable before slow NIP-05 completes and applies verified exceptions only on success
   ---
-  duration_ms: 11.596731
+  duration_ms: 27.387544
   type: 'test'
   ...
 # Subtest: Older verification failure never enables an exception or leaks a hidden row
 ok 182 - Older verification failure never enables an exception or leaks a hidden row
   ---
-  duration_ms: 1.144113
+  duration_ms: 3.129413
   type: 'test'
   ...
 # Subtest: Older NIP-05 completing during another read does not overwrite its status, mutes or retained position
 ok 183 - Older NIP-05 completing during another read does not overwrite its status, mutes or retained position
   ---
-  duration_ms: 1.527682
+  duration_ms: 2.411324
   type: 'test'
   ...
 # Subtest: A late NIP-05 result cannot restore old rows after Latest replaces them
 ok 184 - A late NIP-05 result cannot restore old rows after Latest replaces them
   ---
-  duration_ms: 1.456905
+  duration_ms: 5.178252
   type: 'test'
   ...
 # Subtest: older shares staged display, raw boundaries and transactional commit
 ok 185 - older shares staged display, raw boundaries and transactional commit
   ---
-  duration_ms: 1.866492
+  duration_ms: 8.695516
   type: 'test'
   ...
 # Subtest: older restores the committed timeline and pending local post on profile failure
 ok 186 - older restores the committed timeline and pending local post on profile failure
   ---
-  duration_ms: 1.484627
+  duration_ms: 2.320608
   type: 'test'
   ...
 # Subtest: older allows another operation before NIP-05 and keeps verified exceptions pending until then
 ok 187 - older allows another operation before NIP-05 and keeps verified exceptions pending until then
   ---
-  duration_ms: 4.05588
+  duration_ms: 2.853963
   type: 'test'
   ...
 # Subtest: newer shares staged display, raw boundaries and transactional commit
 ok 188 - newer shares staged display, raw boundaries and transactional commit
   ---
-  duration_ms: 1.200288
+  duration_ms: 4.363499
   type: 'test'
   ...
 # Subtest: newer restores the committed timeline and pending local post on profile failure
 ok 189 - newer restores the committed timeline and pending local post on profile failure
   ---
-  duration_ms: 0.973297
+  duration_ms: 3.594494
   type: 'test'
   ...
 # Subtest: newer allows another operation before NIP-05 and keeps verified exceptions pending until then
 ok 190 - newer allows another operation before NIP-05 and keeps verified exceptions pending until then
   ---
-  duration_ms: 1.064984
+  duration_ms: 17.387014
   type: 'test'
   ...
 # Subtest: latest shares staged display, raw boundaries and transactional commit
 ok 191 - latest shares staged display, raw boundaries and transactional commit
   ---
-  duration_ms: 0.811042
+  duration_ms: 1.664432
   type: 'test'
   ...
 # Subtest: latest restores the committed timeline and pending local post on profile failure
 ok 192 - latest restores the committed timeline and pending local post on profile failure
   ---
-  duration_ms: 0.693134
+  duration_ms: 1.433669
   type: 'test'
   ...
 # Subtest: latest allows another operation before NIP-05 and keeps verified exceptions pending until then
 ok 193 - latest allows another operation before NIP-05 and keeps verified exceptions pending until then
   ---
-  duration_ms: 1.030603
+  duration_ms: 2.117291
   type: 'test'
   ...
 # Subtest: After indexing, a 10000-row timeline needs neither a global scan nor a map clone on any direction
 ok 194 - After indexing, a 10000-row timeline needs neither a global scan nor a map clone on any direction
   ---
-  duration_ms: 40.300009
+  duration_ms: 46.902186
+  type: 'test'
+  ...
+# Subtest: 80 new posts are split 30/30/20 before moderation, including an entirely hidden middle page
+ok 195 - 80 new posts are split 30/30/20 before moderation, including an entirely hidden middle page
+  ---
+  duration_ms: 7.246898
+  type: 'test'
+  ...
+# Subtest: Each feed click freezes its effective size, then picks up a changed count on the next read
+ok 196 - Each feed click freezes its effective size, then picks up a changed count on the next read
+  ---
+  duration_ms: 3.325399
   type: 'test'
   ...
 # Subtest: Up crosses a long gap after the first 29 rows within one click
-ok 195 - Up crosses a long gap after the first 29 rows within one click
+ok 197 - Up crosses a long gap after the first 29 rows within one click
   ---
-  duration_ms: 9.228363
+  duration_ms: 12.849251
+  type: 'test'
+  ...
+# Subtest: Up counts all 80 raw posts in 30/30/20 pages before applying any display rule
+ok 198 - Up counts all 80 raw posts in 30/30/20 pages before applying any display rule
+  ---
+  duration_ms: 25.428515
+  type: 'test'
+  ...
+# Subtest: Up preserves the single-query path for 30 new posts plus the known anchor
+ok 199 - Up preserves the single-query path for 30 new posts plus the known anchor
+  ---
+  duration_ms: 1.048104
+  type: 'test'
+  ...
+# Subtest: A clipped Up reply reaching only the first known ID still finds a late larger ID
+ok 200 - A clipped Up reply reaching only the first known ID still finds a late larger ID
+  ---
+  duration_ms: 4.474893
+  type: 'test'
+  ...
+# Subtest: Up warns instead of jumping beyond an unresolved flood of late IDs in a previously read second
+ok 201 - Up warns instead of jumping beyond an unresolved flood of late IDs in a previously read second
+  ---
+  duration_ms: 2.672608
   type: 'test'
   ...
 # Subtest: A backwards clock never opens a hole in the lower timeline
-ok 196 - A backwards clock never opens a hole in the lower timeline
+ok 202 - A backwards clock never opens a hole in the lower timeline
   ---
-  duration_ms: 1.239958
+  duration_ms: 1.211929
   type: 'test'
   ...
 # Subtest: Burst Up with a tiny silent relay cap commits a contiguous page
-ok 197 - Burst Up with a tiny silent relay cap commits a contiguous page
+ok 203 - Burst Up with a tiny silent relay cap commits a contiguous page
   ---
-  duration_ms: 8.348287
+  duration_ms: 10.897933
   type: 'test'
   ...
 # Subtest: Partial failure of a later range must not consume earlier rows or replace Latest
-ok 198 - Partial failure of a later range must not consume earlier rows or replace Latest
+ok 204 - Partial failure of a later range must not consume earlier rows or replace Latest
   ---
-  duration_ms: 1.402703
+  duration_ms: 3.391595
   type: 'test'
   ...
 # Subtest: An inserted local note cannot leap over an unread remote backlog or use up a page slot
-ok 199 - An inserted local note cannot leap over an unread remote backlog or use up a page slot
+ok 205 - An inserted local note cannot leap over an unread remote backlog or use up a page slot
   ---
-  duration_ms: 0.659324
+  duration_ms: 1.881067
   type: 'test'
   ...
 # Subtest: A previously unresolved server cap can be lifted without resetting the page
-ok 200 - A previously unresolved server cap can be lifted without resetting the page
+ok 206 - A previously unresolved server cap can be lifted without resetting the page
   ---
-  duration_ms: 1.821454
+  duration_ms: 3.108955
   type: 'test'
   ...
 # Subtest: Randomized multi-relay order, repeated ties, overlapping streams and configured page sizes
-ok 201 - Randomized multi-relay order, repeated ties, overlapping streams and configured page sizes
+ok 207 - Randomized multi-relay order, repeated ties, overlapping streams and configured page sizes
   ---
-  duration_ms: 72.627216
+  duration_ms: 488.785297
   type: 'test'
   ...
 # Subtest: Explicit local and public key mutes hide verified authors, forced patterns avoid profile reads
-ok 202 - Explicit local and public key mutes hide verified authors, forced patterns avoid profile reads
+ok 208 - Explicit local and public key mutes hide verified authors, forced patterns avoid profile reads
   ---
-  duration_ms: 0.886325
+  duration_ms: 1.305796
   type: 'test'
   ...
 # Subtest: Muted preview text stays hidden on cache hits and manual fetches
-ok 203 - Muted preview text stays hidden on cache hits and manual fetches
+ok 209 - Muted preview text stays hidden on cache hits and manual fetches
   ---
-  duration_ms: 5.557734
+  duration_ms: 35.949862
   type: 'test'
   ...
 # Subtest: Long timelines locate the scroll anchor in logarithmic layout reads
-ok 204 - Long timelines locate the scroll anchor in logarithmic layout reads
+ok 210 - Long timelines locate the scroll anchor in logarithmic layout reads
   ---
-  duration_ms: 6.33965
+  duration_ms: 3.862306
   type: 'test'
   ...
 # Subtest: Latest can distinguish a new larger ID from an unfinished second at page size one
-ok 205 - Latest can distinguish a new larger ID from an unfinished second at page size one
+ok 211 - Latest can distinguish a new larger ID from an unfinished second at page size one
   ---
-  duration_ms: 0.449367
+  duration_ms: 0.409755
   type: 'test'
   ...
 # Subtest: Late IDs at the lower second can fall on either side of the last seen ID
-ok 206 - Late IDs at the lower second can fall on either side of the last seen ID
+ok 212 - Late IDs at the lower second can fall on either side of the last seen ID
   ---
-  duration_ms: 0.31855
+  duration_ms: 0.233137
   type: 'test'
   ...
 # Subtest: Down on a capped relay fills the page with inclusive, sized continuations and no exploratory REQ
-ok 207 - Down on a capped relay fills the page with inclusive, sized continuations and no exploratory REQ
+ok 213 - Down on a capped relay fills the page with inclusive, sized continuations and no exploratory REQ
   ---
-  duration_ms: 3.011927
+  duration_ms: 9.645143
   type: 'test'
   ...
 # Subtest: A relay that stops returning older rows during a continuation cannot be skipped in a merge
-ok 208 - A relay that stops returning older rows during a continuation cannot be skipped in a merge
+ok 214 - A relay that stops returning older rows during a continuation cannot be skipped in a merge
   ---
-  duration_ms: 0.766114
+  duration_ms: 0.733601
   type: 'test'
   ...
 # Subtest: Short last histories and conservative termination never turn the probe into a post
-ok 209 - Short last histories and conservative termination never turn the probe into a post
+ok 215 - Short last histories and conservative termination never turn the probe into a post
   ---
-  duration_ms: 1.800903
+  duration_ms: 1.410953
   type: 'test'
   ...
 # Subtest: 200 seeded capped Down histories stay contiguous across peers despite ties and overlapping tails
-ok 210 - 200 seeded capped Down histories stay contiguous across peers despite ties and overlapping tails
+ok 216 - 200 seeded capped Down histories stay contiguous across peers despite ties and overlapping tails
   ---
-  duration_ms: 189.586931
+  duration_ms: 927.514918
   type: 'test'
   ...
 # Subtest: An empty history below a clipped final second must not hide the last three IDs
-ok 211 - An empty history below a clipped final second must not hide the last three IDs
+ok 217 - An empty history below a clipped final second must not hide the last three IDs
   ---
-  duration_ms: 0.233492
+  duration_ms: 0.434858
   type: 'test'
   ...
 # Subtest: Repeated up clicks advance the query boundary while the viewport card stays fixed
-ok 212 - Repeated up clicks advance the query boundary while the viewport card stays fixed
+ok 218 - Repeated up clicks advance the query boundary while the viewport card stays fixed
   ---
-  duration_ms: 12.626332
+  duration_ms: 36.731229
   type: 'test'
   ...
 # Subtest: Repeated down clicks continue beyond both visible and fully hidden pages
-ok 213 - Repeated down clicks continue beyond both visible and fully hidden pages
+ok 219 - Repeated down clicks continue beyond both visible and fully hidden pages
   ---
-  duration_ms: 4.896988
+  duration_ms: 9.525165
   type: 'test'
   ...
 # Subtest: Moving the viewport does not rewind the oldest fetched boundary
-ok 214 - Moving the viewport does not rewind the oldest fetched boundary
+ok 220 - Moving the viewport does not rewind the oldest fetched boundary
   ---
-  duration_ms: 6.58442
+  duration_ms: 6.650301
   type: 'test'
   ...
 # Subtest: A reader scrolling during a request keeps the new screen position without rewinding the read boundary
-ok 215 - A reader scrolling during a request keeps the new screen position without rewinding the read boundary
+ok 221 - A reader scrolling during a request keeps the new screen position without rewinding the read boundary
   ---
-  duration_ms: 0.932455
+  duration_ms: 1.792347
   type: 'test'
   ...
 # Subtest: A failed latest read preserves screen position, timeline and continuation
-ok 216 - A failed latest read preserves screen position, timeline and continuation
+ok 222 - A failed latest read preserves screen position, timeline and continuation
   ---
-  duration_ms: 0.522106
+  duration_ms: 0.913219
   type: 'test'
   ...
 # Subtest: A successful latest read resets both directions and scrolls to the start
-ok 217 - A successful latest read resets both directions and scrolls to the start
+ok 223 - A successful latest read resets both directions and scrolls to the start
   ---
-  duration_ms: 0.361414
+  duration_ms: 0.646482
   type: 'test'
   ...
 # Subtest: Refused optional profile reads neither throw nor force the same post page to retry
-ok 218 - Refused optional profile reads neither throw nor force the same post page to retry
+ok 224 - Refused optional profile reads neither throw nor force the same post page to retry
   ---
-  duration_ms: 0.731091
+  duration_ms: 1.162567
   type: 'test'
   ...
 # Subtest: Adaptive page probes skip a refused relay for the rest of one button operation only
-ok 219 - Adaptive page probes skip a refused relay for the rest of one button operation only
+ok 225 - Adaptive page probes skip a refused relay for the rest of one button operation only
   ---
-  duration_ms: 1.648173
+  duration_ms: 3.733121
   type: 'test'
   ...
 # Subtest: An operation with no remaining relay cannot claim a completed empty page
-ok 220 - An operation with no remaining relay cannot claim a completed empty page
+ok 226 - An operation with no remaining relay cannot claim a completed empty page
   ---
-  duration_ms: 0.375606
+  duration_ms: 0.789301
   type: 'test'
   ...
 # Subtest: A latest response cannot erase a post published while its request was pending
-ok 221 - A latest response cannot erase a post published while its request was pending
+ok 227 - A latest response cannot erase a post published while its request was pending
   ---
-  duration_ms: 0.543809
+  duration_ms: 1.224815
   type: 'test'
   ...
 # Subtest: A metadata rollback preserves authored inserts without showing speculative page rows
-ok 222 - A metadata rollback preserves authored inserts without showing speculative page rows
+ok 228 - A metadata rollback preserves authored inserts without showing speculative page rows
   ---
-  duration_ms: 1.184895
+  duration_ms: 3.84448
   type: 'test'
   ...
 # Subtest: Inserting a published post preserves the current scroll anchor
-ok 223 - Inserting a published post preserves the current scroll anchor
+ok 229 - Inserting a published post preserves the current scroll anchor
   ---
-  duration_ms: 0.155945
+  duration_ms: 0.316987
   type: 'test'
   ...
 # Subtest: An already-warm feed touches each actual author once and bypasses the per-author query path
-ok 224 - An already-warm feed touches each actual author once and bypasses the per-author query path
+ok 230 - An already-warm feed touches each actual author once and bypasses the per-author query path
   ---
-  duration_ms: 1.614291
+  duration_ms: 4.56315
   type: 'test'
   ...
 # Subtest: Grouped replies keep each identity, kind, version and exact filter separate
-ok 225 - Grouped replies keep each identity, kind, version and exact filter separate
+ok 231 - Grouped replies keep each identity, kind, version and exact filter separate
   ---
-  duration_ms: 2.803012
+  duration_ms: 7.247098
   type: 'test'
   ...
 # Subtest: Changing views during a disk lookup never sends an old page to the new relay scope
-ok 226 - Changing views during a disk lookup never sends an old page to the new relay scope
+ok 232 - Changing views during a disk lookup never sends an old page to the new relay scope
   ---
-  duration_ms: 0.250397
+  duration_ms: 0.709604
   type: 'test'
   ...
 # Subtest: Same image media remains visible in every distinct post
-ok 227 - Same image media remains visible in every distinct post
+ok 233 - Same image media remains visible in every distinct post
   ---
-  duration_ms: 7.190823
+  duration_ms: 30.417247
   type: 'test'
   ...
 # Subtest: Same YouTube media remains visible in every distinct post
-ok 228 - Same YouTube media remains visible in every distinct post
+ok 234 - Same YouTube media remains visible in every distinct post
   ---
-  duration_ms: 2.541869
+  duration_ms: 11.734884
   type: 'test'
   ...
 # Subtest: Same X media remains visible in every distinct post
-ok 229 - Same X media remains visible in every distinct post
+ok 235 - Same X media remains visible in every distinct post
   ---
-  duration_ms: 1.691719
+  duration_ms: 9.820526
   type: 'test'
   ...
 # Subtest: Closing a repeated player leaves the other post ready and mounted
-ok 230 - Closing a repeated player leaves the other post ready and mounted
+ok 236 - Closing a repeated player leaves the other post ready and mounted
   ---
-  duration_ms: 2.394577
+  duration_ms: 11.792892
   type: 'test'
   ...
 # Subtest: Worker RPC synchronous send failure removes its pending request and timer
-ok 231 - Worker RPC synchronous send failure removes its pending request and timer
+ok 237 - Worker RPC synchronous send failure removes its pending request and timer
   ---
-  duration_ms: 2.309269
+  duration_ms: 12.118426
   type: 'test'
   ...
 # Subtest: Worker crash rejects in-flight requests immediately without replaying a send
-ok 232 - Worker crash rejects in-flight requests immediately without replaying a send
+ok 238 - Worker crash rejects in-flight requests immediately without replaying a send
   ---
-  duration_ms: 4.084263
+  duration_ms: 8.129613
   type: 'test'
   ...
 # Subtest: Worker deserialization error rejects all pending requests and enables manual fallback
-ok 233 - Worker deserialization error rejects all pending requests and enables manual fallback
+ok 239 - Worker deserialization error rejects all pending requests and enables manual fallback
   ---
-  duration_ms: 0.722909
+  duration_ms: 1.014864
   type: 'test'
   ...
 # Subtest: Malformed worker messages cannot throw an uncaught handler exception
-ok 234 - Malformed worker messages cannot throw an uncaught handler exception
+ok 240 - Malformed worker messages cannot throw an uncaught handler exception
   ---
-  duration_ms: 0.604862
+  duration_ms: 0.831231
   type: 'test'
   ...
 # Subtest: A late old-worker response cannot resolve a failed request or revive a dead worker
-ok 235 - A late old-worker response cannot resolve a failed request or revive a dead worker
+ok 241 - A late old-worker response cannot resolve a failed request or revive a dead worker
   ---
-  duration_ms: 0.441335
+  duration_ms: 1.783566
   type: 'test'
   ...
 # Subtest: Unavailable SharedWorker falls back without opening unsolicited relay sockets
-ok 236 - Unavailable SharedWorker falls back without opening unsolicited relay sockets
+ok 242 - Unavailable SharedWorker falls back without opening unsolicited relay sockets
   ---
-  duration_ms: 0.291068
+  duration_ms: 0.402904
   type: 'test'
   ...
 # Subtest: One relay connection, finite REQ/CLOSE per page and verified deduplication
-ok 237 - One relay connection, finite REQ/CLOSE per page and verified deduplication
+ok 243 - One relay connection, finite REQ/CLOSE per page and verified deduplication
   ---
-  duration_ms: 27.091564
+  duration_ms: 123.597356
   type: 'test'
   ...
 # Subtest: Bad event IDs and signatures are discarded before UI/cache
-ok 238 - Bad event IDs and signatures are discarded before UI/cache
+ok 244 - Bad event IDs and signatures are discarded before UI/cache
   ---
-  duration_ms: 6.47821
+  duration_ms: 17.043926
   type: 'test'
   ...
 # Subtest: Rate limit creates durable cooldown without reconnects or blind retry
-ok 239 - Rate limit creates durable cooldown without reconnects or blind retry
+ok 245 - Rate limit creates durable cooldown without reconnects or blind retry
   ---
-  duration_ms: 4.128941
+  duration_ms: 10.375839
   type: 'test'
   ...
 # Subtest: Timeout always sends CLOSE and is not a successful empty result
-ok 240 - Timeout always sends CLOSE and is not a successful empty result
+ok 246 - Timeout always sends CLOSE and is not a successful empty result
   ---
-  duration_ms: 43.385392
+  duration_ms: 53.912097
   type: 'test'
   ...
 # Subtest: Only in-flight queries coalesce; the same completed query is sent again
-ok 241 - Only in-flight queries coalesce; the same completed query is sent again
+ok 247 - Only in-flight queries coalesce; the same completed query is sent again
   ---
-  duration_ms: 8.090209
+  duration_ms: 29.219575
   type: 'test'
   ...
 # Subtest: Fast EOSE does not truncate slower relay completion
-ok 242 - Fast EOSE does not truncate slower relay completion
+ok 248 - Fast EOSE does not truncate slower relay completion
   ---
-  duration_ms: 34.947649
+  duration_ms: 46.595091
   type: 'test'
   ...
 # Subtest: Publication is re-sent when explicitly requested; no stored ACK response
-ok 243 - Publication is re-sent when explicitly requested; no stored ACK response
+ok 249 - Publication is re-sent when explicitly requested; no stored ACK response
   ---
-  duration_ms: 6.139881
+  duration_ms: 20.771521
   type: 'test'
   ...
 # Subtest: Relay rejected publish remains failure, does not report saved
-ok 244 - Relay rejected publish remains failure, does not report saved
+ok 250 - Relay rejected publish remains failure, does not report saved
   ---
-  duration_ms: 3.350117
+  duration_ms: 10.464285
   type: 'test'
   ...
 # Subtest: Backoff is exponential, rate limits longer than generic errors
-ok 245 - Backoff is exponential, rate limits longer than generic errors
+ok 251 - Backoff is exponential, rate limits longer than generic errors
   ---
-  duration_ms: 0.668717
+  duration_ms: 0.295113
   type: 'test'
   ...
 # Subtest: Filter limits and unsafe relay addresses are rejected without connection
-ok 246 - Filter limits and unsafe relay addresses are rejected without connection
+ok 252 - Filter limits and unsafe relay addresses are rejected without connection
   ---
-  duration_ms: 4.546128
+  duration_ms: 6.683441
   type: 'test'
   ...
 # Subtest: 100 seeded duplicate-time, multi-author datasets page downward without gaps or duplicates
-ok 247 - 100 seeded duplicate-time, multi-author datasets page downward without gaps or duplicates
+ok 253 - 100 seeded duplicate-time, multi-author datasets page downward without gaps or duplicates
   ---
-  duration_ms: 76.613972
+  duration_ms: 239.983884
   type: 'test'
   ...
 # Subtest: 100 seeded upward searches return nearest neighbors, not the newest remote page
-ok 248 - 100 seeded upward searches return nearest neighbors, not the newest remote page
+ok 254 - 100 seeded upward searches return nearest neighbors, not the newest remote page
   ---
-  duration_ms: 20.936082
+  duration_ms: 70.129873
   type: 'test'
   ...
 # Subtest: Latest means now-down, at most 30 combined unique rows, replacing the old window
-ok 249 - Latest means now-down, at most 30 combined unique rows, replacing the old window
+ok 255 - Latest means now-down, at most 30 combined unique rows, replacing the old window
   ---
-  duration_ms: 3.642898
+  duration_ms: 15.450823
   type: 'test'
   ...
 # Subtest: A supplied lower boundary remains inclusive even when invoked directly
-ok 250 - A supplied lower boundary remains inclusive even when invoked directly
+ok 256 - A supplied lower boundary remains inclusive even when invoked directly
   ---
-  duration_ms: 2.384172
+  duration_ms: 5.562024
   type: 'test'
   ...
 # Subtest: Up finds the nearest newer rows instead of jumping to the newest 30
-ok 251 - Up finds the nearest newer rows instead of jumping to the newest 30
+ok 257 - Up finds the nearest newer rows instead of jumping to the newest 30
   ---
-  duration_ms: 3.24613
+  duration_ms: 27.269948
   type: 'test'
   ...
 # Subtest: Sparse gaps take one bounded Up read without walking empty time windows
-ok 252 - Sparse gaps take one bounded Up read without walking empty time windows
+ok 258 - Sparse gaps take one bounded Up read without walking empty time windows
   ---
-  duration_ms: 0.298209
+  duration_ms: 0.526047
   type: 'test'
   ...
 # Subtest: Same-second down boundaries are inclusive and do not blindly subtract a second
-ok 253 - Same-second down boundaries are inclusive and do not blindly subtract a second
+ok 259 - Same-second down boundaries are inclusive and do not blindly subtract a second
   ---
-  duration_ms: 2.22354
+  duration_ms: 10.370111
   type: 'test'
   ...
 # Subtest: Same-second upward page is the nearest lexicographic predecessors
-ok 254 - Same-second upward page is the nearest lexicographic predecessors
+ok 260 - Same-second upward page is the nearest lexicographic predecessors
   ---
-  duration_ms: 1.026486
+  duration_ms: 5.657918
   type: 'test'
   ...
 # Subtest: A failed latest read preserves the current timeline and a failed up does not jump
-ok 255 - A failed latest read preserves the current timeline and a failed up does not jump
+ok 261 - A failed latest read preserves the current timeline and a failed up does not jump
   ---
-  duration_ms: 0.37124
+  duration_ms: 0.777601
   type: 'test'
   ...
 # Subtest: Repeated rapid clicks share one operation only, not a completed result
-ok 256 - Repeated rapid clicks share one operation only, not a completed result
+ok 262 - Repeated rapid clicks share one operation only, not a completed result
   ---
-  duration_ms: 0.201954
+  duration_ms: 0.411773
   type: 'test'
   ...
 # Subtest: Multiple author filters still add at most thirty total posts
-ok 257 - Multiple author filters still add at most thirty total posts
+ok 263 - Multiple author filters still add at most thirty total posts
   ---
-  duration_ms: 0.620976
+  duration_ms: 6.236658
   type: 'test'
   ...
 # Subtest: Settings permit explicit page sizes and reject oversized imports
-ok 258 - Settings permit explicit page sizes and reject oversized imports
+ok 264 - Settings permit explicit page sizes and reject oversized imports
   ---
-  duration_ms: 1.388272
+  duration_ms: 1.965748
   type: 'test'
   ...
 # Subtest: A new click after an empty result still starts at the latest post, even within one second
-ok 259 - A new click after an empty result still starts at the latest post, even within one second
+ok 265 - A new click after an empty result still starts at the latest post, even within one second
   ---
-  duration_ms: 0.430238
+  duration_ms: 0.587704
   type: 'test'
   ...
 # Subtest: A full same-second source that reaches the upward anchor needs no larger query
-ok 260 - A full same-second source that reaches the upward anchor needs no larger query
+ok 266 - A full same-second source that reaches the upward anchor needs no larger query
   ---
-  duration_ms: 4.541813
+  duration_ms: 15.961659
   type: 'test'
   ...
 # Subtest: Failed upward reads preserve the fetched time and retry from there
-ok 261 - Failed upward reads preserve the fetched time and retry from there
+ok 267 - Failed upward reads preserve the fetched time and retry from there
   ---
-  duration_ms: 0.250337
+  duration_ms: 4.334194
   type: 'test'
   ...
 # Subtest: Pager sizes are finite whole numbers and snapshots include read status
-ok 262 - Pager sizes are finite whole numbers and snapshots include read status
+ok 268 - Pager sizes are finite whole numbers and snapshots include read status
   ---
-  duration_ms: 0.236706
+  duration_ms: 0.362495
   type: 'test'
   ...
 # Subtest: Timeline, thread and embedded post actions offer no like or copy-link control
-ok 263 - Timeline, thread and embedded post actions offer no like or copy-link control
+ok 269 - Timeline, thread and embedded post actions offer no like or copy-link control
   ---
-  duration_ms: 5.738354
+  duration_ms: 18.93025
   type: 'test'
   ...
 # Subtest: Only incoming top-level reaction notifications have an actionable heart
-ok 264 - Only incoming top-level reaction notifications have an actionable heart
+ok 270 - Only incoming top-level reaction notifications have an actionable heart
   ---
-  duration_ms: 5.42896
+  duration_ms: 14.014678
   type: 'test'
   ...
 # Subtest: Reaction heart submits its reaction once, then remains pressed and disabled
-ok 265 - Reaction heart submits its reaction once, then remains pressed and disabled
+ok 271 - Reaction heart submits its reaction once, then remains pressed and disabled
   ---
-  duration_ms: 3.299061
+  duration_ms: 7.867745
   type: 'test'
   ...
 # Subtest: Reaction state updates affect the matching mounted heart without publishing
-ok 266 - Reaction state updates affect the matching mounted heart without publishing
+ok 272 - Reaction state updates affect the matching mounted heart without publishing
   ---
-  duration_ms: 1.070553
+  duration_ms: 1.943689
   type: 'test'
   ...
 # Subtest: A terminal relay refusal leaves the reaction unliked and disables resending
-ok 267 - A terminal relay refusal leaves the reaction unliked and disables resending
+ok 273 - A terminal relay refusal leaves the reaction unliked and disables resending
   ---
-  duration_ms: 1.016782
+  duration_ms: 2.601677
   type: 'test'
   ...
 # Subtest: Settings hide refused destinations in both old and new outbox records
-ok 268 - Settings hide refused destinations in both old and new outbox records
+ok 274 - Settings hide refused destinations in both old and new outbox records
   ---
-  duration_ms: 2.803543
+  duration_ms: 5.12453
   type: 'test'
   ...
 # Subtest: Required reads refused by every relay produce a neutral status instead of an error alert
-ok 269 - Required reads refused by every relay produce a neutral status instead of an error alert
+ok 275 - Required reads refused by every relay produce a neutral status instead of an error alert
   ---
-  duration_ms: 1.089151
+  duration_ms: 11.527073
   type: 'test'
   ...
 # Subtest: Reaction controls cannot act after the account changes, and reset releases the subscription
-ok 270 - Reaction controls cannot act after the account changes, and reset releases the subscription
+ok 276 - Reaction controls cannot act after the account changes, and reset releases the subscription
   ---
-  duration_ms: 1.245596
+  duration_ms: 3.725354
   type: 'test'
   ...
 # Subtest: Received likes retain their notification label and link to the original post
-ok 271 - Received likes retain their notification label and link to the original post
+ok 277 - Received likes retain their notification label and link to the original post
   ---
-  duration_ms: 1.192958
+  duration_ms: 2.89979
   type: 'test'
   ...
 # Subtest: Legacy pending likes have no resend row while ordinary pending posts remain available
-ok 272 - Legacy pending likes have no resend row while ordinary pending posts remain available
+ok 278 - Legacy pending likes have no resend row while ordinary pending posts remain available
   ---
-  duration_ms: 1.175231
+  duration_ms: 2.807036
   type: 'test'
   ...
 # Subtest: Settings retry uses only the dedicated authored reaction ledger
-ok 273 - Settings retry uses only the dedicated authored reaction ledger
+ok 279 - Settings retry uses only the dedicated authored reaction ledger
   ---
-  duration_ms: 2.934491
+  duration_ms: 11.134284
   type: 'test'
   ...
 # Subtest: Persistent profile store rejects posts, lists, reactions and malformed kind:0
-ok 274 - Persistent profile store rejects posts, lists, reactions and malformed kind:0
+ok 280 - Persistent profile store rejects posts, lists, reactions and malformed kind:0
   ---
-  duration_ms: 1.694502
+  duration_ms: 3.05865
   type: 'test'
   ...
 # Subtest: Saved public profile is reverified from local storage and survives independent cache instances
-ok 275 - Saved public profile is reverified from local storage and survives independent cache instances
+ok 281 - Saved public profile is reverified from local storage and survives independent cache instances
   ---
-  duration_ms: 12.256395
+  duration_ms: 48.930889
   type: 'test'
   ...
 # Subtest: Persistent profile records have no TTL or automatic expiration
-ok 276 - Persistent profile records have no TTL or automatic expiration
+ok 282 - Persistent profile records have no TTL or automatic expiration
   ---
-  duration_ms: 1.819
+  duration_ms: 5.185837
   type: 'test'
   ...
 # Subtest: Saved signature corruption is rejected and repaired by the next valid explicit fetch
-ok 277 - Saved signature corruption is rejected and repaired by the next valid explicit fetch
+ok 283 - Saved signature corruption is rejected and repaired by the next valid explicit fetch
   ---
-  duration_ms: 5.118721
+  duration_ms: 5.253219
   type: 'test'
   ...
 # Subtest: Incidental newer events do not refresh a saved profile; explicit refresh does
-ok 278 - Incidental newer events do not refresh a saved profile; explicit refresh does
+ok 284 - Incidental newer events do not refresh a saved profile; explicit refresh does
   ---
-  duration_ms: 135.128957
+  duration_ms: 183.675337
   type: 'test'
   ...
 # Subtest: Failed explicit refresh retains persisted metadata and reports the failure
-ok 279 - Failed explicit refresh retains persisted metadata and reports the failure
+ok 285 - Failed explicit refresh retains persisted metadata and reports the failure
   ---
-  duration_ms: 134.465894
+  duration_ms: 156.837699
   type: 'test'
   ...
 # Subtest: Warm known anonymous authors cause neither relay reads nor profile writes
-ok 280 - Warm known anonymous authors cause neither relay reads nor profile writes
+ok 286 - Warm known anonymous authors cause neither relay reads nor profile writes
   ---
-  duration_ms: 95.54351
+  duration_ms: 343.399279
   type: 'test'
   ...
 # Subtest: Posts, follow, mute and relay lists are never reused on repeated explicit reads
-ok 281 - Posts, follow, mute and relay lists are never reused on repeated explicit reads
+ok 287 - Posts, follow, mute and relay lists are never reused on repeated explicit reads
   ---
-  duration_ms: 499.7805
+  duration_ms: 513.296067
   type: 'test'
   ...
 # Subtest: Navigation also clears current-account contacts, mutes and relays from runtime view state
-ok 282 - Navigation also clears current-account contacts, mutes and relays from runtime view state
+ok 288 - Navigation also clears current-account contacts, mutes and relays from runtime view state
   ---
-  duration_ms: 2.909914
+  duration_ms: 4.002183
   type: 'test'
   ...
 # Subtest: All metadata consumers share persistence after repository reset, logout, and relay-setting change
-ok 283 - All metadata consumers share persistence after repository reset, logout, and relay-setting change
+ok 289 - All metadata consumers share persistence after repository reset, logout, and relay-setting change
   ---
-  duration_ms: 136.964803
+  duration_ms: 181.924718
   type: 'test'
   ...
 # Subtest: NIP-05 verification is persisted once, event/pubkey bound, and refreshed only explicitly
-ok 284 - NIP-05 verification is persisted once, event/pubkey bound, and refreshed only explicitly
+ok 290 - NIP-05 verification is persisted once, event/pubkey bound, and refreshed only explicitly
   ---
-  duration_ms: 130.580399
+  duration_ms: 141.532218
   type: 'test'
   ...
 # Subtest: A cached NIP-05 failure does not trigger repeated verification on every display
-ok 285 - A cached NIP-05 failure does not trigger repeated verification on every display
+ok 291 - A cached NIP-05 failure does not trigger repeated verification on every display
   ---
-  duration_ms: 128.909901
+  duration_ms: 134.520806
   type: 'test'
   ...
 # Subtest: Verification record for another pubkey or event cannot be reused as a badge
-ok 286 - Verification record for another pubkey or event cannot be reused as a badge
+ok 292 - Verification record for another pubkey or event cannot be reused as a badge
   ---
-  duration_ms: 0.282926
+  duration_ms: 0.38403
   type: 'test'
   ...
 # Subtest: Storage-full failure is visible, nonfatal and not reported as a successful persistent write
-ok 287 - Storage-full failure is visible, nonfatal and not reported as a successful persistent write
+ok 293 - Storage-full failure is visible, nonfatal and not reported as a successful persistent write
   ---
-  duration_ms: 1.883588
+  duration_ms: 7.142355
   type: 'test'
   ...
 # Subtest: IndexedDB branch uses only profiles store and survives a closed/reopened cache (API fixture)
-ok 288 - IndexedDB branch uses only profiles store and survives a closed/reopened cache (API fixture)
+ok 294 - IndexedDB branch uses only profiles store and survives a closed/reopened cache (API fixture)
   ---
-  duration_ms: 13.193495
+  duration_ms: 9.647836
   type: 'test'
   ...
 # Subtest: Concurrent IndexedDB profile refresh transactions cannot downgrade a newer version (API fixture)
-ok 289 - Concurrent IndexedDB profile refresh transactions cannot downgrade a newer version (API fixture)
+ok 295 - Concurrent IndexedDB profile refresh transactions cannot downgrade a newer version (API fixture)
   ---
-  duration_ms: 19.074
+  duration_ms: 11.784798
   type: 'test'
   ...
 # Subtest: IndexedDB transaction abort is surfaced without crashing profile rendering (API fixture)
-ok 290 - IndexedDB transaction abort is surfaced without crashing profile rendering (API fixture)
+ok 296 - IndexedDB transaction abort is surfaced without crashing profile rendering (API fixture)
   ---
-  duration_ms: 26.63158
+  duration_ms: 4.222598
   type: 'test'
   ...
 # Subtest: Persistent profile survives an actual separate Node process with disk-backed storage adapter
-ok 291 - Persistent profile survives an actual separate Node process with disk-backed storage adapter
+ok 297 - Persistent profile survives an actual separate Node process with disk-backed storage adapter
   ---
-  duration_ms: 74.01025
+  duration_ms: 130.320731
   type: 'test'
   ...
 # Subtest: Blocked browser storage getters degrade to memory without crashing construction
-ok 292 - Blocked browser storage getters degrade to memory without crashing construction
+ok 298 - Blocked browser storage getters degrade to memory without crashing construction
   ---
-  duration_ms: 2.040474
+  duration_ms: 2.622144
   type: 'test'
   ...
 # Subtest: Evicted hot profile is restored from the persistent store with zero relay requests
-ok 293 - Evicted hot profile is restored from the persistent store with zero relay requests
+ok 299 - Evicted hot profile is restored from the persistent store with zero relay requests
   ---
-  duration_ms: 69.783197
+  duration_ms: 69.90705
   type: 'test'
   ...
 # Subtest: Memory-only fallback obeys the same profile bound as failed persistent writes
-ok 294 - Memory-only fallback obeys the same profile bound as failed persistent writes
+ok 300 - Memory-only fallback obeys the same profile bound as failed persistent writes
   ---
-  duration_ms: 17.997643
+  duration_ms: 18.893667
   type: 'test'
   ...
 # Subtest: An old failed-write fallback cannot hide or overwrite a newer profile from another IndexedDB tab
-ok 295 - An old failed-write fallback cannot hide or overwrite a newer profile from another IndexedDB tab
+ok 301 - An old failed-write fallback cannot hide or overwrite a newer profile from another IndexedDB tab
   ---
-  duration_ms: 13.32903
+  duration_ms: 15.281599
   type: 'test'
   ...
 # Subtest: A localStorage fallback yields to newer committed metadata after quota recovery
-ok 296 - A localStorage fallback yields to newer committed metadata after quota recovery
+ok 302 - A localStorage fallback yields to newer committed metadata after quota recovery
   ---
-  duration_ms: 4.465077
+  duration_ms: 3.426939
   type: 'test'
   ...
 # Subtest: A readable failed-write profile survives a later storage read failure
-ok 297 - A readable failed-write profile survives a later storage read failure
+ok 303 - A readable failed-write profile survives a later storage read failure
   ---
-  duration_ms: 1.138916
+  duration_ms: 5.167044
   type: 'test'
   ...
 # Subtest: Concurrent refreshes cannot downgrade localStorage or memory fallback profiles
-ok 298 - Concurrent refreshes cannot downgrade localStorage or memory fallback profiles
+ok 304 - Concurrent refreshes cannot downgrade localStorage or memory fallback profiles
   ---
-  duration_ms: 2.199013
+  duration_ms: 3.017147
   type: 'test'
   ...
 # Subtest: A post is signed once and distributed to all distinct configured relays regardless of read count
-ok 299 - A post is signed once and distributed to all distinct configured relays regardless of read count
+ok 305 - A post is signed once and distributed to all distinct configured relays regardless of read count
   ---
-  duration_ms: 3.759073
+  duration_ms: 11.033513
   type: 'test'
   ...
 # Subtest: A refused relay neither fails an accepted post nor creates a retry or partial-failure notice
-ok 300 - A refused relay neither fails an accepted post nor creates a retry or partial-failure notice
+ok 306 - A refused relay neither fails an accepted post nor creates a retry or partial-failure notice
   ---
-  duration_ms: 0.59707
+  duration_ms: 2.201988
   type: 'test'
   ...
 # Subtest: All refused destinations return no sent event, produce no error, and do not enter retry storage
-ok 301 - All refused destinations return no sent event, produce no error, and do not enter retry storage
+ok 307 - All refused destinations return no sent event, produce no error, and do not enter retry storage
   ---
-  duration_ms: 1.409614
+  duration_ms: 3.152717
   type: 'test'
   ...
 # Subtest: Manual retry sends the original signed event only to uncertain destinations
-ok 302 - Manual retry sends the original signed event only to uncertain destinations
+ok 308 - Manual retry sends the original signed event only to uncertain destinations
   ---
-  duration_ms: 1.035931
+  duration_ms: 3.780686
   type: 'test'
   ...
 # Subtest: Legacy refused outbox rows are removed without a retry on upgrade
-ok 303 - Legacy refused outbox rows are removed without a retry on upgrade
+ok 309 - Legacy refused outbox rows are removed without a retry on upgrade
   ---
-  duration_ms: 0.698432
+  duration_ms: 0.751321
   type: 'test'
   ...
 # Subtest: Rate-limited and policy-denied results are terminal while socket failures stay retryable
-ok 304 - Rate-limited and policy-denied results are terminal while socket failures stay retryable
+ok 310 - Rate-limited and policy-denied results are terminal while socket failures stay retryable
   ---
-  duration_ms: 0.273612
+  duration_ms: 0.620285
   type: 'test'
   ...
 # Subtest: Provisional outbox updates cannot resurrect a terminal refusal
-ok 305 - Provisional outbox updates cannot resurrect a terminal refusal
+ok 311 - Provisional outbox updates cannot resurrect a terminal refusal
   ---
-  duration_ms: 0.308916
+  duration_ms: 1.039051
   type: 'test'
   ...
 # Subtest: A transport exception preserves the signed event and performs no automatic retry
-ok 306 - A transport exception preserves the signed event and performs no automatic retry
+ok 312 - A transport exception preserves the signed event and performs no automatic retry
   ---
-  duration_ms: 1.136061
+  duration_ms: 3.793645
   type: 'test'
   ...
 # Subtest: A local display failure after acceptance does not turn a sent post into a failed post
-ok 307 - A local display failure after acceptance does not turn a sent post into a failed post
+ok 313 - A local display failure after acceptance does not turn a sent post into a failed post
   ---
-  duration_ms: 0.415987
+  duration_ms: 1.170963
   type: 'test'
   ...
 # Subtest: A refused follow update preserves known following state and clears the busy marker
-ok 308 - A refused follow update preserves known following state and clears the busy marker
+ok 314 - A refused follow update preserves known following state and clears the busy marker
   ---
-  duration_ms: 1.217234
+  duration_ms: 2.712024
   type: 'test'
   ...
 # Subtest: A refused public relay edit leaves the old relay list intact
-ok 309 - A refused public relay edit leaves the old relay list intact
+ok 315 - A refused public relay edit leaves the old relay list intact
   ---
-  duration_ms: 0.874738
+  duration_ms: 2.166793
   type: 'test'
   ...
 # Subtest: Only other-authored kind:7 directly addressed to this account is eligible
-ok 310 - Only other-authored kind:7 directly addressed to this account is eligible
+ok 316 - Only other-authored kind:7 directly addressed to this account is eligible
   ---
-  duration_ms: 2.087225
+  duration_ms: 4.388523
   type: 'test'
   ...
 # Subtest: Preparing normal posts does not start reaction queries or signing
-ok 311 - Preparing normal posts does not start reaction queries or signing
+ok 317 - Preparing normal posts does not start reaction queries or signing
   ---
-  duration_ms: 0.443228
+  duration_ms: 0.785353
   type: 'test'
   ...
 # Subtest: A reply like references the received reaction itself with one e, one p and k:7
-ok 312 - A reply like references the received reaction itself with one e, one p and k:7
+ok 318 - A reply like references the received reaction itself with one e, one p and k:7
   ---
-  duration_ms: 24.322953
+  duration_ms: 214.763533
   type: 'test'
   ...
 # Subtest: Incoming reaction content "+" can receive a normal like
-ok 313 - Incoming reaction content "+" can receive a normal like
+ok 319 - Incoming reaction content "+" can receive a normal like
   ---
-  duration_ms: 10.82642
+  duration_ms: 46.954034
   type: 'test'
   ...
 # Subtest: Incoming reaction content "" can receive a normal like
-ok 314 - Incoming reaction content "" can receive a normal like
+ok 320 - Incoming reaction content "" can receive a normal like
   ---
-  duration_ms: 9.093099
+  duration_ms: 13.664218
   type: 'test'
   ...
 # Subtest: Incoming reaction content "🎉" can receive a normal like
-ok 315 - Incoming reaction content "🎉" can receive a normal like
+ok 321 - Incoming reaction content "🎉" can receive a normal like
   ---
-  duration_ms: 5.503161
+  duration_ms: 12.019052
   type: 'test'
   ...
 # Subtest: Incoming reaction content ":wave:" can receive a normal like
-ok 316 - Incoming reaction content ":wave:" can receive a normal like
+ok 322 - Incoming reaction content ":wave:" can receive a normal like
   ---
-  duration_ms: 7.693471
+  duration_ms: 23.456926
   type: 'test'
   ...
 # Subtest: Existing "+" like is red without another signature
-ok 317 - Existing "+" like is red without another signature
+ok 323 - Existing "+" like is red without another signature
   ---
-  duration_ms: 1.9053
+  duration_ms: 3.857992
   type: 'test'
   ...
 # Subtest: Existing "" like is red without another signature
-ok 318 - Existing "" like is red without another signature
+ok 324 - Existing "" like is red without another signature
   ---
-  duration_ms: 1.482754
+  duration_ms: 9.262067
   type: 'test'
   ...
 # Subtest: An earlier e match, another author, or an emoji is not mistaken for an existing like
-ok 319 - An earlier e match, another author, or an emoji is not mistaken for an existing like
+ok 325 - An earlier e match, another author, or an emoji is not mistaken for an existing like
   ---
-  duration_ms: 6.221823
+  duration_ms: 36.391252
   type: 'test'
   ...
 # Subtest: Concurrent clicks share one signature and one transport operation
-ok 320 - Concurrent clicks share one signature and one transport operation
+ok 326 - Concurrent clicks share one signature and one transport operation
   ---
-  duration_ms: 5.938076
+  duration_ms: 26.026132
   type: 'test'
   ...
 # Subtest: A confirmed authored reply survives reload even when relays no longer return it
-ok 321 - A confirmed authored reply survives reload even when relays no longer return it
+ok 327 - A confirmed authored reply survives reload even when relays no longer return it
   ---
-  duration_ms: 8.185661
+  duration_ms: 24.914237
   type: 'test'
   ...
 # Subtest: Concurrent tabs serialize by account and retain one reply event
-ok 322 - Concurrent tabs serialize by account and retain one reply event
+ok 328 - Concurrent tabs serialize by account and retain one reply event
   ---
-  duration_ms: 7.821583
+  duration_ms: 45.160031
   type: 'test'
   ...
 # Subtest: Incomplete own-like lookup cannot be treated as permission to sign a new like
-ok 323 - Incomplete own-like lookup cannot be treated as permission to sign a new like
+ok 329 - Incomplete own-like lookup cannot be treated as permission to sign a new like
   ---
-  duration_ms: 2.058872
+  duration_ms: 7.136262
   type: 'test'
   ...
 # Subtest: A skipped rate-limited relay cannot establish absence of an existing reply like
-ok 324 - A skipped rate-limited relay cannot establish absence of an existing reply like
+ok 330 - A skipped rate-limited relay cannot establish absence of an existing reply like
   ---
-  duration_ms: 1.422303
+  duration_ms: 6.761079
   type: 'test'
   ...
 # Subtest: Spoofing a p tag does not make somebody else’s post an incoming reaction
-ok 325 - Spoofing a p tag does not make somebody else’s post an incoming reaction
+ok 331 - Spoofing a p tag does not make somebody else’s post an incoming reaction
   ---
-  duration_ms: 2.250962
+  duration_ms: 3.374907
   type: 'test'
   ...
 # Subtest: A tampered incoming reaction fails signature verification before any send
-ok 326 - A tampered incoming reaction fails signature verification before any send
+ok 332 - A tampered incoming reaction fails signature verification before any send
   ---
-  duration_ms: 0.530139
+  duration_ms: 0.830815
   type: 'test'
   ...
 # Subtest: Lost relay acknowledgements retain one exact signed reply for manual retry
-ok 327 - Lost relay acknowledgements retain one exact signed reply for manual retry
+ok 333 - Lost relay acknowledgements retain one exact signed reply for manual retry
   ---
-  duration_ms: 17.902421
+  duration_ms: 46.624272
   type: 'test'
   ...
 # Subtest: Partial acceptance turns the heart red and retry targets only failed relays
-ok 328 - Partial acceptance turns the heart red and retry targets only failed relays
+ok 334 - Partial acceptance turns the heart red and retry targets only failed relays
   ---
-  duration_ms: 14.561278
+  duration_ms: 28.494196
   type: 'test'
   ...
 # Subtest: A refused reaction relay is terminal and does not produce a retry row after another accepts
-ok 329 - A refused reaction relay is terminal and does not produce a retry row after another accepts
+ok 335 - A refused reaction relay is terminal and does not produce a retry row after another accepts
   ---
-  duration_ms: 7.217783
+  duration_ms: 16.836196
   type: 'test'
   ...
 # Subtest: All refused reaction destinations preserve an unsent state without signing again or offering retry
-ok 330 - All refused reaction destinations preserve an unsent state without signing again or offering retry
+ok 336 - All refused reaction destinations preserve an unsent state without signing again or offering retry
   ---
-  duration_ms: 12.830199
+  duration_ms: 39.056447
   type: 'test'
   ...
 # Subtest: Reaction retry keeps refused destinations excluded even when the generic outbox is missing
-ok 331 - Reaction retry keeps refused destinations excluded even when the generic outbox is missing
+ok 337 - Reaction retry keeps refused destinations excluded even when the generic outbox is missing
   ---
-  duration_ms: 16.95956
+  duration_ms: 43.017369
   type: 'test'
   ...
 # Subtest: Without durable storage no signed reply reaches the network
-ok 332 - Without durable storage no signed reply reaches the network
+ok 338 - Without durable storage no signed reply reaches the network
   ---
-  duration_ms: 7.780757
+  duration_ms: 12.222869
   type: 'test'
   ...
 # Subtest: Without cross-tab locking a new reply fails closed
-ok 333 - Without cross-tab locking a new reply fails closed
+ok 339 - Without cross-tab locking a new reply fails closed
   ---
-  duration_ms: 0.582608
+  duration_ms: 1.184867
   type: 'test'
   ...
 # Subtest: Account switch during lookup does not sign or publish for either account
-ok 334 - Account switch during lookup does not sign or publish for either account
+ok 340 - Account switch during lookup does not sign or publish for either account
   ---
-  duration_ms: 2.121777
+  duration_ms: 3.817501
   type: 'test'
   ...
 # Subtest: Signer refusal leaves no pending delivery and a later explicit attempt can work
-ok 335 - Signer refusal leaves no pending delivery and a later explicit attempt can work
+ok 341 - Signer refusal leaves no pending delivery and a later explicit attempt can work
   ---
-  duration_ms: 9.744591
+  duration_ms: 17.489991
   type: 'test'
   ...
 # Subtest: Generic publish, sendSigned and retry still reject arbitrary kind:7 events
-ok 336 - Generic publish, sendSigned and retry still reject arbitrary kind:7 events
+ok 342 - Generic publish, sendSigned and retry still reject arbitrary kind:7 events
   ---
-  duration_ms: 0.83598
+  duration_ms: 1.336014
   type: 'test'
   ...
 # Subtest: Pending reply survives a fresh instance and missing generic outbox without creating a new event
-ok 337 - Pending reply survives a fresh instance and missing generic outbox without creating a new event
+ok 343 - Pending reply survives a fresh instance and missing generic outbox without creating a new event
   ---
-  duration_ms: 17.547356
+  duration_ms: 56.167253
   type: 'test'
   ...
 # Subtest: Concurrent different targets preserve both authored records under the account lock
-ok 338 - Concurrent different targets preserve both authored records under the account lock
+ok 344 - Concurrent different targets preserve both authored records under the account lock
   ---
-  duration_ms: 15.124556
+  duration_ms: 42.050068
   type: 'test'
   ...
 # Subtest: A modified persistent receipt cannot authorize retry or a fresh reply
-ok 339 - A modified persistent receipt cannot authorize retry or a fresh reply
+ok 345 - A modified persistent receipt cannot authorize retry or a fresh reply
   ---
-  duration_ms: 7.979692
+  duration_ms: 27.11878
   type: 'test'
   ...
 # Subtest: Account switch while a signing prompt is outstanding discards its signed result
-ok 340 - Account switch while a signing prompt is outstanding discards its signed result
+ok 346 - Account switch while a signing prompt is outstanding discards its signed result
   ---
-  duration_ms: 2.664434
+  duration_ms: 6.495947
   type: 'test'
   ...
 # Subtest: Retry stops before transport when the durable ledger cannot be rewritten
-ok 341 - Retry stops before transport when the durable ledger cannot be rewritten
+ok 347 - Retry stops before transport when the durable ledger cannot be rewritten
   ---
-  duration_ms: 7.172475
+  duration_ms: 14.659285
   type: 'test'
   ...
 # Subtest: Unreadable authored ledger fails closed instead of being treated as empty
-ok 342 - Unreadable authored ledger fails closed instead of being treated as empty
+ok 348 - Unreadable authored ledger fails closed instead of being treated as empty
   ---
-  duration_ms: 2.571654
+  duration_ms: 2.112051
   type: 'test'
   ...
 # Subtest: Malformed authored-ledger JSON fails closed instead of being treated as empty
-ok 343 - Malformed authored-ledger JSON fails closed instead of being treated as empty
+ok 349 - Malformed authored-ledger JSON fails closed instead of being treated as empty
   ---
-  duration_ms: 1.13493
+  duration_ms: 2.217176
   type: 'test'
   ...
 # Subtest: A tab with a failed ledger write cannot overwrite newer records from another tab
-ok 344 - A tab with a failed ledger write cannot overwrite newer records from another tab
+ok 350 - A tab with a failed ledger write cannot overwrite newer records from another tab
   ---
-  duration_ms: 10.726209
+  duration_ms: 16.154926
   type: 'test'
   ...
 # Subtest: A verified remote like remains liked when a later relay response is empty
-ok 345 - A verified remote like remains liked when a later relay response is empty
+ok 351 - A verified remote like remains liked when a later relay response is empty
   ---
-  duration_ms: 1.325868
+  duration_ms: 2.828942
   type: 'test'
   ...
 # Subtest: A saturated exact-target lookup does not treat an unobserved like as absent
-ok 346 - A saturated exact-target lookup does not treat an unobserved like as absent
+ok 352 - A saturated exact-target lookup does not treat an unobserved like as absent
   ---
-  duration_ms: 74.98562
+  duration_ms: 147.643339
   type: 'test'
   ...
 # Subtest: Discovered signed follow survives an empty author lookup
-ok 347 - Discovered signed follow survives an empty author lookup
+ok 353 - Discovered signed follow survives an empty author lookup
   ---
-  duration_ms: 1.432157
+  duration_ms: 6.449549
   type: 'test'
   ...
 # Subtest: Newer discovered follow wins over an older direct lookup without the owner
-ok 348 - Newer discovered follow wins over an older direct lookup without the owner
+ok 354 - Newer discovered follow wins over an older direct lookup without the owner
   ---
-  duration_ms: 0.187372
+  duration_ms: 0.526264
   type: 'test'
   ...
 # Subtest: A failed author lookup cannot erase a signed positive candidate
-ok 349 - A failed author lookup cannot erase a signed positive candidate
+ok 355 - A failed author lookup cannot erase a signed positive candidate
   ---
-  duration_ms: 0.14577
+  duration_ms: 0.305644
   type: 'test'
   ...
 # Subtest: A silent empty multi-author contact response must be isolated per author
-ok 350 - A silent empty multi-author contact response must be isolated per author
+ok 356 - A silent empty multi-author contact response must be isolated per author
   ---
-  duration_ms: 0.35834
+  duration_ms: 0.780228
   type: 'test'
   ...
 # Subtest: A newer explicit unfollow overrides discovered follow evidence
-ok 351 - A newer explicit unfollow overrides discovered follow evidence
+ok 357 - A newer explicit unfollow overrides discovered follow evidence
   ---
-  duration_ms: 0.194032
+  duration_ms: 0.349507
   type: 'test'
   ...
 # Subtest: Same-second replaceable-event tie selects the lexically lower ID
-ok 352 - Same-second replaceable-event tie selects the lexically lower ID
+ok 358 - Same-second replaceable-event tie selects the lexically lower ID
   ---
-  duration_ms: 0.180121
+  duration_ms: 0.304868
   type: 'test'
   ...
 # Subtest: Same-second discovered winner is not overridden by a losing direct event
-ok 353 - Same-second discovered winner is not overridden by a losing direct event
+ok 359 - Same-second discovered winner is not overridden by a losing direct event
   ---
-  duration_ms: 0.167903
+  duration_ms: 0.342404
   type: 'test'
   ...
 # Subtest: Missing kind:3 is unknown, whereas signed empty kind:3 is negative
-ok 354 - Missing kind:3 is unknown, whereas signed empty kind:3 is negative
+ok 360 - Missing kind:3 is unknown, whereas signed empty kind:3 is negative
   ---
-  duration_ms: 0.570179
+  duration_ms: 1.174498
   type: 'test'
   ...
 # Subtest: One rejected user lookup cannot suppress another user's positive result
-ok 355 - One rejected user lookup cannot suppress another user's positive result
+ok 361 - One rejected user lookup cannot suppress another user's positive result
   ---
-  duration_ms: 0.26514
+  duration_ms: 0.442015
   type: 'test'
   ...
 # Subtest: Previously observed newer unfollow is not resurrected by an older positive reply
-ok 356 - Previously observed newer unfollow is not resurrected by an older positive reply
+ok 362 - Previously observed newer unfollow is not resurrected by an older positive reply
   ---
-  duration_ms: 0.450529
+  duration_ms: 0.646696
   type: 'test'
   ...
 # Subtest: Direct positive becomes repository evidence for badge updates
-ok 357 - Direct positive becomes repository evidence for badge updates
+ok 363 - Direct positive becomes repository evidence for badge updates
   ---
-  duration_ms: 0.182024
+  duration_ms: 0.437105
   type: 'test'
   ...
 # Subtest: Late replies after navigation cannot install relationship evidence in a new view
-ok 358 - Late replies after navigation cannot install relationship evidence in a new view
+ok 364 - Late replies after navigation cannot install relationship evidence in a new view
   ---
-  duration_ms: 0.355426
+  duration_ms: 1.710033
   type: 'test'
   ...
 # Subtest: Directory construction and read-state inspection perform no automatic network reads
-ok 359 - Directory construction and read-state inspection perform no automatic network reads
+ok 365 - Directory construction and read-state inspection perform no automatic network reads
   ---
-  duration_ms: 0.303598
+  duration_ms: 0.605693
   type: 'test'
   ...
 # Subtest: Missing reverse index does not omit a directly verifiable mutual follow
-ok 360 - Missing reverse index does not omit a directly verifiable mutual follow
+ok 366 - Missing reverse index does not omit a directly verifiable mutual follow
   ---
-  duration_ms: 1.266618
+  duration_ms: 2.855929
   type: 'test'
   ...
 # Subtest: An offline relay cannot hide another relay's confirmed followers
-ok 361 - An offline relay cannot hide another relay's confirmed followers
+ok 367 - An offline relay cannot hide another relay's confirmed followers
   ---
-  duration_ms: 0.480714
+  duration_ms: 0.945917
   type: 'test'
   ...
 # Subtest: A refused follower lane is skipped for the rest of its traversal and does not prevent completion
-ok 362 - A refused follower lane is skipped for the rest of its traversal and does not prevent completion
+ok 368 - A refused follower lane is skipped for the rest of its traversal and does not prevent completion
   ---
-  duration_ms: 0.471541
+  duration_ms: 1.184878
   type: 'test'
   ...
 # Subtest: All refused follower lanes terminate without repeated reads or claiming a successful discovery
-ok 363 - All refused follower lanes terminate without repeated reads or claiming a successful discovery
+ok 369 - All refused follower lanes terminate without repeated reads or claiming a successful discovery
   ---
-  duration_ms: 0.199521
+  duration_ms: 0.438633
   type: 'test'
   ...
 # Subtest: An explicit follower refresh re-evaluates a previously refused relay
-ok 364 - An explicit follower refresh re-evaluates a previously refused relay
+ok 370 - An explicit follower refresh re-evaluates a previously refused relay
   ---
-  duration_ms: 0.420363
+  duration_ms: 0.631688
   type: 'test'
   ...
 # Subtest: All refused discovery lanes preserve an existing follower view even if the owner list was readable
-ok 365 - All refused discovery lanes preserve an existing follower view even if the owner list was readable
+ok 371 - All refused discovery lanes preserve an existing follower view even if the owner list was readable
   ---
-  duration_ms: 0.718042
+  duration_ms: 1.80931
   type: 'test'
   ...
 # Subtest: All failed discovery lanes cannot replace existing followers with only readable own mutuals
-ok 366 - All failed discovery lanes cannot replace existing followers with only readable own mutuals
+ok 372 - All failed discovery lanes cannot replace existing followers with only readable own mutuals
   ---
-  duration_ms: 0.241695
+  duration_ms: 0.409983
   type: 'test'
   ...
 # Subtest: A partial timed-out discovery response retains positive users without advancing that relay cursor
-ok 367 - A partial timed-out discovery response retains positive users without advancing that relay cursor
+ok 373 - A partial timed-out discovery response retains positive users without advancing that relay cursor
   ---
-  duration_ms: 0.205529
+  duration_ms: 0.430669
   type: 'test'
   ...
 # Subtest: Recovered relay is retried at the original cursor and does not duplicate existing followers
-ok 368 - Recovered relay is retried at the original cursor and does not duplicate existing followers
+ok 374 - Recovered relay is retried at the original cursor and does not duplicate existing followers
   ---
-  duration_ms: 0.357158
+  duration_ms: 0.658333
   type: 'test'
   ...
 # Subtest: Unknown known-followee remains retryable and is recovered without advancing the discovery page
-ok 369 - Unknown known-followee remains retryable and is recovered without advancing the discovery page
+ok 375 - Unknown known-followee remains retryable and is recovered without advancing the discovery page
   ---
-  duration_ms: 0.276006
+  duration_ms: 0.552865
   type: 'test'
   ...
 # Subtest: Signed newer unfollow removes a previously displayed uncertain follower on retry
-ok 370 - Signed newer unfollow removes a previously displayed uncertain follower on retry
+ok 376 - Signed newer unfollow removes a previously displayed uncertain follower on retry
   ---
-  duration_ms: 0.255055
+  duration_ms: 0.469086
   type: 'test'
   ...
 # Subtest: Merged discovery and direct-followee lanes append at most thirty unique people per operation
-ok 371 - Merged discovery and direct-followee lanes append at most thirty unique people per operation
+ok 377 - Merged discovery and direct-followee lanes append at most thirty unique people per operation
   ---
-  duration_ms: 1.976197
+  duration_ms: 3.691993
   type: 'test'
   ...
 # Subtest: Duplicate events from multiple relays are one identity, and buffers drain without additional traffic
-ok 372 - Duplicate events from multiple relays are one identity, and buffers drain without additional traffic
+ok 378 - Duplicate events from multiple relays are one identity, and buffers drain without additional traffic
   ---
-  duration_ms: 1.222512
+  duration_ms: 2.362219
   type: 'test'
   ...
 # Subtest: Concurrent follower button operations share one in-flight directory read
-ok 373 - Concurrent follower button operations share one in-flight directory read
+ok 379 - Concurrent follower button operations share one in-flight directory read
   ---
-  duration_ms: 0.175063
+  duration_ms: 0.327263
   type: 'test'
   ...
 # Subtest: Relay selection remains exactly the configured read-relay set
-ok 374 - Relay selection remains exactly the configured read-relay set
+ok 380 - Relay selection remains exactly the configured read-relay set
   ---
-  duration_ms: 0.223858
+  duration_ms: 0.332668
   type: 'test'
   ...
 # Subtest: List evidence is view-local and is not carried through Repository.beginView
-ok 375 - List evidence is view-local and is not carried through Repository.beginView
+ok 381 - List evidence is view-local and is not carried through Repository.beginView
   ---
-  duration_ms: 0.358771
+  duration_ms: 1.632949
   type: 'test'
   ...
 # Subtest: Coverage-probe failure preserves the initial verified page as partial evidence
-ok 376 - Coverage-probe failure preserves the initial verified page as partial evidence
+ok 382 - Coverage-probe failure preserves the initial verified page as partial evidence
   ---
-  duration_ms: 0.280993
+  duration_ms: 0.510199
   type: 'test'
   ...
 # Subtest: Real wire path isolates every author after a silently empty combined kind:3 response
-ok 377 - Real wire path isolates every author after a silently empty combined kind:3 response
+ok 383 - Real wire path isolates every author after a silently empty combined kind:3 response
   ---
-  duration_ms: 16.771698
+  duration_ms: 57.858854
   type: 'test'
   ...
 # Subtest: A newer signed unfollow received while buffered is not later painted as a follower
-ok 378 - A newer signed unfollow received while buffered is not later painted as a follower
+ok 384 - A newer signed unfollow received while buffered is not later painted as a follower
   ---
-  duration_ms: 1.69287
+  duration_ms: 3.554836
   type: 'test'
   ...
 # Subtest: Repository updates remove an already displayed stale positive on the next manual operation
-ok 379 - Repository updates remove an already displayed stale positive on the next manual operation
+ok 385 - Repository updates remove an already displayed stale positive on the next manual operation
   ---
-  duration_ms: 0.190978
+  duration_ms: 0.350485
   type: 'test'
   ...
 # Subtest: Successful owner retry removes the obsolete owner-unknown warning
-ok 380 - Successful owner retry removes the obsolete owner-unknown warning
+ok 386 - Successful owner retry removes the obsolete owner-unknown warning
   ---
-  duration_ms: 0.164768
+  duration_ms: 0.367103
   type: 'test'
   ...
 # Subtest: NIP-65 tags expose read/write modes and retain unknown markers
-ok 381 - NIP-65 tags expose read/write modes and retain unknown markers
+ok 387 - NIP-65 tags expose read/write modes and retain unknown markers
   ---
-  duration_ms: 1.254971
+  duration_ms: 3.987603
   type: 'test'
   ...
 # Subtest: Legacy contact-list relay flags migrate without changing follow tags
-ok 382 - Legacy contact-list relay flags migrate without changing follow tags
+ok 388 - Legacy contact-list relay flags migrate without changing follow tags
   ---
-  duration_ms: 0.43194
+  duration_ms: 0.668928
   type: 'test'
   ...
 # Subtest: Adding one relay preserves all existing tags and chosen mode
-ok 383 - Adding one relay preserves all existing tags and chosen mode
+ok 389 - Adding one relay preserves all existing tags and chosen mode
   ---
-  duration_ms: 0.396477
+  duration_ms: 0.656326
   type: 'test'
   ...
 # Subtest: Normalized duplicate addition does not change the list
-ok 384 - Normalized duplicate addition does not change the list
+ok 390 - Normalized duplicate addition does not change the list
   ---
-  duration_ms: 0.140121
+  duration_ms: 0.34364
   type: 'test'
   ...
 # Subtest: Removal deletes only matching relay tags, preserves unknown/nonrelay tags
-ok 385 - Removal deletes only matching relay tags, preserves unknown/nonrelay tags
+ok 391 - Removal deletes only matching relay tags, preserves unknown/nonrelay tags
   ---
-  duration_ms: 0.157338
+  duration_ms: 0.224578
   type: 'test'
   ...
 # Subtest: Invalid relay protocols, credentials, fragments and modes are rejected
-ok 386 - Invalid relay protocols, credentials, fragments and modes are rejected
+ok 392 - Invalid relay protocols, credentials, fragments and modes are rejected
   ---
-  duration_ms: 0.316046
+  duration_ms: 1.499493
   type: 'test'
   ...
 # Subtest: Only the logged-in owner can mutate public relay metadata
-ok 387 - Only the logged-in owner can mutate public relay metadata
+ok 393 - Only the logged-in owner can mutate public relay metadata
   ---
-  duration_ms: 0.546343
+  duration_ms: 1.172198
   type: 'test'
   ...
 # Subtest: Read-modify-write fetches latest all-relay data, not a UI snapshot
-ok 388 - Read-modify-write fetches latest all-relay data, not a UI snapshot
+ok 394 - Read-modify-write fetches latest all-relay data, not a UI snapshot
   ---
-  duration_ms: 0.567084
+  duration_ms: 1.068621
   type: 'test'
   ...
 # Subtest: Public relay changes never change local application relay settings
-ok 389 - Public relay changes never change local application relay settings
+ok 395 - Public relay changes never change local application relay settings
   ---
-  duration_ms: 0.981388
+  duration_ms: 0.773117
   type: 'test'
   ...
 # Subtest: Incomplete preflight refuses to sign or replace a public relay list
-ok 390 - Incomplete preflight refuses to sign or replace a public relay list
+ok 396 - Incomplete preflight refuses to sign or replace a public relay list
   ---
-  duration_ms: 0.210467
+  duration_ms: 3.083064
   type: 'test'
   ...
 # Subtest: A duplicate addition and an absent deletion do not sign new events
-ok 391 - A duplicate addition and an absent deletion do not sign new events
+ok 397 - A duplicate addition and an absent deletion do not sign new events
   ---
-  duration_ms: 0.20548
+  duration_ms: 0.462369
   type: 'test'
   ...
 # Subtest: The last relay can be removed without falling back to app relay settings
-ok 392 - The last relay can be removed without falling back to app relay settings
+ok 398 - The last relay can be removed without falling back to app relay settings
   ---
-  duration_ms: 0.168434
+  duration_ms: 0.377574
   type: 'test'
   ...
 # Subtest: Policy classifier recognizes kinds/auth/payment refusals without consuming informational notices
-ok 393 - Policy classifier recognizes kinds/auth/payment refusals without consuming informational notices
+ok 399 - Policy classifier recognizes kinds/auth/payment refusals without consuming informational notices
   ---
-  duration_ms: 2.221908
+  duration_ms: 5.276882
   type: 'test'
   ...
 # Subtest: A forbidden kind immediately skips its relay and the healthy relay completes the page
-ok 394 - A forbidden kind immediately skips its relay and the healthy relay completes the page
+ok 400 - A forbidden kind immediately skips its relay and the healthy relay completes the page
   ---
-  duration_ms: 8.249869
+  duration_ms: 33.273994
   type: 'test'
   ...
 # Subtest: Plain-text kind refusal NOTICE is ignored promptly without waiting for EOSE
-ok 395 - Plain-text kind refusal NOTICE is ignored promptly without waiting for EOSE
+ok 401 - Plain-text kind refusal NOTICE is ignored promptly without waiting for EOSE
   ---
-  duration_ms: 1.210334
+  duration_ms: 2.230474
   type: 'test'
   ...
 # Subtest: All ignored relays remain indeterminate and never trigger repair requests
-ok 396 - All ignored relays remain indeterminate and never trigger repair requests
+ok 402 - All ignored relays remain indeterminate and never trigger repair requests
   ---
-  duration_ms: 0.926315
+  duration_ms: 1.667779
   type: 'test'
   ...
 # Subtest: Refused relay stops remaining filter groups and contributes no incomplete page coverage
-ok 397 - Refused relay stops remaining filter groups and contributes no incomplete page coverage
+ok 403 - Refused relay stops remaining filter groups and contributes no incomplete page coverage
   ---
-  duration_ms: 1.252447
+  duration_ms: 3.498622
   type: 'test'
   ...
 # Subtest: Refusal does not wait for a pending signature verification or poison later supported kinds
-ok 398 - Refusal does not wait for a pending signature verification or poison later supported kinds
+ok 404 - Refusal does not wait for a pending signature verification or poison later supported kinds
   ---
-  duration_ms: 2.586346
+  duration_ms: 6.409577
   type: 'test'
   ...
 # Subtest: Rate-limit refusal keeps the existing cooldown but queued operations never sleep or resend
-ok 399 - Rate-limit refusal keeps the existing cooldown but queued operations never sleep or resend
+ok 405 - Rate-limit refusal keeps the existing cooldown but queued operations never sleep or resend
   ---
-  duration_ms: 1.071535
+  duration_ms: 11.622338
   type: 'test'
   ...
 # Subtest: Ordinary notices do not cancel subscriptions, and real CLOSED errors remain incomplete
-ok 400 - Ordinary notices do not cancel subscriptions, and real CLOSED errors remain incomplete
+ok 406 - Ordinary notices do not cancel subscriptions, and real CLOSED errors remain incomplete
   ---
-  duration_ms: 0.84949
+  duration_ms: 2.276176
   type: 'test'
   ...
 # Subtest: Publication fans out to every relay independently and does not retry a denied destination
-ok 401 - Publication fans out to every relay independently and does not retry a denied destination
+ok 407 - Publication fans out to every relay independently and does not retry a denied destination
   ---
-  duration_ms: 12.170726
+  duration_ms: 21.242346
   type: 'test'
   ...
 # Subtest: Malformed OK cannot acknowledge or fail a publication before a valid boolean response
-ok 402 - Malformed OK cannot acknowledge or fail a publication before a valid boolean response
+ok 408 - Malformed OK cannot acknowledge or fail a publication before a valid boolean response
   ---
-  duration_ms: 2.233224
+  duration_ms: 7.895329
   type: 'test'
   ...
 # Subtest: A duplicate publication receipt still counts as acceptance
-ok 403 - A duplicate publication receipt still counts as acceptance
+ok 409 - A duplicate publication receipt still counts as acceptance
   ---
-  duration_ms: 2.458715
+  duration_ms: 5.387225
   type: 'test'
   ...
 # Subtest: Only verified duplicates skip signature work inside one request; later requests reverify
-ok 404 - Only verified duplicates skip signature work inside one request; later requests reverify
+ok 410 - Only verified duplicates skip signature work inside one request; later requests reverify
   ---
-  duration_ms: 2.550543
+  duration_ms: 5.491277
   type: 'test'
   ...
 # Subtest: An invalid first copy cannot suppress a later correctly signed copy with the same id
-ok 405 - An invalid first copy cannot suppress a later correctly signed copy with the same id
+ok 411 - An invalid first copy cannot suppress a later correctly signed copy with the same id
   ---
-  duration_ms: 0.98213
+  duration_ms: 2.40347
   type: 'test'
   ...
 # Subtest: Failure of health persistence cannot leave a relay operation pending forever
-ok 406 - Failure of health persistence cannot leave a relay operation pending forever
+ok 412 - Failure of health persistence cannot leave a relay operation pending forever
   ---
-  duration_ms: 0.942089
+  duration_ms: 1.822035
   type: 'test'
   ...
 # Subtest: Closing during connection establishment cancels queued operations before a socket close callback
-ok 407 - Closing during connection establishment cancels queued operations before a socket close callback
+ok 413 - Closing during connection establishment cancels queued operations before a socket close callback
   ---
-  duration_ms: 0.884282
+  duration_ms: 2.377394
   type: 'test'
   ...
 # Subtest: An obsolete policy cooldown is discarded without suppressing a supported kind
-ok 408 - An obsolete policy cooldown is discarded without suppressing a supported kind
+ok 414 - An obsolete policy cooldown is discarded without suppressing a supported kind
   ---
-  duration_ms: 0.891082
+  duration_ms: 2.256147
   type: 'test'
   ...
 # Subtest: Overlapping relays share exact page verification only inside one query and keep independent coverage
-ok 409 - Overlapping relays share exact page verification only inside one query and keep independent coverage
+ok 415 - Overlapping relays share exact page verification only inside one query and keep independent coverage
   ---
-  duration_ms: 2.030199
+  duration_ms: 5.020774
   type: 'test'
   ...
 # Subtest: A matching ID on another relay cannot reuse verification of different fields or a different signature
-ok 410 - A matching ID on another relay cannot reuse verification of different fields or a different signature
+ok 416 - A matching ID on another relay cannot reuse verification of different fields or a different signature
   ---
-  duration_ms: 17.599314
+  duration_ms: 51.842359
   type: 'test'
   ...
 # Subtest: Latest, Up and Down mount each contiguous page in a single list operation
-ok 411 - Latest, Up and Down mount each contiguous page in a single list operation
+ok 417 - Latest, Up and Down mount each contiguous page in a single list operation
   ---
-  duration_ms: 6.407664
+  duration_ms: 55.047068
   type: 'test'
   ...
 # Subtest: Interleaved ties and duplicates mount once per gap and preserve existing nodes through rollback
-ok 412 - Interleaved ties and duplicates mount once per gap and preserve existing nodes through rollback
+ok 418 - Interleaved ties and duplicates mount once per gap and preserve existing nodes through rollback
   ---
-  duration_ms: 8.044018
+  duration_ms: 37.791833
   type: 'test'
   ...
 # Subtest: Empty state stays mounted on hidden pages and changes once when its explanation changes
-ok 413 - Empty state stays mounted on hidden pages and changes once when its explanation changes
+ok 419 - Empty state stays mounted on hidden pages and changes once when its explanation changes
   ---
-  duration_ms: 0.840075
+  duration_ms: 5.721049
   type: 'test'
   ...
 # Subtest: A failed Latest card build leaves the committed nodes intact for rollback
-ok 414 - A failed Latest card build leaves the committed nodes intact for rollback
+ok 420 - A failed Latest card build leaves the committed nodes intact for rollback
   ---
-  duration_ms: 1.126137
+  duration_ms: 6.328305
   type: 'test'
   ...
 # Subtest: Newest-only selection preserves timestamp, ID tie-break and duplicate semantics
-ok 415 - Newest-only selection preserves timestamp, ID tie-break and duplicate semantics
+ok 421 - Newest-only selection preserves timestamp, ID tie-break and duplicate semantics
   ---
-  duration_ms: 3.681817
+  duration_ms: 14.158598
   type: 'test'
   ...
 # Subtest: Replying to a quote-only note roots the reply at the note itself
-ok 416 - Replying to a quote-only note roots the reply at the note itself
+ok 422 - Replying to a quote-only note roots the reply at the note itself
   ---
-  duration_ms: 2.231221
+  duration_ms: 1.888566
   type: 'test'
   ...
 # Subtest: A quote preceding a legacy thread reference cannot replace the thread root
-ok 417 - A quote preceding a legacy thread reference cannot replace the thread root
+ok 423 - A quote preceding a legacy thread reference cannot replace the thread root
   ---
-  duration_ms: 0.180361
+  duration_ms: 0.286552
   type: 'test'
   ...
 # Subtest: A refused optional kind does not block a required replacement from a usable relay
-ok 418 - A refused optional kind does not block a required replacement from a usable relay
+ok 424 - A refused optional kind does not block a required replacement from a usable relay
   ---
-  duration_ms: 61.380772
+  duration_ms: 70.214247
   type: 'test'
   ...
 # Subtest: A temporarily throttled list remains insufficient evidence for overwriting account state
-ok 419 - A temporarily throttled list remains insufficient evidence for overwriting account state
+ok 425 - A temporarily throttled list remains insufficient evidence for overwriting account state
   ---
-  duration_ms: 122.33623
+  duration_ms: 127.467058
   type: 'test'
   ...
 # Subtest: Profile grouping keeps the newest per author and never persists posts or lists
-ok 420 - Profile grouping keeps the newest per author and never persists posts or lists
+ok 426 - Profile grouping keeps the newest per author and never persists posts or lists
   ---
-  duration_ms: 0.916331
+  duration_ms: 1.389308
   type: 'test'
   ...
 # Subtest: All-refused optional event lookups end quietly without retaining a negative cache
-ok 421 - All-refused optional event lookups end quietly without retaining a negative cache
+ok 427 - All-refused optional event lookups end quietly without retaining a negative cache
   ---
-  duration_ms: 182.843025
+  duration_ms: 189.601814
   type: 'test'
   ...
 # Subtest: Profile consumers retain ignored-relay details and protect required edits
-ok 422 - Profile consumers retain ignored-relay details and protect required edits
+ok 428 - Profile consumers retain ignored-relay details and protect required edits
   ---
-  duration_ms: 181.941454
+  duration_ms: 183.051721
   type: 'test'
   ...
 # Subtest: A cold page consults persistent storage only once per unknown author
-ok 423 - A cold page consults persistent storage only once per unknown author
+ok 429 - A cold page consults persistent storage only once per unknown author
   ---
-  duration_ms: 121.71905
+  duration_ms: 126.287637
   type: 'test'
   ...
 # Subtest: Parsed profile follows the exact replacement and cannot keep a stale display name
-ok 424 - Parsed profile follows the exact replacement and cannot keep a stale display name
+ok 430 - Parsed profile follows the exact replacement and cannot keep a stale display name
   ---
-  duration_ms: 0.640365
+  duration_ms: 0.829031
   type: 'test'
   ...
 # Subtest: Back follows anchor-created routes, not only Router.go calls
-ok 425 - Back follows anchor-created routes, not only Router.go calls
+ok 431 - Back follows anchor-created routes, not only Router.go calls
   ---
-  duration_ms: 1.664217
+  duration_ms: 3.225574
   type: 'test'
   ...
 # Subtest: Native back then forward then header back retains accurate history
-ok 426 - Native back then forward then header back retains accurate history
+ok 432 - Native back then forward then header back retains accurate history
   ---
-  duration_ms: 0.713014
+  duration_ms: 0.962554
   type: 'test'
   ...
 # Subtest: Reloading a route retains the within-app back target and foreign state
-ok 427 - Reloading a route retains the within-app back target and foreign state
+ok 433 - Reloading a route retains the within-app back target and foreign state
   ---
-  duration_ms: 0.376207
+  duration_ms: 0.668487
   type: 'test'
   ...
 # Subtest: New navigation after native back discards forward entries without a wrong back depth
-ok 428 - New navigation after native back discards forward entries without a wrong back depth
+ok 434 - New navigation after native back discards forward entries without a wrong back depth
   ---
-  duration_ms: 0.375906
+  duration_ms: 0.862394
   type: 'test'
   ...
 # Subtest: Opening a deep link directly does not navigate back out of the app
-ok 429 - Opening a deep link directly does not navigate back out of the app
+ok 435 - Opening a deep link directly does not navigate back out of the app
   ---
-  duration_ms: 0.414635
+  duration_ms: 0.662925
   type: 'test'
   ...
 # Subtest: The settings form exposes the effective page size and counts hidden rows
-ok 430 - The settings form exposes the effective page size and counts hidden rows
+ok 436 - The settings form exposes the effective page size and counts hidden rows
   ---
-  duration_ms: 4.90485
+  duration_ms: 15.054105
   type: 'test'
   ...
 # Subtest: Form save and JSON export use the edited count and respect browser validation
-ok 431 - Form save and JSON export use the edited count and respect browser validation
+ok 437 - Form save and JSON export use the edited count and respect browser validation
   ---
-  duration_ms: 7.709164
+  duration_ms: 24.793168
   type: 'test'
   ...
 # Subtest: A site default, an edited setting and an exported configuration round-trip as integers
-ok 432 - A site default, an edited setting and an exported configuration round-trip as integers
+ok 438 - A site default, an edited setting and an exported configuration round-trip as integers
   ---
-  duration_ms: 1.436844
+  duration_ms: 4.598974
   type: 'test'
   ...
 # Subtest: Bad page sizes cannot overwrite a valid saved configuration
-ok 433 - Bad page sizes cannot overwrite a valid saved configuration
+ok 439 - Bad page sizes cannot overwrite a valid saved configuration
   ---
-  duration_ms: 1.109001
+  duration_ms: 1.3838
   type: 'test'
   ...
 # Subtest: An out-of-range historic value keeps relay and mute settings without rewriting the original
-ok 434 - An out-of-range historic value keeps relay and mute settings without rewriting the original
+ok 440 - An out-of-range historic value keeps relay and mute settings without rewriting the original
   ---
-  duration_ms: 0.356757
+  duration_ms: 2.138641
   type: 'test'
   ...
 # Subtest: Legacy batch-only migration preserves site relays and mute rules, including explicit empty lists
-ok 435 - Legacy batch-only migration preserves site relays and mute rules, including explicit empty lists
+ok 441 - Legacy batch-only migration preserves site relays and mute rules, including explicit empty lists
   ---
-  duration_ms: 0.305731
+  duration_ms: 0.55586
+  type: 'test'
+  ...
+# Subtest: A path-specific default beats an unscoped legacy 80 but preserves old relay and mute choices
+ok 442 - A path-specific default beats an unscoped legacy 80 but preserves old relay and mute choices
+  ---
+  duration_ms: 0.488418
+  type: 'test'
+  ...
+# Subtest: Previously migrated site settings can recover without rewriting storage or overriding a later explicit 80
+ok 443 - Previously migrated site settings can recover without rewriting storage or overriding a later explicit 80
+  ---
+  duration_ms: 0.470141
+  type: 'test'
+  ...
+# Subtest: Pre-existing customized settings with a deliberate page size remain authoritative
+ok 444 - Pre-existing customized settings with a deliberate page size remain authoritative
+  ---
+  duration_ms: 0.387675
+  type: 'test'
+  ...
+# Subtest: Unavailable site defaults do not persist 80 from another application
+ok 445 - Unavailable site defaults do not persist 80 from another application
+  ---
+  duration_ms: 0.386786
+  type: 'test'
+  ...
+# Subtest: Cross-tab refresh picks up a valid saved size without mixing in other settings
+ok 446 - Cross-tab refresh picks up a valid saved size without mixing in other settings
+  ---
+  duration_ms: 0.401517
+  type: 'test'
+  ...
+# Subtest: Importing blank regex entries cannot unintentionally hide the whole timeline
+ok 447 - Importing blank regex entries cannot unintentionally hide the whole timeline
+  ---
+  duration_ms: 0.109161
   type: 'test'
   ...
 # Subtest: 30 profile authors compact to one bounded filter; never widen ordinary limit/time/tag queries
-ok 436 - 30 profile authors compact to one bounded filter; never widen ordinary limit/time/tag queries
+ok 448 - 30 profile authors compact to one bounded filter; never widen ordinary limit/time/tag queries
   ---
-  duration_ms: 2.01814
+  duration_ms: 5.83093
   type: 'test'
   ...
 # Subtest: A cold thirty-author page reads posts and metadata without own-reaction queries
-ok 437 - A cold thirty-author page reads posts and metadata without own-reaction queries
+ok 449 - A cold thirty-author page reads posts and metadata without own-reaction queries
   ---
-  duration_ms: 156.397355
+  duration_ms: 312.072116
   type: 'test'
   ...
 # Subtest: Known profiles make repeated page decoration entirely local
-ok 438 - Known profiles make repeated page decoration entirely local
+ok 450 - Known profiles make repeated page decoration entirely local
   ---
-  duration_ms: 92.399624
+  duration_ms: 134.846926
   type: 'test'
   ...
 # Subtest: Mixed pages request only the ten unknown authors
-ok 439 - Mixed pages request only the ten unknown authors
+ok 451 - Mixed pages request only the ten unknown authors
   ---
-  duration_ms: 160.206207
+  duration_ms: 182.862073
   type: 'test'
   ...
 # Subtest: Anonymous warm decoration sends zero REQs; a subsequent explicit post read still sends one
-ok 440 - Anonymous warm decoration sends zero REQs; a subsequent explicit post read still sends one
+ok 452 - Anonymous warm decoration sends zero REQs; a subsequent explicit post read still sends one
   ---
-  duration_ms: 113.477119
+  duration_ms: 153.024868
   type: 'test'
   ...
 # Subtest: In-flight profile reads and feed decoration share the same metadata batch
-ok 441 - In-flight profile reads and feed decoration share the same metadata batch
+ok 453 - In-flight profile reads and feed decoration share the same metadata batch
   ---
-  duration_ms: 89.425843
+  duration_ms: 101.400278
   type: 'test'
   ...
 # Subtest: Already-running identity request is reused by a concurrent feed read
-ok 442 - Already-running identity request is reused by a concurrent feed read
+ok 454 - Already-running identity request is reused by a concurrent feed read
   ---
-  duration_ms: 145.543568
+  duration_ms: 144.527887
   type: 'test'
   ...
 # Subtest: Manual fresh read sees an updated profile; ordinary use keeps session metadata
-ok 443 - Manual fresh read sees an updated profile; ordinary use keeps session metadata
+ok 455 - Manual fresh read sees an updated profile; ordinary use keeps session metadata
   ---
-  duration_ms: 128.722846
+  duration_ms: 132.777059
   type: 'test'
   ...
 # Subtest: Write preflight bypasses known profiles and refuses partial all-relay results
-ok 444 - Write preflight bypasses known profiles and refuses partial all-relay results
+ok 456 - Write preflight bypasses known profiles and refuses partial all-relay results
   ---
-  duration_ms: 129.586808
+  duration_ms: 131.149695
   type: 'test'
   ...
 # Subtest: Changing read-relay coverage does not refresh persistent profiles
-ok 445 - Changing read-relay coverage does not refresh persistent profiles
+ok 457 - Changing read-relay coverage does not refresh persistent profiles
   ---
-  duration_ms: 66.561805
+  duration_ms: 66.28261
   type: 'test'
   ...
 # Subtest: Navigation, logout and a new repository all reuse persistent profiles
-ok 446 - Navigation, logout and a new repository all reuse persistent profiles
+ok 458 - Navigation, logout and a new repository all reuse persistent profiles
   ---
-  duration_ms: 69.311848
+  duration_ms: 69.487514
   type: 'test'
   ...
 # Subtest: Absent and invalid results are not cached; verified positive partial profiles can be reused
-ok 447 - Absent and invalid results are not cached; verified positive partial profiles can be reused
+ok 459 - Absent and invalid results are not cached; verified positive partial profiles can be reused
   ---
-  duration_ms: 191.92751
+  duration_ms: 195.306522
   type: 'test'
   ...
 # Subtest: Missing-author repair is per-relay, preserves newer metadata on a capped second relay
-ok 448 - Missing-author repair is per-relay, preserves newer metadata on a capped second relay
+ok 460 - Missing-author repair is per-relay, preserves newer metadata on a capped second relay
   ---
-  duration_ms: 112.791649
+  duration_ms: 151.500986
   type: 'test'
   ...
 # Subtest: Historical versions cannot crowd out missing profiles permanently; recovery is bounded
-ok 449 - Historical versions cannot crowd out missing profiles permanently; recovery is bounded
+ok 461 - Historical versions cannot crowd out missing profiles permanently; recovery is bounded
   ---
-  duration_ms: 73.84063
+  duration_ms: 93.340555
   type: 'test'
   ...
 # Subtest: Empty EOSE has no pointless repair; positive-partial EOSE checks absent authors at most once
-ok 450 - Empty EOSE has no pointless repair; positive-partial EOSE checks absent authors at most once
+ok 462 - Empty EOSE has no pointless repair; positive-partial EOSE checks absent authors at most once
   ---
-  duration_ms: 195.42201
+  duration_ms: 195.421997
   type: 'test'
   ...
 # Subtest: Metadata repair never requests reactions or starts after failed EOSE
-ok 451 - Metadata repair never requests reactions or starts after failed EOSE
+ok 463 - Metadata repair never requests reactions or starts after failed EOSE
   ---
-  duration_ms: 159.691151
+  duration_ms: 193.678095
   type: 'test'
   ...
 # Subtest: Notification filters still receive signed reactions directed to the current user
-ok 452 - Notification filters still receive signed reactions directed to the current user
+ok 464 - Notification filters still receive signed reactions directed to the current user
   ---
-  duration_ms: 6.844732
+  duration_ms: 8.786502
   type: 'test'
   ...
 # Subtest: The first repair rejection stops all further repair chunks on that relay
-ok 453 - The first repair rejection stops all further repair chunks on that relay
+ok 465 - The first repair rejection stops all further repair chunks on that relay
   ---
-  duration_ms: 72.986733
+  duration_ms: 70.755681
   type: 'test'
   ...
 # Subtest: A logout during a pending read cannot restore old session metadata
-ok 454 - A logout during a pending read cannot restore old session metadata
+ok 466 - A logout during a pending read cannot restore old session metadata
   ---
-  duration_ms: 145.400598
+  duration_ms: 144.816061
   type: 'test'
   ...
 # Subtest: Hot profile memory is bounded without evicting persistent records or the account
-ok 455 - Hot profile memory is bounded without evicting persistent records or the account
+ok 467 - Hot profile memory is bounded without evicting persistent records or the account
   ---
-  duration_ms: 34.753986
+  duration_ms: 47.845138
   type: 'test'
   ...
 # Subtest: Malformed latest metadata cannot become a successful reusable profile via an older valid version
-ok 456 - Malformed latest metadata cannot become a successful reusable profile via an older valid version
+ok 468 - Malformed latest metadata cannot become a successful reusable profile via an older valid version
   ---
-  duration_ms: 128.448989
+  duration_ms: 129.411856
   type: 'test'
   ...
 # Subtest: Profile batching respects the 100-author ceiling without changing ordinary filter limits
-ok 457 - Profile batching respects the 100-author ceiling without changing ordinary filter limits
+ok 469 - Profile batching respects the 100-author ceiling without changing ordinary filter limits
   ---
-  duration_ms: 0.733485
+  duration_ms: 1.229595
   type: 'test'
   ...
 # Subtest: Application display name changes without renaming stored data
-ok 458 - Application display name changes without renaming stored data
+ok 470 - Application display name changes without renaming stored data
   ---
-  duration_ms: 2.664625
+  duration_ms: 4.124761
   type: 'test'
   ...
 # Subtest: Right search is deleted with its handlers; mobile search is preserved
-ok 459 - Right search is deleted with its handlers; mobile search is preserved
+ok 471 - Right search is deleted with its handlers; mobile search is preserved
   ---
-  duration_ms: 0.409697
+  duration_ms: 1.25251
   type: 'test'
   ...
 # Subtest: Maximum embed depth is two and not a per-post width setting
-ok 460 - Maximum embed depth is two and not a per-post width setting
+ok 472 - Maximum embed depth is two and not a per-post width setting
   ---
-  duration_ms: 0.105279
+  duration_ms: 0.458542
   type: 'test'
   ...
 # Subtest: ref_note: depths zero and one select the same sole candidate; two and above stop
-ok 461 - ref_note: depths zero and one select the same sole candidate; two and above stop
+ok 473 - ref_note: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 2.453766
+  duration_ms: 10.761474
   type: 'test'
   ...
 # Subtest: ref_nevent: depths zero and one select the same sole candidate; two and above stop
-ok 462 - ref_nevent: depths zero and one select the same sole candidate; two and above stop
+ok 474 - ref_nevent: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 1.748415
+  duration_ms: 7.013026
   type: 'test'
   ...
 # Subtest: ref_npub: depths zero and one select the same sole candidate; two and above stop
-ok 463 - ref_npub: depths zero and one select the same sole candidate; two and above stop
+ok 475 - ref_npub: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.264218
+  duration_ms: 0.851103
   type: 'test'
   ...
 # Subtest: ref_nprofile: depths zero and one select the same sole candidate; two and above stop
-ok 464 - ref_nprofile: depths zero and one select the same sole candidate; two and above stop
+ok 476 - ref_nprofile: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.670951
+  duration_ms: 0.647724
   type: 'test'
   ...
 # Subtest: ref_naddr: depths zero and one select the same sole candidate; two and above stop
-ok 465 - ref_naddr: depths zero and one select the same sole candidate; two and above stop
+ok 477 - ref_naddr: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.272971
+  duration_ms: 1.895446
   type: 'test'
   ...
 # Subtest: image: depths zero and one select the same sole candidate; two and above stop
-ok 466 - image: depths zero and one select the same sole candidate; two and above stop
+ok 478 - image: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.726785
+  duration_ms: 1.343741
   type: 'test'
   ...
 # Subtest: imeta: depths zero and one select the same sole candidate; two and above stop
-ok 467 - imeta: depths zero and one select the same sole candidate; two and above stop
+ok 479 - imeta: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.441465
+  duration_ms: 1.274255
   type: 'test'
   ...
 # Subtest: images: depths zero and one select the same sole candidate; two and above stop
-ok 468 - images: depths zero and one select the same sole candidate; two and above stop
+ok 480 - images: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.259761
+  duration_ms: 1.063709
   type: 'test'
   ...
 # Subtest: youtubeMultiple: depths zero and one select the same sole candidate; two and above stop
-ok 469 - youtubeMultiple: depths zero and one select the same sole candidate; two and above stop
+ok 481 - youtubeMultiple: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.220963
+  duration_ms: 0.539612
   type: 'test'
   ...
 # Subtest: quote: depths zero and one select the same sole candidate; two and above stop
-ok 470 - quote: depths zero and one select the same sole candidate; two and above stop
+ok 482 - quote: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.611922
+  duration_ms: 1.596712
   type: 'test'
   ...
 # Subtest: quoteAddress: depths zero and one select the same sole candidate; two and above stop
-ok 471 - quoteAddress: depths zero and one select the same sole candidate; two and above stop
+ok 483 - quoteAddress: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.626263
+  duration_ms: 2.356521
   type: 'test'
   ...
 # Subtest: repostJSON: depths zero and one select the same sole candidate; two and above stop
-ok 472 - repostJSON: depths zero and one select the same sole candidate; two and above stop
+ok 484 - repostJSON: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.239691
+  duration_ms: 0.738295
   type: 'test'
   ...
 # Subtest: generic: depths zero and one select the same sole candidate; two and above stop
-ok 473 - generic: depths zero and one select the same sole candidate; two and above stop
+ok 485 - generic: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.571581
+  duration_ms: 0.659067
   type: 'test'
   ...
 # Subtest: genericNested: depths zero and one select the same sole candidate; two and above stop
-ok 474 - genericNested: depths zero and one select the same sole candidate; two and above stop
+ok 486 - genericNested: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.137166
+  duration_ms: 0.395985
   type: 'test'
   ...
 # Subtest: mixed: depths zero and one select the same sole candidate; two and above stop
-ok 475 - mixed: depths zero and one select the same sole candidate; two and above stop
+ok 487 - mixed: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.37185
+  duration_ms: 2.102985
   type: 'test'
   ...
 # Subtest: mixedNostrFirst: depths zero and one select the same sole candidate; two and above stop
-ok 476 - mixedNostrFirst: depths zero and one select the same sole candidate; two and above stop
+ok 488 - mixedNostrFirst: depths zero and one select the same sole candidate; two and above stop
   ---
-  duration_ms: 0.386933
+  duration_ms: 1.285099
   type: 'test'
   ...
 # Subtest: multiple: added depth never consumes additional sibling links
-ok 477 - multiple: added depth never consumes additional sibling links
+ok 489 - multiple: added depth never consumes additional sibling links
   ---
-  duration_ms: 0.480334
+  duration_ms: 1.197353
   type: 'test'
   ...
 # Subtest: images: added depth never consumes additional sibling links
-ok 478 - images: added depth never consumes additional sibling links
+ok 490 - images: added depth never consumes additional sibling links
   ---
-  duration_ms: 0.085459
+  duration_ms: 3.349088
   type: 'test'
   ...
 # Subtest: youtubeMultiple: added depth never consumes additional sibling links
-ok 479 - youtubeMultiple: added depth never consumes additional sibling links
+ok 491 - youtubeMultiple: added depth never consumes additional sibling links
   ---
-  duration_ms: 0.874958
+  duration_ms: 0.35798
   type: 'test'
   ...
 # Subtest: mixed: added depth never consumes additional sibling links
-ok 480 - mixed: added depth never consumes additional sibling links
+ok 492 - mixed: added depth never consumes additional sibling links
   ---
-  duration_ms: 0.153381
+  duration_ms: 0.23049
   type: 'test'
   ...
 # Subtest: mixedNostrFirst: added depth never consumes additional sibling links
-ok 481 - mixedNostrFirst: added depth never consumes additional sibling links
+ok 493 - mixedNostrFirst: added depth never consumes additional sibling links
   ---
-  duration_ms: 0.118468
+  duration_ms: 0.217475
   type: 'test'
   ...
 # Subtest: Invalid first Nostr URI and disabled images remain enforced at depth one
-ok 482 - Invalid first Nostr URI and disabled images remain enforced at depth one
+ok 494 - Invalid first Nostr URI and disabled images remain enforced at depth one
   ---
-  duration_ms: 0.15267
+  duration_ms: 0.195925
   type: 'test'
   ...
 # Subtest: Every byte round-trips through both cases of hexadecimal text
-ok 483 - Every byte round-trips through both cases of hexadecimal text
+ok 495 - Every byte round-trips through both cases of hexadecimal text
   ---
-  duration_ms: 1.374741
+  duration_ms: 7.271317
   type: 'test'
   ...
 # Subtest: Different authors verify independently, even across concurrent valid and altered signatures
-ok 484 - Different authors verify independently, even across concurrent valid and altered signatures
+ok 496 - Different authors verify independently, even across concurrent valid and altered signatures
   ---
-  duration_ms: 71.819119
+  duration_ms: 209.678813
   type: 'test'
   ...
 # Subtest: Public scalar arithmetic handles zero, carries, infinity and opposite parity
-ok 485 - Public scalar arithmetic handles zero, carries, infinity and opposite parity
+ok 497 - Public scalar arithmetic handles zero, carries, infinity and opposite parity
   ---
-  duration_ms: 13.348821
+  duration_ms: 37.599479
   type: 'test'
   ...
 # Subtest: X/Twitter x.com embeds within the existing depth limit and keeps its link
-ok 486 - X/Twitter x.com embeds within the existing depth limit and keeps its link
+ok 498 - X/Twitter x.com embeds within the existing depth limit and keeps its link
   ---
-  duration_ms: 2.282718
+  duration_ms: 7.338566
   type: 'test'
   ...
 # Subtest: X/Twitter www.x.com embeds within the existing depth limit and keeps its link
-ok 487 - X/Twitter www.x.com embeds within the existing depth limit and keeps its link
+ok 499 - X/Twitter www.x.com embeds within the existing depth limit and keeps its link
   ---
-  duration_ms: 0.327333
+  duration_ms: 0.613158
   type: 'test'
   ...
 # Subtest: X/Twitter mobile.x.com embeds within the existing depth limit and keeps its link
-ok 488 - X/Twitter mobile.x.com embeds within the existing depth limit and keeps its link
+ok 500 - X/Twitter mobile.x.com embeds within the existing depth limit and keeps its link
   ---
-  duration_ms: 0.171659
+  duration_ms: 0.46713
   type: 'test'
   ...
 # Subtest: X/Twitter twitter.com embeds within the existing depth limit and keeps its link
-ok 489 - X/Twitter twitter.com embeds within the existing depth limit and keeps its link
+ok 501 - X/Twitter twitter.com embeds within the existing depth limit and keeps its link
   ---
-  duration_ms: 0.145509
+  duration_ms: 0.432231
   type: 'test'
   ...
 # Subtest: X/Twitter www.twitter.com embeds within the existing depth limit and keeps its link
-ok 490 - X/Twitter www.twitter.com embeds within the existing depth limit and keeps its link
+ok 502 - X/Twitter www.twitter.com embeds within the existing depth limit and keeps its link
   ---
-  duration_ms: 0.198329
+  duration_ms: 0.724692
   type: 'test'
   ...
 # Subtest: X/Twitter mobile.twitter.com embeds within the existing depth limit and keeps its link
-ok 491 - X/Twitter mobile.twitter.com embeds within the existing depth limit and keeps its link
+ok 503 - X/Twitter mobile.twitter.com embeds within the existing depth limit and keeps its link
   ---
-  duration_ms: 0.116816
+  duration_ms: 0.452502
   type: 'test'
   ...
 # Subtest: X share suffix (none) selects the same post ID
-ok 492 - X share suffix (none) selects the same post ID
+ok 504 - X share suffix (none) selects the same post ID
   ---
-  duration_ms: 1.010261
+  duration_ms: 0.449105
   type: 'test'
   ...
 # Subtest: X share suffix / selects the same post ID
-ok 493 - X share suffix / selects the same post ID
+ok 505 - X share suffix / selects the same post ID
   ---
-  duration_ms: 0.127582
+  duration_ms: 0.383739
   type: 'test'
   ...
 # Subtest: X share suffix /photo/1 selects the same post ID
-ok 494 - X share suffix /photo/1 selects the same post ID
+ok 506 - X share suffix /photo/1 selects the same post ID
   ---
-  duration_ms: 0.127872
+  duration_ms: 0.388349
   type: 'test'
   ...
 # Subtest: X share suffix /video/1 selects the same post ID
-ok 495 - X share suffix /video/1 selects the same post ID
+ok 507 - X share suffix /video/1 selects the same post ID
   ---
-  duration_ms: 0.147633
+  duration_ms: 0.35135
   type: 'test'
   ...
 # Subtest: X share suffix /photo/4?s=20 selects the same post ID
-ok 496 - X share suffix /photo/4?s=20 selects the same post ID
+ok 508 - X share suffix /photo/4?s=20 selects the same post ID
   ---
-  duration_ms: 0.105259
+  duration_ms: 0.268511
   type: 'test'
   ...
 # Subtest: X share suffix ?s=20&t=tracking selects the same post ID
-ok 497 - X share suffix ?s=20&t=tracking selects the same post ID
+ok 509 - X share suffix ?s=20&t=tracking selects the same post ID
   ---
-  duration_ms: 0.060611
+  duration_ms: 0.100343
   type: 'test'
   ...
 # Subtest: HTTP and username-free X post URLs select the same string ID
-ok 498 - HTTP and username-free X post URLs select the same string ID
+ok 510 - HTTP and username-free X post URLs select the same string ID
   ---
-  duration_ms: 0.14643
+  duration_ms: 0.21539
   type: 'test'
   ...
 # Subtest: X URL stays link-only: https://x.com/home
-ok 499 - X URL stays link-only: https://x.com/home
+ok 511 - X URL stays link-only: https://x.com/home
   ---
-  duration_ms: 0.07998
+  duration_ms: 0.262008
   type: 'test'
   ...
 # Subtest: X URL stays link-only: https://x.com/a/status/123/unrecognized
-ok 500 - X URL stays link-only: https://x.com/a/status/123/unrecognized
+ok 512 - X URL stays link-only: https://x.com/a/status/123/unrecognized
   ---
-  duration_ms: 0.03968
+  duration_ms: 0.186825
   type: 'test'
   ...
 # Subtest: X URL stays link-only: https://x.com:9000/a/status/123
-ok 501 - X URL stays link-only: https://x.com:9000/a/status/123
+ok 513 - X URL stays link-only: https://x.com:9000/a/status/123
   ---
-  duration_ms: 0.039659
+  duration_ms: 0.175498
   type: 'test'
   ...
 # Subtest: X URL stays link-only: https://x.com/a/status/not-an-id
-ok 502 - X URL stays link-only: https://x.com/a/status/not-an-id
+ok 514 - X URL stays link-only: https://x.com/a/status/not-an-id
   ---
-  duration_ms: 0.031948
+  duration_ms: 0.138421
   type: 'test'
   ...
 # Subtest: X URL stays link-only: https://x.com/a/status/0
-ok 503 - X URL stays link-only: https://x.com/a/status/0
+ok 515 - X URL stays link-only: https://x.com/a/status/0
   ---
-  duration_ms: 0.088003
+  duration_ms: 0.131301
   type: 'test'
   ...
 # Subtest: X URL stays link-only: https://x.com/a/status/123456789012345678901
-ok 504 - X URL stays link-only: https://x.com/a/status/123456789012345678901
+ok 516 - X URL stays link-only: https://x.com/a/status/123456789012345678901
   ---
-  duration_ms: 0.082244
+  duration_ms: 0.1442
   type: 'test'
   ...
 # Subtest: Multiple and duplicate X URLs consume only the first rich slot and retain all links
-ok 505 - Multiple and duplicate X URLs consume only the first rich slot and retain all links
+ok 517 - Multiple and duplicate X URLs consume only the first rich slot and retain all links
   ---
-  duration_ms: 0.358591
+  duration_ms: 0.666566
   type: 'test'
   ...
 # Subtest: X and image share the first-candidate slot: https://media.example/photo.png
-ok 506 - X and image share the first-candidate slot: https://media.example/photo.png
+ok 518 - X and image share the first-candidate slot: https://media.example/photo.png
   ---
-  duration_ms: 0.323567
+  duration_ms: 0.479055
   type: 'test'
   ...
 # Subtest: X and youtube share the first-candidate slot: https://youtu.be/M7lc1UVf-VE
-ok 507 - X and youtube share the first-candidate slot: https://youtu.be/M7lc1UVf-VE
+ok 519 - X and youtube share the first-candidate slot: https://youtu.be/M7lc1UVf-VE
   ---
-  duration_ms: 0.125268
+  duration_ms: 0.435793
   type: 'test'
   ...
 # Subtest: X and nostr share the first-candidate slot: nostr:note14untwwd442932dcsqqp0zet550h095jpaqh9w22tyrgncf6qmdlst77m0x
-ok 508 - X and nostr share the first-candidate slot: nostr:note14untwwd442932dcsqqp0zet550h095jpaqh9w22tyrgncf6qmdlst77m0x
+ok 520 - X and nostr share the first-candidate slot: nostr:note14untwwd442932dcsqqp0zet550h095jpaqh9w22tyrgncf6qmdlst77m0x
   ---
-  duration_ms: 0.873897
+  duration_ms: 1.332326
   type: 'test'
   ...
 # Subtest: X and nostr share the first-candidate slot: nostr:npub1ujfahuwppkq0xkq7fyzfxzc5qnxxcyuspms8tpr5l222h6xye5fsccv64k
-ok 509 - X and nostr share the first-candidate slot: nostr:npub1ujfahuwppkq0xkq7fyzfxzc5qnxxcyuspms8tpr5l222h6xye5fsccv64k
+ok 521 - X and nostr share the first-candidate slot: nostr:npub1ujfahuwppkq0xkq7fyzfxzc5qnxxcyuspms8tpr5l222h6xye5fsccv64k
   ---
-  duration_ms: 0.376337
+  duration_ms: 0.606115
   type: 'test'
   ...
 # Subtest: X and nostr share the first-candidate slot: nostr:naddr1qqgkzun5d93kcef6u6t6te5u4n5248szyrjf8kl3cyxcpu6creysfyctzszvcmqnjq8wqavywnaff2lgcnx3xqcyqqq823c48eejl
-ok 510 - X and nostr share the first-candidate slot: nostr:naddr1qqgkzun5d93kcef6u6t6te5u4n5248szyrjf8kl3cyxcpu6creysfyctzszvcmqnjq8wqavywnaff2lgcnx3xqcyqqq823c48eejl
+ok 522 - X and nostr share the first-candidate slot: nostr:naddr1qqgkzun5d93kcef6u6t6te5u4n5248szyrjf8kl3cyxcpu6creysfyctzszvcmqnjq8wqavywnaff2lgcnx3xqcyqqq823c48eejl
   ---
-  duration_ms: 0.251079
+  duration_ms: 0.809197
   type: 'test'
   ...
 # Subtest: A body X post consumes the slot before q-only quotes while retaining their links
-ok 511 - A body X post consumes the slot before q-only quotes while retaining their links
+ok 523 - A body X post consumes the slot before q-only quotes while retaining their links
   ---
-  duration_ms: 0.348425
+  duration_ms: 1.98999
   type: 'test'
   ...
 # Subtest: Image settings skip images, not X, under the same first-candidate policy
-ok 512 - Image settings skip images, not X, under the same first-candidate policy
+ok 524 - Image settings skip images, not X, under the same first-candidate policy
   ---
-  duration_ms: 0.169565
+  duration_ms: 2.436835
   type: 'test'
   ...
 # Subtest: imeta cannot turn an X/Twitter page URL into an image request
-ok 513 - imeta cannot turn an X/Twitter page URL into an image request
+ok 525 - imeta cannot turn an X/Twitter page URL into an image request
   ---
-  duration_ms: 0.27853
+  duration_ms: 1.129174
   type: 'test'
   ...
 # Subtest: Direct X-hosted media is still a normal image, including NIP-92 metadata
-ok 514 - Direct X-hosted media is still a normal image, including NIP-92 metadata
+ok 526 - Direct X-hosted media is still a normal image, including NIP-92 metadata
   ---
-  duration_ms: 0.130437
+  duration_ms: 0.439614
   type: 'test'
   ...
 # Subtest: X uses an official cross-origin frame without widgets in the account document
-ok 515 - X uses an official cross-origin frame without widgets in the account document
+ok 527 - X uses an official cross-origin frame without widgets in the account document
   ---
-  duration_ms: 0.554976
+  duration_ms: 1.92093
   type: 'test'
   ...
 # Subtest: Entry and all shipped module import versions match the release
-ok 516 - Entry and all shipped module import versions match the release
+ok 528 - Entry and all shipped module import versions match the release
   ---
-  duration_ms: 2.864996
+  duration_ms: 14.23799
   type: 'test'
   ...
-1..516
-# tests 516
+1..528
+# tests 528
 # suites 0
-# pass 516
+# pass 528
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 3123.735863
+# duration_ms 5224.980863

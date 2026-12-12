@@ -1,9 +1,10 @@
-import { APP_NAME, DEFAULTS, LIMITS } from '../core/config.js?v=1.3.9';
-import { el, button, busy, field, toast } from '../ui/dom.js?v=1.3.9';
-import { lines } from '../core/utils.js?v=1.3.9';
-import { validateSettings } from './store.js?v=1.3.9';
-import { isRetryableDelivery } from '../social/delivery.js?v=1.3.9';
+import { APP_NAME, DEFAULTS, LIMITS } from '../core/config.js?v=1.3.10';
+import { el, button, busy, field, toast } from '../ui/dom.js?v=1.3.10';
+import { lines } from '../core/utils.js?v=1.3.10';
+import { validateSettings } from './store.js?v=1.3.10';
+import { isRetryableDelivery } from '../social/delivery.js?v=1.3.10';
 export async function settingsView(app,host){
+  app.settings.currentBatchSize?.();
   const s=app.settings.value,form=el('form',{class:'settings-form'}),inputs={};
   const add=(key,label,tag='input',attrs={})=>{const input=el(tag,{...attrs,value:Array.isArray(s[key])?s[key].join('\n'):s[key]});inputs[key]=input;form.append(field(label,input));return input;};
   form.append(el('h2',{},'アカウント'));

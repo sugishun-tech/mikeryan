@@ -1,9 +1,9 @@
-import { el, avatar, button, busy, icon, richText, copy, toast } from './dom.js?v=1.3.9';
-import { cleanClient, parentId, shortKey, isHex } from '../core/utils.js?v=1.3.9';
-import { profileHref, threadHref } from '../core/router.js?v=1.3.9';
-import { encodeKey } from '../core/nip19.js?v=1.3.9';
-import { contentPlan, referenceHref, referenceURI, repostReference } from '../content/references.js?v=1.3.9';
-import { Embeds } from './embeds.js?v=1.3.9';
+import { el, avatar, button, busy, icon, richText, copy, toast } from './dom.js?v=1.3.10';
+import { cleanClient, parentId, shortKey, isHex } from '../core/utils.js?v=1.3.10';
+import { profileHref, threadHref } from '../core/router.js?v=1.3.10';
+import { encodeKey } from '../core/nip19.js?v=1.3.10';
+import { contentPlan, referenceHref, referenceURI, repostReference } from '../content/references.js?v=1.3.10';
+import { Embeds } from './embeds.js?v=1.3.10';
 // Constructing locale data for every card dominates CPU time on long pages.
 const fullTime = new Intl.DateTimeFormat('ja-JP', {timeZone:'Asia/Tokyo', year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'2-digit', second:'2-digit'});
 const postDate = new Intl.DateTimeFormat('ja-JP', {month:'numeric', day:'numeric'});

@@ -43,6 +43,61 @@ test('Up crosses a long gap after the first 29 rows within one click',async()=>{
   assert.ok(calls.length<=4);
 });
 
+test('Up counts all 80 raw posts in 30/30/20 pages before applying any display rule',async()=>{
+  const known=[note(1,1000),note(2,999)];
+  for(const peers of [1,2])for(const ties of [1,80]){
+    const fresh=Array.from({length:80},(_,i)=>note(100+i,1001+Math.floor(i/ties),9));
+    const stream=[...known,...fresh];
+    const {pager}=wire(peers===1?[stream]:[stream,stream.filter((_,i)=>i%2===0)]);
+    assert.deepEqual(await pager.load('latest',null,1000),known);
+    const settings=new Emitter();
+    settings.value={...DEFAULTS,mutedPubkeys:[key(9)],hideIncompleteProfiles:false,muteContentPatterns:[]};
+    const mod=new Moderation(settings,{verification:()=>null,replacements:new Map()},{pubkey:null});
+    let left=80;
+    for(const n of [30,30,20,0]){
+      const page=await pager.load('newer',null,1100);
+      assert.deepEqual(page,sortEvents(fresh).slice(left-n,left));
+      assert.equal(page.filter(e=>!mod.muted(e)).length,0);
+      left-=n;
+      assert.equal(pager.events.size,known.length+80-left);
+    }
+  }
+});
+
+test('Up preserves the single-query path for 30 new posts plus the known anchor',async()=>{
+  const rows=Array.from({length:32},(_,i)=>note(i+1,999+i));
+  const {pager,calls}=wire([rows]);
+  await pager.load('latest',null,1000);
+  calls.length=0;
+  assert.deepEqual(await pager.load('newer',null,1030),rows.slice(2).reverse());
+  assert.equal(calls.length,1);
+});
+
+test('A clipped Up reply reaching only the first known ID still finds a late larger ID',async()=>{
+  for(const [cap,knownIDs] of [[30,[1]],[30,[1,3]],[10,[1,3]],[30,[1,3,4]]]){
+    const stream=[...knownIDs.map(id=>note(id,1000)),note(5,999)];
+    const {pager}=wire([stream],30,cap);
+    await pager.load('latest',null,1000);
+    const late=note(2,1000);
+    const newer=Array.from({length:cap-1},(_,i)=>note(10+i,1001+i));
+    stream.push(late,...newer);
+    assert.deepEqual(await pager.load('newer',null,1030),[...newer].reverse().concat(late));
+    assert.deepEqual(await pager.load('newer',null,1030),[]);
+    assert.equal(pager.events.size,stream.length);
+  }
+});
+
+test('Up warns instead of jumping beyond an unresolved flood of late IDs in a previously read second',async()=>{
+  const stream=[note(1,1000),note(2,999)];
+  const {pager}=wire([stream],30,30);
+  await pager.load('latest',null,1000);
+  stream.push(...Array.from({length:80},(_,i)=>note(10+i,1000)),note(100,1001));
+  assert.deepEqual(await pager.load('newer',null,1001),[]);
+  assert.match(pager.warning,/件数制限/);
+  assert.equal(pager.edge('newer'),stream[0]);
+  assert.equal(pager.events.size,2);
+});
+
 test('A backwards clock never opens a hole in the lower timeline',async()=>{
   const stream=Array.from({length:20},(_,i)=>note(i+1,100-i));
   const {pager,calls}=wire([stream],3);

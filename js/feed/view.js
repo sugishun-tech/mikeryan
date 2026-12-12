@@ -1,7 +1,7 @@
-import { EventPager } from './pagination.js?v=1.3.9';
-import { chunks, compareEvents } from '../core/utils.js?v=1.3.9';
-import { el, button, busy, empty, avatar, toast } from '../ui/dom.js?v=1.3.9';
-import { local } from '../core/storage.js?v=1.3.9';
+import { EventPager } from './pagination.js?v=1.3.10';
+import { chunks, compareEvents } from '../core/utils.js?v=1.3.10';
+import { el, button, busy, empty, avatar, toast } from '../ui/dom.js?v=1.3.10';
+import { local } from '../core/storage.js?v=1.3.10';
 export function composer(app,parent=null){
   const area=el('textarea',{rows:3,placeholder:parent?'返信を投稿':'いまどうしてる？',maxLength:16000,'aria-label':parent?'返信本文':'投稿本文'});
   const draftKey=`draft:${app.session.pubkey}:${parent?.id??'post'}`;area.value=local.get(draftKey)??'';
@@ -29,7 +29,7 @@ export class FeedView {
     this.dead=false; this.operation=null; this.visibleEvents=[]; this.nodes=new Map();
     this.renderedAuthors=new Map();
     this.ignoredReadRelays=null;this.readState=null;
-    this.pager=new EventPager(filters=>this.queryPage(filters),filters,app.settings.value.batchSize);
+    this.pager=new EventPager(filters=>this.queryPage(filters),filters,app.settings.currentBatchSize?.()??app.settings.value.batchSize);
     this.list=el('div',{class:'timeline'});
     this.status=el('div',{class:'feed-status',role:'status'});
     this.toolbar=el('nav',{class:'feed-toolbar','aria-label':'投稿の読み込み'});
@@ -43,6 +43,11 @@ export class FeedView {
         'button feed-read-button',{title,'aria-label':label,dataset:{direction}});
       this.buttons[direction]=b; this.toolbar.append(b);
     }
+    this.limitLink=el('a',{class:'feed-limit',href:'#/settings','aria-label':'1回の取得件数を設定'},`上限${this.pager.size}件`);
+    this.counts=el('span',{class:'feed-counts'});
+    this.summary=el('div',{class:'feed-summary'},this.limitLink,this.counts);
+    this.jump=button('新着へ',()=>this.jumpToNew(),'feed-jump');
+    this.toolbar.append(this.summary);
     this.start=el('div',{class:'feed-start','aria-hidden':'true'});
     host.append(this.start,this.toolbar);
     if(composerEnabled)host.append(composer(app));
@@ -66,7 +71,7 @@ export class FeedView {
     return result;
   }
   current(direction) { return this.pager.edge(direction); }
-  scrollAnchor() {
+  scrollAnchor(keepStart=false) {
     // Top-level timeline cards are in document order. Locate the first card
     // intersecting the reading area without measuring every retained node.
     if (!this.nodes.size || !window.scrollY) return null;
@@ -79,10 +84,32 @@ export class FeedView {
       else hi=mid;
     }
     const node=rows[lo];
-    return node?{id:node.dataset.eventId,top:node.getBoundingClientRect().top}:null;
+    if(!node)return null;
+    const y=node.getBoundingClientRect().top;
+    // A scrolled header or composer doesn't mean the reader left the top
+    // of the feed. Anchoring the old first card would hide every new row.
+    if(lo===0 && y>=top-1)return keepStart?{atStart:true}:null;
+    return {id:node.dataset.eventId,top:y};
+  }
+  jumpToNew() {
+    const target=this.nodes.get(this.jumpId);
+    this.jump.remove();
+    if(!target)return;
+    const top=Math.max(56,this.toolbar.getBoundingClientRect().bottom);
+    window.scrollBy({top:target.getBoundingClientRect().top-top-1,behavior:'instant'});
+    if(this.lastResult)this.lastResult.jumped=true;
   }
   restorePosition(position) {
     if(!position)return;
+    if(position.atStart){
+      // A status message can wrap to multiple lines on narrow screens.
+      // Shrinking it must not turn a top reader into a mid-list anchor.
+      const first=this.list.firstElementChild;
+      if(!first || !this.nodes.size)return;
+      const delta=first.getBoundingClientRect().top-Math.max(56,this.toolbar.getBoundingClientRect().bottom);
+      if(delta<0)window.scrollBy({top:delta-1,behavior:'instant'});
+      return;
+    }
     const node=this.nodes.get(position.id);
     if(node)window.scrollBy({top:node.getBoundingClientRect().top-position.top,behavior:'instant'});
   }
@@ -108,7 +135,7 @@ export class FeedView {
       return (!parent || repo.profileRecords.has(parent.pubkey)) && this.visible(event);
     });
     if(!safe.length)return;
-    const position=this.scrollAnchor();
+    const position=this.scrollAnchor(true);
     if(state.reset)state.previousPosition=position;
     state.preview=new Map(safe.map(e=>[e.id,e]));
     if(state.reset)for(const [id,e] of state.inserts)state.preview.set(id,e);
@@ -118,9 +145,26 @@ export class FeedView {
   }
   showStatus(result) {
     const {page,warning,details,pending}=result;
-    const hidden=page.filter(e=>!this.nodes.has(e.id)).length;
+    const reasons=new Map();
+    let hidden=0,first;
+    for(const e of page){
+      if(this.nodes.has(e.id)){first??=e;continue;}
+      hidden++;
+      const reason=this.threadId && this.app.parentId(e)!==this.threadId?'対象外':
+        this.app.moderation?.hiddenReason?.(e,this.app.repo.peekProfile(e.pubkey),{notification:this.notification}) || 'その他';
+      reasons.set(reason,(reasons.get(reason)??0)+1);
+    }
+    const shown=page.length-hidden;
+    if(this.counts)this.counts.textContent=`取得${page.length}　表示${shown}　非表示${hidden}`;
+    if(this.jump){
+      this.jumpId=first?.id;
+      if(result.direction==='newer' && this.jumpId && !result.jumped && this.scrollAnchor()){
+        if(!this.jump.parentNode)this.summary.append(this.jump);
+      }else this.jump.remove();
+    }
+    const why=[...reasons].map(([reason,n])=>reason+n+'件').join('、');
     this.status.textContent=[warning,
-      page.length?`${page.length}件を取得${hidden?`（${hidden}件は表示条件により非表示）`:''}`:warning?'取得未完了です。読み込みボタンで再試行できます':'この範囲に投稿はありません',
+      page.length?`${page.length}件を取得${hidden?`（${hidden}件は表示条件により非表示、${why}）`:''}`:warning?'取得未完了です。読み込みボタンで再試行できます':'この範囲に投稿はありません',
       ...details,pending?'NIP-05を確認中…':null].filter(Boolean).join(' · ');
   }
   async verifyPage(keys,result) {
@@ -143,7 +187,7 @@ export class FeedView {
   refreshVerified() {
     if(!this.refreshAfterRead || !this.alive())return;
     this.refreshAfterRead=false;
-    const position=this.scrollAnchor();
+    const position=this.scrollAnchor(true);
     this.render({added:[]});
     if(this.lastResult)this.showStatus(this.lastResult);
     this.restorePosition(position);
@@ -152,8 +196,14 @@ export class FeedView {
     if(this.operation)return this.operation;
     this.ignoredReadRelays=new Map();
     this.operation=(async()=>{
+      const settings=this.app.settings;
+      this.pager.setPageSize(settings.currentBatchSize?.()??settings.value.batchSize??this.pager.size);
+      const limit=this.pager.size;
       Object.values(this.buttons).forEach(b=>{b.disabled=true;});
-      const loadingPosition=this.scrollAnchor();
+      const loadingPosition=this.scrollAnchor(true);
+      if(this.limitLink)this.limitLink.textContent=`上限${limit}件`;
+      if(this.counts)this.counts.textContent='読み込み中…';
+      this.jump?.remove();
       this.toolbar.setAttribute('aria-busy','true');this.status.textContent='読み込み中…';
       this.restorePosition(loadingPosition);
       const readState=this.readState=this.pager.beginRead();
@@ -163,6 +213,7 @@ export class FeedView {
         if(this.beforeRead){const filters=await this.beforeRead();if(!this.alive())return;if(filters)this.pager.baseFilters=filters;}
         const page=await this.pager.load(direction);
         if(!this.alive())return;
+        if(page.length>limit)throw new Error('取得件数が上限を超えたため、取得位置を戻しました。');
         await Promise.all(page.map(e=>this.app.repo.accept(e)));
         const candidates=page.filter(e=>this.candidate(e));
         let info;
@@ -185,13 +236,13 @@ export class FeedView {
         }
         // Capture at commit time: the reader may have scrolled while the
         // network or metadata was pending. Never jump back to the click time.
-        const position=this.scrollAnchor();
+        const position=this.scrollAnchor(true);
         this.pager.commitRead();
         // A replacement preview already removed the previous timeline.
         // Reuse its mounted cards and fill the remaining gaps in place.
         const reset=readState.reset && !readState.preview;
         if(reset || page.length || !this.pager.events.size)this.render({reset,added:page});
-        const result=this.lastResult={page,warning:this.pager.warning,pending:!!info.unverified?.length,
+        const result=this.lastResult={page,limit,direction,warning:this.pager.warning,pending:!!info.unverified?.length,
           details:[refusedProfiles?'取得に対応するリレーがない投稿者情報は省略しました':!info.complete?'投稿者情報の一部を取得できませんでした':null,reactionWarning]};
         this.showStatus(result);
         if(direction==='latest'&&this.pager.complete&&!initial) window.scrollTo({top:Math.max(0,window.scrollY+this.start.getBoundingClientRect().top-56),behavior:'instant'});
@@ -200,7 +251,9 @@ export class FeedView {
       } catch(error){
         this.pager.rollbackRead(readState);
         if(this.alive()){
-          const position=readState.previousPosition??this.scrollAnchor();
+          if(this.counts)this.counts.textContent='取得未完了';
+          this.jump?.remove();
+          const position=readState.previousPosition??this.scrollAnchor(true);
           this.render();this.status.textContent=error.message;this.restorePosition(position);
         }
         throw error;
@@ -339,7 +392,7 @@ export class FeedView {
   }
   async insert(event){
     if(!this.alive())return;
-    const position=this.scrollAnchor(),state=this.readState;
+    const position=this.scrollAnchor(true),state=this.readState;
     this.pager.insert(event);
     if(state?.reset)state.preview?.set(event.id,event);
     this.render({entries:this.previewEntries(state),added:[event]});

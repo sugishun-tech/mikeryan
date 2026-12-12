@@ -121,3 +121,71 @@ test('Legacy batch-only migration preserves site relays and mute rules, includin
   assert.deepEqual(await settings.load(), migrated);
   assert.equal(settings.migrated, false);
 });
+
+test('A path-specific default beats an unscoped legacy 80 but preserves old relay and mute choices',async t=>{
+  const values=browser(t,{batchSize:30,relays:['wss://site.example/']});
+  values.set('nostr_batch_size','80');
+  values.set('nostr_relays','wss://old.example/');
+  values.set('nostr_mute_content_patterns','非表示');
+  const s=new Settings();
+  const migrated=await s.load();
+  assert.equal(migrated.batchSize,30);
+  assert.deepEqual(migrated.muteContentPatterns,['非表示']);
+  assert.deepEqual(migrated.relays,['wss://old.example/']);
+  assert.equal(JSON.parse(values.get(key)).batchSize,30);
+  s.save({...migrated,batchSize:80});
+  assert.equal((await new Settings().load()).batchSize,80);
+});
+
+test('Previously migrated site settings can recover without rewriting storage or overriding a later explicit 80',async t=>{
+  const site={batchSize:30,relays:['wss://site.example/']};
+  const values=browser(t,site);
+  values.set('nostr_batch_size','80');
+  const raw=JSON.stringify(validateSettings({...site,batchSize:80}));
+  values.set(key,raw);
+  const s=new Settings();
+  await s.load();
+  assert.equal(s.currentBatchSize(),30);
+  assert.match(s.warning,/80件.*30件/);
+  assert.equal(values.get(key),raw);
+  new Settings().save({...s.value,batchSize:80});
+  assert.equal(s.currentBatchSize(),80);
+  assert.equal((await new Settings().load()).batchSize,80);
+});
+
+test('Pre-existing customized settings with a deliberate page size remain authoritative',async t=>{
+  const values=browser(t,{batchSize:30});
+  values.set('nostr_batch_size','80');
+  const custom=validateSettings({batchSize:80,theme:'dark'});
+  values.set(key,JSON.stringify(custom));
+  assert.deepEqual(await new Settings().load(),custom);
+});
+
+test('Unavailable site defaults do not persist 80 from another application',async t=>{
+  const values=browser(t);
+  values.set('nostr_batch_size','80');
+  const fetchDefaults=globalThis.fetch;
+  Object.defineProperty(globalThis,'fetch',{configurable:true,value:async()=>({ok:false})});
+  const s=new Settings();
+  assert.equal((await s.load()).batchSize,30);
+  assert.equal(values.has(key),false);
+  assert.match(s.warning,/保留/);
+  Object.defineProperty(globalThis,'fetch',{configurable:true,value:fetchDefaults});
+});
+
+test('Cross-tab refresh picks up a valid saved size without mixing in other settings',async t=>{
+  const values=browser(t,{batchSize:80,theme:'dark'});
+  const first=new Settings();
+  await first.load();
+  new Settings().save({batchSize:30,theme:'light'});
+  assert.equal(first.currentBatchSize(),30);
+  assert.equal(first.value.theme,'dark');
+  values.set(key,'{"batchSize":-1}');
+  assert.equal(first.currentBatchSize(),30);
+});
+
+test('Importing blank regex entries cannot unintentionally hide the whole timeline',()=>{
+  const s=validateSettings({muteContentPatterns:['','  ',' a ','#'],muteDisplayNamePatterns:['','\t','.*']});
+  assert.deepEqual(s.muteContentPatterns,[' a ','#']);
+  assert.deepEqual(s.muteDisplayNamePatterns,['.*']);
+});

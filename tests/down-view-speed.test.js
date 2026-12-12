@@ -309,3 +309,62 @@ test('After indexing, a 10000-row timeline needs neither a global scan nor a map
   }
   assert.equal(view.pager.events.size,1);
 });
+
+test('80 new posts are split 30/30/20 before moderation, including an entirely hidden middle page',async t=>{
+  const {view,repo,profile,render}=setup(t);
+  profile(1);
+  const settings=view.app.settings;
+  settings.value={...settings.value,mutedPubkeys:[key(2)]};
+  settings.emit('change',settings.value);
+  const stream=Array.from({length:81},(_,n)=>note(n+1,(n===30||n>30&&n<=60)?2:1,1000+n));
+  render([stream[0]],true);
+  const requests=[];
+  repo.network={query:async ({filters:[f],page})=>{
+    assert.ok(page,'no hidden profile requests');
+    requests.push(f.since);
+    const events=stream.filter(e=>e.created_at>=f.since&&e.created_at<=f.until).reverse().slice(0,f.limit);
+    return {events,complete:true,errors:[]};
+  }};
+  const load=view.pager.load.bind(view.pager);
+  view.pager.load=dir=>load(dir,null,1080);
+  for(const [start,added,visible] of [[0,30,29],[30,30,0],[60,20,20],[80,0,0]]){
+    const index=requests.length;
+    await view.read('newer');
+    assert.equal(requests[index],1000+start);
+    assert.deepEqual(view.lastResult.page,stream.slice(start+1,start+1+added).reverse());
+    assert.equal(view.pager.edge('newer').created_at,1000+start+added);
+    assert.equal(view.limitLink.textContent,'上限30件');
+    assert.equal(view.counts.textContent,`取得${added}　表示${visible}　非表示${added-visible}`);
+    if(start===30)assert.match(view.status.textContent,/公開鍵ミュート30件/);
+  }
+  assert.equal(view.pager.events.size,81);
+  assert.equal(view.nodes.size,50);
+  assert.deepEqual(visibleIds(view),stream.filter(e=>e.pubkey!==key(2)).reverse().map(e=>parseInt(e.id,16)));
+});
+
+test('Each feed click freezes its effective size, then picks up a changed count on the next read',async t=>{
+  const {view,repo,profile,render}=setup(t);
+  profile(1);
+  render([note(1)],true);
+  const pending=gate(),release=gate();
+  const data=Array.from({length:100},(_,i)=>note(i+1));
+  let first=true,size=30;
+  view.pager.setPageSize(80);
+  view.app.settings.currentBatchSize=()=>size;
+  repo.network={query:async({filters:[f]})=>{
+    if(first){first=false;pending.release();await release.waiting;}
+    return {complete:true,errors:[],events:data.filter(e=>e.created_at<=f.until).slice(0,f.limit)};
+  }};
+  const read=view.read('older');
+  await pending.waiting;
+  size=8;
+  release.release();
+  await read;
+  assert.equal(view.pager.events.size,31);
+  assert.equal(view.lastResult.limit,30);
+  assert.equal(view.lastResult.page.length,30);
+  await view.read('older');
+  assert.equal(view.pager.events.size,39);
+  assert.equal(view.lastResult.limit,8);
+  assert.equal(view.lastResult.page.length,8);
+});

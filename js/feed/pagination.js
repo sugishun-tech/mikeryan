@@ -1,6 +1,6 @@
-import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.9';
-import { compareEvents, matchesFilter, nowSeconds, sortEvents } from '../core/utils.js?v=1.3.9';
-import { PageRange } from './range.js?v=1.3.9';
+import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.10';
+import { compareEvents, matchesFilter, nowSeconds, sortEvents } from '../core/utils.js?v=1.3.10';
+import { PageRange } from './range.js?v=1.3.10';
 
 const boundaryWarning = 'リレーの件数制限で同じ秒の境界を確認できません。未確認の範囲を飛ばさず停止しました。時間を置いて再試行するか「最新」で読み直してください。';
 const partialWarning = '今回確認できた範囲だけを取得しました。同じボタンで続きを読み込めます。';
@@ -29,10 +29,18 @@ function extend(bounds,event) {
 export class EventPager {
   constructor(query, baseFilters, size = DEFAULTS.batchSize) {
     this.query = query; this.baseFilters = baseFilters;
-    this.size = Number.isFinite(size) ? Math.min(LIMITS.page, Math.max(1, Math.floor(size))) : DEFAULTS.batchSize;
+    this.setPageSize(size);
     this.events = new Map(); this.localIds = new Set(); this.busy = null; this.warning = ''; this.complete = true;
     this.exhausted = false; this.search = null; this.downSearch = null;
     this.topClosed = false; this.bounds={count:0}; this.transaction=null;
+  }
+  setPageSize(size) {
+    if(this.busy)return;
+    const next=Number.isFinite(size) ? Math.min(LIMITS.page,Math.max(1,Math.floor(size))) : DEFAULTS.batchSize;
+    if(next!==this.size){
+      this.size=next;
+      this.search=this.downSearch=null;
+    }
   }
   boundaries() {
     // A restored or externally seeded timeline is indexed only once.
@@ -110,19 +118,23 @@ export class EventPager {
       this.warning='取得済みの最新投稿が端末の現在時刻より先にあります。端末の時計を確認してください。';
       return [];
     }
-    const range=new PageRange({anchor,newer,now,size:this.size,
+    // Freeze the page budget before the first await. The relay may return
+    // more rows for boundary checks. All accepted IDs, even muted ones,
+    // consume one slot before the view checks display rules.
+    const size=this.size;
+    const range=new PageRange({anchor,newer,now,size,
       boundary:this.boundary(anchor,newer),prior:this[key]});
     const page=[], confirmed=[];
     for (let attempt=0; attempt<range.budget && !range.blocked; attempt++) {
       const result=await this.request(range);
       if (!result) return [];
-      const rows=range.covered(result,attempt,this.size-page.length);
+      const rows=range.covered(result,attempt,size-page.length);
       if (!rows) continue;
       const before=page.length;
       // Expanding since..until covers the earlier partial slice again.
       // A descending continuation starts at the last accepted row instead.
       if (newer) { page.length=0; confirmed.length=0; }
-      for (let i=0; i<rows.length && page.length<this.size; i++) {
+      for (let i=0; i<rows.length && page.length<size; i++) {
         const event=rows[newer ? rows.length-1-i : i];
         if (!range.includes(event)) continue;
         if (!reset && this.events.has(event.id)) {
@@ -131,14 +143,14 @@ export class EventPager {
         }
         page.push(event);
       }
-      if (page.length===this.size || range.done || range.blocked) break;
+      if (page.length===size || range.done || range.blocked) break;
       range.advance(page,before,result.events);
     }
     if (newer) page.reverse();
-    const partial=page.length<this.size && !range.done;
+    const partial=page.length<size && !range.done;
     this[key]=partial && (!page.length || (newer && range.blocked)) ? range.continuation() : null;
     if (partial) this.warning=range.blocked?boundaryWarning:partialWarning;
-    if (!newer) this.exhausted=range.done && page.length<this.size;
+    if (!newer) this.exhausted=range.done && page.length<size;
     if (reset) {
       this.search=null;
       this.topClosed=range.topClosed || this.exhausted || page[0]?.created_at!==page.at(-1)?.created_at;

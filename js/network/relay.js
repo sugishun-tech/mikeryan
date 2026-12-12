@@ -1,6 +1,6 @@
-import { LIMITS } from '../core/config.js?v=1.3.9';
-import { matchesFilter, nowSeconds, sleep } from '../core/utils.js?v=1.3.9';
-import { verifyEvent, validEventShape, eventSizeLimit, isPublicList } from '../core/crypto.js?v=1.3.9';
+import { LIMITS } from '../core/config.js?v=1.3.10';
+import { matchesFilter, nowSeconds, sleep } from '../core/utils.js?v=1.3.10';
+import { verifyEvent, validEventShape, eventSizeLimit, isPublicList } from '../core/crypto.js?v=1.3.10';
 
 const encoder = new TextEncoder();
 /** A refusal applies to this operation, not to every kind on this relay. */

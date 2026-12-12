@@ -1,0 +1,6 @@
+PASS: Site limit of 30 takes precedence over legacy 80 on Latest
+PASS: First Up counts 30 including 20 mutes and preserves the reading position
+PASS: Jump reveals the newest unmuted addition without querying the relay
+PASS: Second Up advances by 30 completely hidden notes
+PASS: Final Up adds the remaining 20 including 10 mutes with no gap
+RESULT: 5 feed transitions passed, 7 REQ/CLOSE pairs, 0 CLOSED, Chromium with real DOM layout
