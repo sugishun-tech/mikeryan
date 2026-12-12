@@ -1,4 +1,4 @@
-# テスト方法 · 1.3.10
+# テスト方法 · 1.3.11
 
 ## 実行方法
 
@@ -74,16 +74,29 @@ CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_smoke.py
 
 公開のテスト鍵は実アカウントやウォレットには使用しない。配布する`default.json`やユーザーの設定はテストで書き換えない。
 
+## 初回取得と接続
+
+```sh
+node --test tests/cold-feed.test.js tests/profile-batching.test.js tests/down-view-speed.test.js
+npm run benchmark:cold -- --baseline /path/to/1.3.10/mikeryan --samples 3 --jobs 1 --output docs/cold-benchmark.json
+python3 tests/browser_preconnect.py
+CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_preconnect.py --chromium
+```
+
+Playwright Firefox、websockets、cryptographyを使う。初回取得では、プロフィールの保存前と保存後を別々のタブで測る。各タブに新しいローカルリレーを用意し、取得前に接続や要求がないことを確認する。「下→下」「最新→下」の各クリックから最初の行、全対象行の追加、ボタンの再有効化までを分けて計測する。ログイン状態はテスト用公開鍵で再現する。
+
+事前接続試験はハンドシェイクに500msの遅延を入れ、設定画面からオン・オフを変更して再読み込みする。クリック前の要求数、接続の再利用、取得ID、表示内容、高速化オフの送信間隔を確認する。いずれも外部接続は不要。
+
 ## 3操作の共通ベンチマーク
 
-比較対象には1.3.9のソースZIPの展開先を指定する。現行版だけを測る場合は `--baseline` とその引数を省く。
+比較対象には1.3.10のソースZIPの展開先を指定する。現行版だけを測る場合は `--baseline` とその引数を省く。
 
 ```sh
 node --test tests/down-view-speed.test.js tests/render-page.test.js tests/feed-profiles.test.js tests/relay-refusals.test.js
-npm run benchmark:timeline -- --baseline /path/to/1.3.9/mikeryan --peers 1 --samples 5 --output docs/timeline-benchmark-results.json
-npm run benchmark:timeline -- --baseline /path/to/1.3.9/mikeryan --peers 2 --samples 5 --output docs/timeline-benchmark-pair.json
-npm run benchmark:feed -- --baseline /path/to/1.3.9/mikeryan --output docs/feed-benchmark-results.json
-npm run benchmark:down -- --baseline /path/to/1.3.9/mikeryan --output docs/down-benchmark-results.json
+npm run benchmark:timeline -- --baseline /path/to/1.3.10/mikeryan --peers 1 --samples 5 --output docs/timeline-benchmark-results.json
+npm run benchmark:timeline -- --baseline /path/to/1.3.10/mikeryan --peers 2 --samples 5 --output docs/timeline-benchmark-pair.json
+npm run benchmark:feed -- --baseline /path/to/1.3.10/mikeryan --output docs/feed-benchmark-results.json
+npm run benchmark:down -- --baseline /path/to/1.3.10/mikeryan --output docs/down-benchmark-results.json
 ```
 
 `benchmark:timeline` は同じ署名済み30件を「下」「上」「最新」で読み、最初の新規行、全30件、ボタンの再有効化、認証結果保存の各時点を区別する。1台・2台ともメモリ上の模擬リレーを使い、外部には接続しない。実ブラウザーの描画は含まない。`--samples` は1〜99の奇数。各試行で最終ID・順序・ボタン状態を検査する。
@@ -92,8 +105,8 @@ npm run benchmark:down -- --baseline /path/to/1.3.9/mikeryan --output docs/down-
 
 ```sh
 node --test tests/down-view-speed.test.js tests/feed-boundaries.test.js
-npm run benchmark:down -- --baseline /path/to/1.3.9/mikeryan --output /tmp/down-counts.json
-npm run benchmark:down-view -- --baseline /path/to/1.3.9/mikeryan --samples 5 --output /tmp/down-view.json
+npm run benchmark:down -- --baseline /path/to/1.3.10/mikeryan --output /tmp/down-counts.json
+npm run benchmark:down-view -- --baseline /path/to/1.3.10/mikeryan --samples 5 --output /tmp/down-view.json
 ```
 
 旧版ZIPの展開先を指定する。最初のベンチマークはリレー照会回数と取得IDを確認する。次のベンチマークは同一の署名済み投稿で最初の行追加と30件完了を区別する。要求間隔は本体の既定値を使い、NIP-05を無効にしたメモリ内の模擬リレーと簡易DOMで測定する。公開リレーの応答や画面の描画時間は含まない。NIP-05の遅延と、その間の取得・ミュート・画面変更は別途、応答完了を制御した自動テストで検査する。

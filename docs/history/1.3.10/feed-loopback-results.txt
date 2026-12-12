@@ -1,0 +1,17 @@
+PASS: Latest counts muted newest and oldest in three raw events
+PASS: Down continues from the hidden oldest event
+PASS: Up while scrolled reads the nearest three, all hidden
+PASS: Server refusal preserves the hidden edge and viewport
+PASS: Next Up passes a hidden page and keeps the reading position
+PASS: Up finishes the backlog in order with no duplicates
+PASS: Oldest loaded event determines Down after scrolling
+PASS: No new events leaves the timeline intact
+PASS: Late arrival in the boundary second survives an empty Up
+PASS: Up recovers a larger ID in a fully traversed second
+PASS: Latest resets both directions and returns to the start
+PASS: An entirely hidden Latest still establishes both boundaries
+PASS: Up after hidden Latest displays the next visible post
+PASS: Same-second Latest follows ascending event IDs
+PASS: Down inside the same second returns the next three IDs
+PASS: Down crosses the second with the final ID and two older notes
+RESULT: 16 feed transitions passed, 20 REQ/CLOSE pairs, 1 CLOSED, Node native WebSocket with fixture DOM

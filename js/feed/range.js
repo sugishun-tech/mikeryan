@@ -1,5 +1,5 @@
-import { LIMITS } from '../core/config.js?v=1.3.10';
-import { compareEvents, stableJSON } from '../core/utils.js?v=1.3.10';
+import { LIMITS } from '../core/config.js?v=1.3.11';
+import { compareEvents, stableJSON } from '../core/utils.js?v=1.3.11';
 
 const bounded = n => Math.min(LIMITS.maxPageLimit, n);
 

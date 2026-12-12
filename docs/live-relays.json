@@ -1,155 +1,313 @@
 {
-  "version": "1.3.10",
-  "browser": "Firefox 153.0",
-  "test": "Read-only, historical public events via a local WebSocket bridge to WSS. Controlled until timestamps, NIP-05 and remote images disabled, test public key mutes. Counts exclude one separate reference REQ per relay. No posts, IDs or keys stored in this report.",
-  "results": [
+  "date": "2026-12-12",
+  "conditions": "Firefox 153, global guest, actual public WSS via a local Python bridge accepting only REQ and CLOSE. Images and NIP-05 off. Historical cutoff is fixed within each relay and series. The two Down clicks are compared against 60 distinct IDs from a separate reference query. Each sample is a single trial. Browser-direct WSS to yabu.me failed here. No ID, content or public key retained.",
+  "series": [
     {
-      "relay": "wss://yabu.me/",
-      "referenceSample": 160,
-      "start": 1797076938,
-      "end": 1797078137,
-      "distinctIds": 140,
-      "actions": [
+      "conditions": "New Firefox context per version. A single external relay connection established before each comparison. Internal socket starts on click.",
+      "relays": [
         {
-          "direction": "latest",
-          "accepted": 30,
-          "displayed": 3,
-          "hidden": 27,
-          "inViewport": 3,
-          "orderAndIdsMatch": true,
-          "reqCumulative": 2,
-          "profileReqCumulative": 1,
-          "closeCumulative": 2
+          "domain": "yabu.me",
+          "until": 1797080415,
+          "expectedDistinctIDs": 60,
+          "matchingIdsAndVisibility": true,
+          "results": [
+            {
+              "version": "1.3.10",
+              "clicks": [
+                {
+                  "firstMs": 1435,
+                  "readyMs": 1435,
+                  "added": 30,
+                  "shown": 18,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 1
+                },
+                {
+                  "firstMs": 1156,
+                  "readyMs": 2333,
+                  "added": 30,
+                  "shown": 15,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 2
+                }
+              ]
+            },
+            {
+              "version": "1.3.11",
+              "clicks": [
+                {
+                  "firstMs": 601,
+                  "readyMs": 601,
+                  "added": 30,
+                  "shown": 18,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 1
+                },
+                {
+                  "firstMs": 303,
+                  "readyMs": 574,
+                  "added": 30,
+                  "shown": 15,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 2
+                }
+              ]
+            }
+          ]
         },
         {
-          "direction": "newer",
-          "accepted": 30,
-          "displayed": 6,
-          "hidden": 24,
-          "inViewport": 3,
-          "orderAndIdsMatch": true,
-          "reqCumulative": 7,
-          "profileReqCumulative": 3,
-          "closeCumulative": 7
-        },
-        {
-          "direction": "newer",
-          "accepted": 30,
-          "displayed": 0,
-          "hidden": 30,
-          "inViewport": 0,
-          "orderAndIdsMatch": true,
-          "reqCumulative": 9,
-          "profileReqCumulative": 3,
-          "closeCumulative": 9
-        },
-        {
-          "direction": "newer",
-          "accepted": 20,
-          "displayed": 2,
-          "hidden": 18,
-          "inViewport": 2,
-          "orderAndIdsMatch": true,
-          "reqCumulative": 11,
-          "profileReqCumulative": 4,
-          "closeCumulative": 11
-        },
-        {
-          "direction": "newer",
-          "accepted": 0,
-          "displayed": 0,
-          "hidden": 0,
-          "inViewport": 0,
-          "orderAndIdsMatch": true,
-          "reqCumulative": 12,
-          "profileReqCumulative": 4,
-          "closeCumulative": 12
-        },
-        {
-          "direction": "older",
-          "accepted": 30,
-          "displayed": 3,
-          "hidden": 27,
-          "inViewport": 0,
-          "orderAndIdsMatch": true,
-          "reqCumulative": 14,
-          "profileReqCumulative": 5,
-          "closeCumulative": 14
+          "domain": "relay-jp.nostr.wirednet.jp",
+          "until": 1797080418,
+          "expectedDistinctIDs": 60,
+          "matchingIdsAndVisibility": true,
+          "results": [
+            {
+              "version": "1.3.11",
+              "clicks": [
+                {
+                  "firstMs": 1309,
+                  "readyMs": 1309,
+                  "added": 30,
+                  "shown": 22,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 1
+                },
+                {
+                  "firstMs": 652,
+                  "readyMs": 1358,
+                  "added": 30,
+                  "shown": 25,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 2
+                }
+              ]
+            },
+            {
+              "version": "1.3.10",
+              "clicks": [
+                {
+                  "firstMs": 1908,
+                  "readyMs": 1908,
+                  "added": 30,
+                  "shown": 22,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 1
+                },
+                {
+                  "firstMs": 1176,
+                  "readyMs": 2377,
+                  "added": 30,
+                  "shown": 25,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 2
+                }
+              ]
+            }
+          ]
         }
       ]
     },
     {
-      "relay": "wss://relay-jp.nostr.wirednet.jp/",
-      "referenceSample": 160,
-      "start": 1797076699,
-      "end": 1797078137,
-      "distinctIds": 140,
-      "actions": [
+      "conditions": "New upstream WSS per version, opened after local WebSocket upgrade. Includes upstream setup latency, which can overlap request pacing. Diagnostic only.",
+      "relays": [
         {
-          "direction": "latest",
-          "accepted": 30,
-          "displayed": 12,
-          "hidden": 18,
-          "inViewport": 3,
-          "orderAndIdsMatch": true,
-          "reqCumulative": 2,
-          "profileReqCumulative": 1,
-          "closeCumulative": 2
+          "domain": "yabu.me",
+          "until": 1797080764,
+          "expectedDistinctIDs": 60,
+          "matchingIdsAndVisibility": true,
+          "results": [
+            {
+              "version": "1.3.10",
+              "clicks": [
+                {
+                  "firstMs": 5582,
+                  "readyMs": 5583,
+                  "added": 30,
+                  "shown": 18,
+                  "connectMs": 5052,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 1
+                },
+                {
+                  "firstMs": 1131,
+                  "readyMs": 2436,
+                  "added": 30,
+                  "shown": 12,
+                  "connectMs": 0,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 2
+                }
+              ]
+            },
+            {
+              "version": "1.3.11",
+              "clicks": [
+                {
+                  "firstMs": 6070,
+                  "readyMs": 6071,
+                  "added": 30,
+                  "shown": 18,
+                  "connectMs": 5428,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 1
+                },
+                {
+                  "firstMs": 206,
+                  "readyMs": 446,
+                  "added": 30,
+                  "shown": 12,
+                  "connectMs": 0,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 2
+                }
+              ]
+            }
+          ]
         },
         {
-          "direction": "newer",
-          "accepted": 30,
-          "displayed": 11,
-          "hidden": 19,
-          "inViewport": 3,
-          "orderAndIdsMatch": true,
-          "reqCumulative": 5,
-          "profileReqCumulative": 2,
-          "closeCumulative": 5
+          "domain": "relay-jp.nostr.wirednet.jp",
+          "until": 1797080805,
+          "expectedDistinctIDs": 60,
+          "matchingIdsAndVisibility": true,
+          "results": [
+            {
+              "version": "1.3.11",
+              "clicks": [
+                {
+                  "firstMs": 7538,
+                  "readyMs": 7538,
+                  "added": 30,
+                  "shown": 16,
+                  "connectMs": 6266,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 1
+                },
+                {
+                  "firstMs": 671,
+                  "readyMs": 1338,
+                  "added": 30,
+                  "shown": 19,
+                  "connectMs": 0,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 2
+                }
+              ]
+            },
+            {
+              "version": "1.3.10",
+              "clicks": [
+                {
+                  "firstMs": 6497,
+                  "readyMs": 6497,
+                  "added": 30,
+                  "shown": 16,
+                  "connectMs": 5151,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 1
+                },
+                {
+                  "firstMs": 1046,
+                  "readyMs": 2178,
+                  "added": 30,
+                  "shown": 19,
+                  "connectMs": 0,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "conditions": "Preconnection preference enabled in 1.3.11. Upstream WSS ready before click, zero client REQ before click. connectMs precedes readyMs and is excluded from that measure.",
+      "relays": [
+        {
+          "domain": "yabu.me",
+          "until": 1797080991,
+          "expectedDistinctIDs": 60,
+          "matchesReferenceIds": true,
+          "preconnect": true,
+          "requestsBeforeClick": 0,
+          "results": [
+            {
+              "version": "1.3.11",
+              "clicks": [
+                {
+                  "firstMs": 510,
+                  "readyMs": 511,
+                  "added": 30,
+                  "shown": 21,
+                  "connectMs": 5078,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 1
+                },
+                {
+                  "firstMs": 285,
+                  "readyMs": 587,
+                  "added": 30,
+                  "shown": 19,
+                  "connectMs": 0,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 2
+                }
+              ]
+            }
+          ]
         },
         {
-          "direction": "newer",
-          "accepted": 30,
-          "displayed": 16,
-          "hidden": 14,
-          "inViewport": 3,
-          "orderAndIdsMatch": true,
-          "reqCumulative": 9,
-          "profileReqCumulative": 4,
-          "closeCumulative": 9
-        },
-        {
-          "direction": "newer",
-          "accepted": 20,
-          "displayed": 11,
-          "hidden": 9,
-          "inViewport": 3,
-          "orderAndIdsMatch": true,
-          "reqCumulative": 11,
-          "profileReqCumulative": 5,
-          "closeCumulative": 11
-        },
-        {
-          "direction": "newer",
-          "accepted": 0,
-          "displayed": 0,
-          "hidden": 0,
-          "inViewport": 0,
-          "orderAndIdsMatch": true,
-          "reqCumulative": 12,
-          "profileReqCumulative": 5,
-          "closeCumulative": 12
-        },
-        {
-          "direction": "older",
-          "accepted": 30,
-          "displayed": 19,
-          "hidden": 11,
-          "inViewport": 0,
-          "orderAndIdsMatch": true,
-          "reqCumulative": 14,
-          "profileReqCumulative": 6,
-          "closeCumulative": 14
+          "domain": "relay-jp.nostr.wirednet.jp",
+          "until": 1797081015,
+          "expectedDistinctIDs": 60,
+          "matchesReferenceIds": true,
+          "preconnect": true,
+          "requestsBeforeClick": 0,
+          "results": [
+            {
+              "version": "1.3.11",
+              "clicks": [
+                {
+                  "firstMs": 1334,
+                  "readyMs": 1337,
+                  "added": 30,
+                  "shown": 20,
+                  "connectMs": 5665,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 1
+                },
+                {
+                  "firstMs": 599,
+                  "readyMs": 1319,
+                  "added": 30,
+                  "shown": 13,
+                  "connectMs": 0,
+                  "requestCount": 2,
+                  "profileRequests": 1,
+                  "click": 2
+                }
+              ]
+            }
+          ]
         }
       ]
     }

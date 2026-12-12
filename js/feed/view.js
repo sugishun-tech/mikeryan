@@ -1,7 +1,7 @@
-import { EventPager } from './pagination.js?v=1.3.10';
-import { chunks, compareEvents } from '../core/utils.js?v=1.3.10';
-import { el, button, busy, empty, avatar, toast } from '../ui/dom.js?v=1.3.10';
-import { local } from '../core/storage.js?v=1.3.10';
+import { EventPager } from './pagination.js?v=1.3.11';
+import { chunks, compareEvents } from '../core/utils.js?v=1.3.11';
+import { el, button, busy, empty, avatar, toast } from '../ui/dom.js?v=1.3.11';
+import { local } from '../core/storage.js?v=1.3.11';
 export function composer(app,parent=null){
   const area=el('textarea',{rows:3,placeholder:parent?'返信を投稿':'いまどうしてる？',maxLength:16000,'aria-label':parent?'返信本文':'投稿本文'});
   const draftKey=`draft:${app.session.pubkey}:${parent?.id??'post'}`;area.value=local.get(draftKey)??'';
@@ -23,9 +23,10 @@ export function composer(app,parent=null){
 }
 /** Scroll position is used only for layout. It never determines a relay filter. */
 export class FeedView {
-  constructor(app, host, {key, filters, notification=false, threadId=null, composerEnabled=false, moderate=true, beforeRead=null}) {
+  constructor(app, host, {key, filters, notification=false, threadId=null, composerEnabled=false, moderate=true, beforeRead=null, owner=null, muteFor=null}) {
     this.app=app; this.host=host; this.key=key; this.filters=filters;
     this.notification=notification; this.threadId=threadId; this.moderate=moderate;this.beforeRead=beforeRead;
+    this.ownerProfile=owner;this.muteFor=muteFor;
     this.dead=false; this.operation=null; this.visibleEvents=[]; this.nodes=new Map();
     this.renderedAuthors=new Map();
     this.ignoredReadRelays=null;this.readState=null;
@@ -66,7 +67,8 @@ export class FeedView {
     const ignored=this.ignoredReadRelays;
     const relays=this.app.repo.readRelays().filter(relay=>!ignored?.has(relay));
     if(!relays.length)return {events:[],complete:false,errors:[],ignored:[...(ignored?.values()??[])]};
-    const result=await this.app.repo.query(filters,{relays,retain:false,page:true});
+    const result=await this.app.repo.query(filters,{relays,retain:false,page:true,feed:true,muteFor:this.muteFor});
+    if(result.complete)this.muteFor=null;
     for(const resultIgnored of result.ignored??[])ignored?.set(resultIgnored.relay,resultIgnored);
     return result;
   }
@@ -172,11 +174,24 @@ export class FeedView {
     // Identity.refresh handles badges. Re-evaluate rows if a valid identity
     // now qualifies for an exception, even when it was hidden on a prior page.
     const {repo,settings}=this.app;
-    try { await repo.verifyProfiles(keys); }
+    let notified=false;
+    const onVerified=()=>{
+      notified=true;
+      // One slow or inaccessible NIP-05 domain must not hold all the other
+      // verified identities back. Reconcile at most once per animation frame.
+      if(!this.alive() || !this.moderate || !settings.value.allowVerifiedNip05)return;
+      this.refreshAfterRead=true;
+      if(this.readState || this.verificationFrame || keys.length===1)return;
+      this.verificationFrame=true;
+      const refresh=()=>{this.verificationFrame=false;if(!this.readState)this.refreshVerified();};
+      if(typeof requestAnimationFrame==='function')requestAnimationFrame(refresh);
+      else queueMicrotask(refresh);
+    };
+    try { await repo.verifyProfiles(keys,{onVerified}); }
     catch { result.details.push('一部のNIP-05を確認できませんでした'); }
     if(!this.alive())return;
     result.pending=false;
-    if(this.moderate && settings.value.allowVerifiedNip05 && keys.some(key=>repo.verification(key)?.state==='valid'))
+    if(!notified && this.moderate && settings.value.allowVerifiedNip05 && keys.some(key=>repo.verification(key)?.state==='valid'))
       this.refreshAfterRead=true;
     // A different read may have a tentative Latest page. Never expose it
     // or overwrite its status while waiting for that transaction to settle.
@@ -217,8 +232,12 @@ export class FeedView {
         await Promise.all(page.map(e=>this.app.repo.accept(e)));
         const candidates=page.filter(e=>this.candidate(e));
         let info;
-        const options={onCached:ready=>this.previewPage(readState,ready)};
-        try { info=candidates.length ? await this.app.repo.decorate(candidates,options) : {complete:true}; }
+        const owner=this.pager.complete ? this.ownerProfile : null;
+        const options={owner,onCached:ready=>this.previewPage(readState,ready)};
+        try {
+          info=candidates.length || owner ? await this.app.repo.decorate(candidates,options) : {complete:true};
+          if(owner && info.complete)this.ownerProfile=null;
+        }
         catch(error) { info={events:[],complete:false,errors:[{reason:error.message}]}; }
         // Unknown due to a failed metadata read is not a confirmed incomplete
         // profile. Keep the cursor retryable without changing any mute rules.

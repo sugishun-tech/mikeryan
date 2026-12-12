@@ -1,0 +1,26 @@
+PASS: Latest counts muted newest and oldest in three raw events
+PASS: Down continues from the hidden oldest event
+PASS: Up while scrolled reads the nearest three, all hidden
+PASS: Server refusal preserves the hidden edge and viewport
+PASS: Next Up passes a hidden page and keeps the reading position
+PASS: Up finishes the backlog in order with no duplicates
+PASS: Oldest loaded event determines Down after scrolling
+PASS: No new events leaves the timeline intact
+PASS: Late arrival in the boundary second survives an empty Up
+PASS: Up recovers a larger ID in a fully traversed second
+PASS: Latest resets both directions and returns to the start
+PASS: An entirely hidden Latest still establishes both boundaries
+PASS: Up after hidden Latest displays the next visible post
+PASS: Same-second Latest follows ascending event IDs
+PASS: Down inside the same second returns the next three IDs
+PASS: Down crosses the second with the final ID and two older notes
+PASS: Up near the top adds three notes
+PASS: Up mid-list retains the current card with a muted newest note
+PASS: Jump reveals the newest visible addition without another REQ
+RESULT: 19 feed transitions passed, 22 REQ/CLOSE pairs, 1 CLOSED, Chromium with real DOM layout
+PASS: Site limit of 30 takes precedence over legacy 80 on Latest
+PASS: First Up counts 30 including 20 mutes and preserves the reading position
+PASS: Jump reveals the newest unmuted addition without querying the relay
+PASS: Second Up advances by 30 completely hidden notes
+PASS: Final Up adds the remaining 20 including 10 mutes with no gap
+RESULT: 5 feed transitions passed, 7 REQ/CLOSE pairs, 0 CLOSED, Chromium with real DOM layout

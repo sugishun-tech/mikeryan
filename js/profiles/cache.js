@@ -1,12 +1,13 @@
-import { storagePrefix, LIMITS } from '../core/config.js?v=1.3.10';
-import { isHex, parseJSON, compareEvents } from '../core/utils.js?v=1.3.10';
-import { verifyEvent, validEventShape } from '../core/crypto.js?v=1.3.10';
+import { storagePrefix, LIMITS } from '../core/config.js?v=1.3.11';
+import { isHex, parseJSON, compareEvents } from '../core/utils.js?v=1.3.11';
+import { verifyEvent, validEventShape } from '../core/crypto.js?v=1.3.11';
 
+const encoder=new TextEncoder();
 export function validProfile(event) {
   const value = parseJSON(event?.content);
   return event?.kind === 0 && validEventShape(event) && value !== null &&
     typeof value === 'object' && !Array.isArray(value) &&
-    new TextEncoder().encode(JSON.stringify(event)).length <= LIMITS.eventBytes;
+    encoder.encode(JSON.stringify(event)).length <= LIMITS.eventBytes;
 }
 function browserStorage(name) {
   try { return globalThis[name]; } catch { return undefined; }
@@ -16,8 +17,9 @@ function validRecord(record, pubkey) {
 }
 export function profileVerification(record) {
   const v = record?.verification, event = record?.event;
+  if (!v) return null;
   const identifier = parseJSON(event?.content, {})?.nip05;
-  return v && v.eventId === event?.id && v.pubkey === event?.pubkey &&
+  return v.eventId === event?.id && v.pubkey === event?.pubkey &&
     v.identifier === identifier && ['valid','invalid','unknown'].includes(v.state) ? v : null;
 }
 
@@ -29,7 +31,7 @@ export class ProfileCache {
   constructor({name = `${storagePrefix()}profiles`, indexedDB = browserStorage('indexedDB'),
     localStorage = browserStorage('localStorage'), onError = () => {}, verify = verifyEvent} = {}) {
     this.name = name; this.idb = indexedDB; this.local = localStorage; this.onError = onError;
-    this.verify = verify; this.memory = new Map(); this.dbPromise = null;
+    this.verify = verify; this.memory = new Map(); this.dbPromise = null; this.batch=null;
     this.rejected = new Set(); this.failed = false; this.mode = indexedDB ? 'indexeddb' : localStorage ? 'localstorage' : 'memory';
     this.stats = {hits:0, misses:0, writes:0, failures:0};
   }
@@ -63,16 +65,47 @@ export class ProfileCache {
     }).catch(error => { this.idb = null; this.mode = this.local ? 'localstorage' : 'memory'; this.warn(error); return null; });
     return this.dbPromise;
   }
+  // Concurrent authors on one page can share a transaction, without a
+  // batching timer. An overlapping key or mode change starts a new one so
+  // a refresh observes a previous write before choosing which record wins.
+  access(db, pubkey, update=null) {
+    const mode=update?'readwrite':'readonly';
+    let batch=this.batch;
+    if(!batch || batch.db!==db || batch.mode!==mode ||
+       batch.items.size>=LIMITS.page || batch.items.has(pubkey)){
+      const tx=db.transaction('profiles',mode), store=tx.objectStore('profiles');
+      const items=new Map();
+      batch=this.batch={db,mode,store,items};
+      queueMicrotask(()=>{if(this.batch===batch)this.batch=null;});
+      tx.onabort=()=>{
+        const error=tx.error ?? new Error('プロフィールの保存領域で処理が中断されました');
+        for(const item of items.values())item.reject(error);
+      };
+      if(update)tx.oncomplete=()=>{
+        for(const item of items.values())item.resolve(item.record);
+      };
+    }
+    return new Promise((resolve,reject)=>{
+      const item={resolve,reject};
+      batch.items.set(pubkey,item);
+      const req=batch.store.get(pubkey);
+      req.onerror=()=>reject(req.error);
+      req.onsuccess=()=>{
+        // Start verification of each disk read as soon as it arrives.
+        if(!update){resolve(req.result);return;}
+        try {
+          item.record=update(req.result);
+          batch.store.put(item.record);
+        } catch(error){reject(error);}
+      };
+    });
+  }
   async raw(pubkey) {
     // A failed-write fallback must not hide a newer explicit refresh committed
     // by another tab. Compare the two records whenever storage is available.
     try {
       const db = await this.database();
-      if (db) return this.current(pubkey,await new Promise((resolve, reject) => {
-        const tx = db.transaction('profiles','readonly'), req = tx.objectStore('profiles').get(pubkey);
-        req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
-        tx.onabort = () => reject(tx.error ?? new Error('プロフィールの読み込みが中断されました'));
-      }));
+      if (db) return this.current(pubkey,await this.access(db,pubkey));
       if (this.local) return this.current(pubkey,parseJSON(this.local.getItem(`${this.name}:${pubkey}`)));
     } catch(error) {
       if (!this.memory.has(pubkey)) throw error;
@@ -101,12 +134,9 @@ export class ProfileCache {
     let chosen = incoming;
     try {
       const db = await this.database();
-      if (db) chosen = await new Promise((resolve,reject) => {
-        const tx = db.transaction('profiles','readwrite'), store = tx.objectStore('profiles'), req = store.get(event.pubkey);
-        let record;
-        req.onsuccess = () => { record = choose(this.current(event.pubkey,req.result)); chosen = record; store.put(record); };
-        tx.oncomplete = () => resolve(record); tx.onabort = () => reject(tx.error ?? new Error('プロフィールの保存が中断されました'));
-        tx.onerror = () => {};
+      if (db) chosen = await this.access(db,event.pubkey,stored=>{
+        chosen=choose(this.current(event.pubkey,stored));
+        return chosen;
       });
       else {
         // Keep read/compare/write synchronous in the non-IDB path too. An

@@ -1,22 +1,22 @@
-import { APP_NAME } from './core/config.js?v=1.3.10';
-import { nostrReference, referenceHref } from './content/references.js?v=1.3.10';
-import { Storage } from './core/storage.js?v=1.3.10';
-import { Settings } from './settings/store.js?v=1.3.10';
-import { NetworkClient } from './network/client.js?v=1.3.10';
-import { Session } from './auth/session.js?v=1.3.10';
-import { Repository } from './core/repository.js?v=1.3.10';
-import { Nip05 } from './profiles/nip05.js?v=1.3.10';
-import { Social } from './social/service.js?v=1.3.10';
-import { Moderation } from './feed/moderation.js?v=1.3.10';
-import { Identity } from './ui/identity.js?v=1.3.10';
-import { Posts } from './ui/posts.js?v=1.3.10';
-import { Router, profileHref, threadHref } from './core/router.js?v=1.3.10';
-import { FeedView, feedFilters, composer } from './feed/view.js?v=1.3.10';
-import { ProfileView } from './profiles/view.js?v=1.3.10';
-import { settingsView } from './settings/view.js?v=1.3.10';
-import { el, button, busy, icon, avatar, loading, empty, toast } from './ui/dom.js?v=1.3.10';
-import { parentId, stableJSON, matchesFilter } from './core/utils.js?v=1.3.10';
-import { decodeKey } from './core/nip19.js?v=1.3.10';
+import { APP_NAME } from './core/config.js?v=1.3.11';
+import { nostrReference, referenceHref } from './content/references.js?v=1.3.11';
+import { Storage } from './core/storage.js?v=1.3.11';
+import { Settings } from './settings/store.js?v=1.3.11';
+import { NetworkClient } from './network/client.js?v=1.3.11';
+import { Session } from './auth/session.js?v=1.3.11';
+import { Repository } from './core/repository.js?v=1.3.11';
+import { Nip05 } from './profiles/nip05.js?v=1.3.11';
+import { Social } from './social/service.js?v=1.3.11';
+import { Moderation } from './feed/moderation.js?v=1.3.11';
+import { Identity } from './ui/identity.js?v=1.3.11';
+import { Posts } from './ui/posts.js?v=1.3.11';
+import { Router, profileHref, threadHref } from './core/router.js?v=1.3.11';
+import { FeedView, feedFilters, composer } from './feed/view.js?v=1.3.11';
+import { ProfileView } from './profiles/view.js?v=1.3.11';
+import { settingsView } from './settings/view.js?v=1.3.11';
+import { el, button, busy, icon, avatar, loading, empty, toast } from './ui/dom.js?v=1.3.11';
+import { parentId, stableJSON, matchesFilter } from './core/utils.js?v=1.3.11';
+import { decodeKey } from './core/nip19.js?v=1.3.11';
 class App {
   async start(){
     this.settings=new Settings();await this.settings.load();this.storage=new Storage();
@@ -58,17 +58,19 @@ class App {
     const form=el('form',{},el('div',{class:'dialog-header'},el('h2',{},'ユーザー・投稿を検索'),button('閉じる',()=>dialog.close(),'text-button')),input,submit);
     form.addEventListener('submit',event=>{event.preventDefault();submit.click();});dialog.append(form);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();input.focus();
   }
-  async ensureMutes(){
+  async ensureMutes(feed=false){
     const key=this.session.pubkey, generation=this.repo.generation;
     if(!key || this.mutesGeneration===generation)return;
-    await this.repo.replacement(10000,key,{required:true});
+    const mutes=this.repo.replacement(10000,key,{required:true,feed});
+    if(feed)this.repo.flushReadyBatch();
+    await mutes;
     if(key===this.session.pubkey && generation===this.repo.generation)this.mutesGeneration=generation;
   }
   async ensureAccount(){
     const key=this.session.pubkey;if(!key)return;
     if(this.accountKey!==key){
       this.accountKey=key;
-      const job=this.social.loadAccount().catch(error=>{
+      const job=this.social.loadAccount({feed:true}).catch(error=>{
         if(this.accountReady===job)this.accountKey=null;throw error;
       }).finally(()=>{if(this.accountReady===job)this.updateAccount();});
       this.accountReady=job;
@@ -102,7 +104,26 @@ class App {
       else{
         const filters=feedFilters(this,route.view);
         const key=route.view==='home'?`home:${this.session.pubkey}:${stableJSON([...this.social.following].sort())}`:route.view==='notifications'?`notifications:${this.session.pubkey}`:route.view;
-        const feed=new FeedView(this,host,{key,filters,notification:route.view==='notifications',composerEnabled:route.view!=='notifications',beforeRead:async()=>{await this.ensureAccount();return feedFilters(this,route.view);}});await feed.init();if(token!==this.routeToken)return;
+        // Only Home depends on the contact list. With a single relay the
+        // first global/notification page can include the public mute filter.
+        // Multiple relays must still confirm mutes independently of any peer
+        // that refuses the post kind.
+        const owner=this.session.pubkey,home=route.view==='home';
+        const muteFor=owner && !home && this.repo.readRelays().length===1 ? owner : null;
+        const feed=new FeedView(this,host,{key,filters,owner,muteFor,
+          notification:route.view==='notifications',composerEnabled:route.view!=='notifications',
+          beforeRead:async()=>{
+            if(home)await this.ensureAccount();
+            else if(owner && !muteFor)await this.ensureMutes(true);
+            return feedFilters(this,route.view);
+          }});
+        await feed.init();if(token!==this.routeToken)return;
+        if(this.settings.value.preconnectRelays){
+          this.preparedRelays??=new Set();
+          const relays=this.repo.readRelays().filter(url=>!this.preparedRelays.has(url));
+          for(const url of relays)this.preparedRelays.add(url);
+          if(relays.length)void this.network.preconnect({relays,gap:this.settings.value.requestGapMs}).catch(()=>{});
+        }
         this.onPosted=event=>{if(feed.pager.baseFilters.some(f=>matchesFilter(event,f)))return feed.insert(event);};
       }
     }catch(e){if(token===this.routeToken){host.replaceChildren(empty('読み込みに失敗しました',e.message));host.append(button('もう一度試す',()=>void this.render(route),'button secondary'));}}

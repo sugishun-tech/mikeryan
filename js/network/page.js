@@ -1,16 +1,26 @@
-import { LIMITS } from '../core/config.js?v=1.3.10';
-import { sortEvents } from '../core/utils.js?v=1.3.10';
+import { LIMITS } from '../core/config.js?v=1.3.11';
+import { sortEvents } from '../core/utils.js?v=1.3.11';
 
 /** A short EOSE is not proof that the requested interval was exhausted.
  * Probe below it before merging with another relay's older data. Repairs are
  * inclusive at the last second; never step past an unresolved same-second cap.
  * All data here belongs only to the current, explicit query.
  */
-export async function readPage(connection, filter, checks) {
-  const query = f => connection.query([f], checks);
+export async function readPage(connection, filter, checks, pace, muteFor) {
+  const query = f => connection.query([f], checks, pace);
   let events = [];
   try {
-    events = sortEvents(await query(filter));
+    let mutes;
+    if(muteFor){
+      // These sets are disjoint. Establish both before accepting a page.
+      // A partial/first-filter-only relay must never imply an empty mute list.
+      const required={kinds:[10000],authors:[muteFor],limit:1};
+      const mixed=await connection.query([filter,required],checks,pace);
+      mutes=mixed.filter(e=>e.kind===10000 && e.pubkey===muteFor);
+      if(!mutes.length)mutes=await query(required);
+      events=sortEvents(mixed.filter(e=>e.kind!==10000));
+    }
+    if(!events.length)events = sortEvents(await query(filter));
     let exhausted = !events.length, blocked = false, boundaryUncertain = false;
     const target = filter.limit;
     if (events.length && events.length < target) {
@@ -54,10 +64,12 @@ export async function readPage(connection, filter, checks) {
     // A bounded continuation can also reach the requested lower second on
     // its last repair. Carry that fact to the pager even when the loop ends.
     if (tail && tail.created_at === filter.since && events.length < target) boundaryUncertain = true;
-    return {events, source: {filter, count: events.length, exhausted, blocked, boundaryUncertain,
+    return {events, ...(muteFor?{mutes}:{}), source: {filter, count: events.length, exhausted, blocked, boundaryUncertain,
       oldest: tail ? {id: tail.id, created_at: tail.created_at} : null}};
   } catch (error) {
-    error.partial = sortEvents([...events, ...(error.partial ?? [])]);
+    // A partial mixed result contains neither a confirmed page nor a
+    // confirmed mute list. Do not pass either into the ordinary event path.
+    error.partial = muteFor ? [] : sortEvents([...events, ...(error.partial ?? [])]);
     throw error;
   }
 }

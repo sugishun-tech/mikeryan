@@ -1,0 +1,790 @@
+{
+  "node": "v24.24.0",
+  "peers": 2,
+  "samples": 5,
+  "requestGapMs": 1200,
+  "nipDelayMs": 400,
+  "conditions": "Medians, 30 existing rows and the same 30 new signed notes across all actions. In-process relays with identical data, production FeedView.read, event verification and moderation, simulated DOM and profile store. 20 known authors means 10 cold lookups and one simulated 400 ms NIP-05 response. With all profiles known, NIP-05 is off. firstMs ends on the first render with new rows, rowsMs on all 30 new rows, readyMs when read resolves with enabled buttons, settledMs after verification has also been stored. REQ includes profiles. No external network, card content, browser layout or paint.",
+  "records": [
+    {
+      "action": "newer",
+      "version": "1.3.9",
+      "known": 20,
+      "firstRows": 20,
+      "firstMs": 40.86,
+      "rowsMs": 1230.35,
+      "readyMs": 1230.47,
+      "settledMs": 1632.37,
+      "req": 4,
+      "noteChecks": 31,
+      "nip05": 1,
+      "samples": [
+        {
+          "firstRows": 20,
+          "firstMs": 40.86,
+          "rowsMs": 1243.16,
+          "readyMs": 1244.47,
+          "settledMs": 1649,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 40.75,
+          "rowsMs": 1236.22,
+          "readyMs": 1236.47,
+          "settledMs": 1637.51,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 41.28,
+          "rowsMs": 1228.74,
+          "readyMs": 1228.89,
+          "settledMs": 1630.16,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 32.72,
+          "rowsMs": 1226.57,
+          "readyMs": 1226.72,
+          "settledMs": 1628.63,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 88.25,
+          "rowsMs": 1230.35,
+          "readyMs": 1230.47,
+          "settledMs": 1632.37,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        }
+      ]
+    },
+    {
+      "action": "newer",
+      "version": "1.3.10",
+      "known": 20,
+      "firstRows": 20,
+      "firstMs": 48.55,
+      "rowsMs": 1232.58,
+      "readyMs": 1232.77,
+      "settledMs": 1633.51,
+      "req": 4,
+      "noteChecks": 31,
+      "nip05": 1,
+      "samples": [
+        {
+          "firstRows": 20,
+          "firstMs": 62.62,
+          "rowsMs": 1243.65,
+          "readyMs": 1244.6,
+          "settledMs": 1646.42,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 48.55,
+          "rowsMs": 1234.92,
+          "readyMs": 1235.21,
+          "settledMs": 1635.65,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 37.75,
+          "rowsMs": 1227.3,
+          "readyMs": 1227.61,
+          "settledMs": 1628.37,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 36.89,
+          "rowsMs": 1232.58,
+          "readyMs": 1232.77,
+          "settledMs": 1633.51,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 50.74,
+          "rowsMs": 1223.22,
+          "readyMs": 1223.45,
+          "settledMs": 1624.22,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        }
+      ]
+    },
+    {
+      "action": "older",
+      "version": "1.3.9",
+      "known": 20,
+      "firstRows": 20,
+      "firstMs": 34.8,
+      "rowsMs": 1227.72,
+      "readyMs": 1227.85,
+      "settledMs": 1630.12,
+      "req": 4,
+      "noteChecks": 31,
+      "nip05": 1,
+      "samples": [
+        {
+          "firstRows": 20,
+          "firstMs": 36.16,
+          "rowsMs": 1236.36,
+          "readyMs": 1236.5,
+          "settledMs": 1637.42,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 34.8,
+          "rowsMs": 1221.9,
+          "readyMs": 1222.04,
+          "settledMs": 1622.72,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 33.53,
+          "rowsMs": 1224.63,
+          "readyMs": 1224.79,
+          "settledMs": 1628.94,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 44.01,
+          "rowsMs": 1227.72,
+          "readyMs": 1227.85,
+          "settledMs": 1630.12,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 34.79,
+          "rowsMs": 1237.38,
+          "readyMs": 1238.05,
+          "settledMs": 1638.94,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        }
+      ]
+    },
+    {
+      "action": "older",
+      "version": "1.3.10",
+      "known": 20,
+      "firstRows": 20,
+      "firstMs": 59.47,
+      "rowsMs": 1234.3,
+      "readyMs": 1234.44,
+      "settledMs": 1634.62,
+      "req": 4,
+      "noteChecks": 31,
+      "nip05": 1,
+      "samples": [
+        {
+          "firstRows": 20,
+          "firstMs": 104.25,
+          "rowsMs": 1230.32,
+          "readyMs": 1230.47,
+          "settledMs": 1630.68,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 32.81,
+          "rowsMs": 1234.47,
+          "readyMs": 1234.68,
+          "settledMs": 1635.33,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 34.21,
+          "rowsMs": 1222.3,
+          "readyMs": 1222.43,
+          "settledMs": 1623.67,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 59.47,
+          "rowsMs": 1234.3,
+          "readyMs": 1234.44,
+          "settledMs": 1634.62,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 110.19,
+          "rowsMs": 1234.66,
+          "readyMs": 1234.78,
+          "settledMs": 1635.71,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        }
+      ]
+    },
+    {
+      "action": "latest",
+      "version": "1.3.9",
+      "known": 20,
+      "firstRows": 20,
+      "firstMs": 33.74,
+      "rowsMs": 1221.2,
+      "readyMs": 1221.33,
+      "settledMs": 1623.16,
+      "req": 4,
+      "noteChecks": 31,
+      "nip05": 1,
+      "samples": [
+        {
+          "firstRows": 20,
+          "firstMs": 81.42,
+          "rowsMs": 1221.95,
+          "readyMs": 1222.2,
+          "settledMs": 1623.86,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 32.33,
+          "rowsMs": 1221.2,
+          "readyMs": 1221.33,
+          "settledMs": 1623.16,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 33.74,
+          "rowsMs": 1220.93,
+          "readyMs": 1221.12,
+          "settledMs": 1621.56,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 36.81,
+          "rowsMs": 1220.34,
+          "readyMs": 1220.58,
+          "settledMs": 1622.4,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 30.3,
+          "rowsMs": 1225.84,
+          "readyMs": 1226,
+          "settledMs": 1626.33,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        }
+      ]
+    },
+    {
+      "action": "latest",
+      "version": "1.3.10",
+      "known": 20,
+      "firstRows": 20,
+      "firstMs": 39.78,
+      "rowsMs": 1222.83,
+      "readyMs": 1222.96,
+      "settledMs": 1624.67,
+      "req": 4,
+      "noteChecks": 31,
+      "nip05": 1,
+      "samples": [
+        {
+          "firstRows": 20,
+          "firstMs": 50.76,
+          "rowsMs": 1224.02,
+          "readyMs": 1224.21,
+          "settledMs": 1627.3,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 30.04,
+          "rowsMs": 1221.13,
+          "readyMs": 1221.27,
+          "settledMs": 1624.67,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 40.72,
+          "rowsMs": 1232.26,
+          "readyMs": 1232.44,
+          "settledMs": 1633.98,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 39.76,
+          "rowsMs": 1222.79,
+          "readyMs": 1222.92,
+          "settledMs": 1624.54,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        },
+        {
+          "firstRows": 20,
+          "firstMs": 39.78,
+          "rowsMs": 1222.83,
+          "readyMs": 1222.96,
+          "settledMs": 1624.28,
+          "req": 4,
+          "noteChecks": 31,
+          "nip05": 1
+        }
+      ]
+    },
+    {
+      "action": "newer",
+      "version": "1.3.9",
+      "known": 30,
+      "firstRows": 30,
+      "firstMs": 33.43,
+      "rowsMs": 33.43,
+      "readyMs": 33.56,
+      "settledMs": 33.56,
+      "req": 2,
+      "noteChecks": 31,
+      "nip05": 0,
+      "samples": [
+        {
+          "firstRows": 30,
+          "firstMs": 36.83,
+          "rowsMs": 36.83,
+          "readyMs": 36.93,
+          "settledMs": 36.93,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 33.43,
+          "rowsMs": 33.43,
+          "readyMs": 33.56,
+          "settledMs": 33.56,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 33.07,
+          "rowsMs": 33.07,
+          "readyMs": 33.1,
+          "settledMs": 33.11,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 48.98,
+          "rowsMs": 48.98,
+          "readyMs": 49.02,
+          "settledMs": 49.02,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 33.02,
+          "rowsMs": 33.02,
+          "readyMs": 33.05,
+          "settledMs": 33.06,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        }
+      ]
+    },
+    {
+      "action": "newer",
+      "version": "1.3.10",
+      "known": 30,
+      "firstRows": 30,
+      "firstMs": 34.77,
+      "rowsMs": 34.77,
+      "readyMs": 34.82,
+      "settledMs": 34.83,
+      "req": 2,
+      "noteChecks": 31,
+      "nip05": 0,
+      "samples": [
+        {
+          "firstRows": 30,
+          "firstMs": 42.18,
+          "rowsMs": 42.18,
+          "readyMs": 42.27,
+          "settledMs": 42.27,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 33.99,
+          "rowsMs": 33.99,
+          "readyMs": 34.05,
+          "settledMs": 34.05,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 34.77,
+          "rowsMs": 34.77,
+          "readyMs": 34.82,
+          "settledMs": 34.83,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 40.42,
+          "rowsMs": 40.42,
+          "readyMs": 40.46,
+          "settledMs": 40.46,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 32.31,
+          "rowsMs": 32.31,
+          "readyMs": 32.4,
+          "settledMs": 32.4,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        }
+      ]
+    },
+    {
+      "action": "older",
+      "version": "1.3.9",
+      "known": 30,
+      "firstRows": 30,
+      "firstMs": 44.51,
+      "rowsMs": 44.51,
+      "readyMs": 44.55,
+      "settledMs": 44.55,
+      "req": 2,
+      "noteChecks": 31,
+      "nip05": 0,
+      "samples": [
+        {
+          "firstRows": 30,
+          "firstMs": 33.4,
+          "rowsMs": 33.4,
+          "readyMs": 33.51,
+          "settledMs": 33.52,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 48.04,
+          "rowsMs": 48.04,
+          "readyMs": 48.28,
+          "settledMs": 48.29,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 32.39,
+          "rowsMs": 32.39,
+          "readyMs": 32.42,
+          "settledMs": 32.42,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 47.74,
+          "rowsMs": 47.74,
+          "readyMs": 47.77,
+          "settledMs": 47.77,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 44.51,
+          "rowsMs": 44.51,
+          "readyMs": 44.55,
+          "settledMs": 44.55,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        }
+      ]
+    },
+    {
+      "action": "older",
+      "version": "1.3.10",
+      "known": 30,
+      "firstRows": 30,
+      "firstMs": 41.98,
+      "rowsMs": 41.98,
+      "readyMs": 42.02,
+      "settledMs": 42.03,
+      "req": 2,
+      "noteChecks": 31,
+      "nip05": 0,
+      "samples": [
+        {
+          "firstRows": 30,
+          "firstMs": 53.41,
+          "rowsMs": 53.41,
+          "readyMs": 53.46,
+          "settledMs": 53.46,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 31.29,
+          "rowsMs": 31.29,
+          "readyMs": 31.4,
+          "settledMs": 31.4,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 41.25,
+          "rowsMs": 41.25,
+          "readyMs": 41.32,
+          "settledMs": 41.32,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 41.98,
+          "rowsMs": 41.98,
+          "readyMs": 42.02,
+          "settledMs": 42.03,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 49.35,
+          "rowsMs": 49.35,
+          "readyMs": 49.39,
+          "settledMs": 49.39,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        }
+      ]
+    },
+    {
+      "action": "latest",
+      "version": "1.3.9",
+      "known": 30,
+      "firstRows": 30,
+      "firstMs": 46.57,
+      "rowsMs": 46.57,
+      "readyMs": 46.61,
+      "settledMs": 46.61,
+      "req": 2,
+      "noteChecks": 31,
+      "nip05": 0,
+      "samples": [
+        {
+          "firstRows": 30,
+          "firstMs": 53.17,
+          "rowsMs": 53.17,
+          "readyMs": 53.27,
+          "settledMs": 53.27,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 46.57,
+          "rowsMs": 46.57,
+          "readyMs": 46.61,
+          "settledMs": 46.61,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 43.07,
+          "rowsMs": 43.07,
+          "readyMs": 43.11,
+          "settledMs": 43.11,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 48.83,
+          "rowsMs": 48.83,
+          "readyMs": 48.87,
+          "settledMs": 48.87,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 42.99,
+          "rowsMs": 42.99,
+          "readyMs": 43.02,
+          "settledMs": 43.02,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        }
+      ]
+    },
+    {
+      "action": "latest",
+      "version": "1.3.10",
+      "known": 30,
+      "firstRows": 30,
+      "firstMs": 51.36,
+      "rowsMs": 51.36,
+      "readyMs": 51.4,
+      "settledMs": 51.41,
+      "req": 2,
+      "noteChecks": 31,
+      "nip05": 0,
+      "samples": [
+        {
+          "firstRows": 30,
+          "firstMs": 51.36,
+          "rowsMs": 51.36,
+          "readyMs": 51.4,
+          "settledMs": 51.41,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 54.85,
+          "rowsMs": 54.85,
+          "readyMs": 54.89,
+          "settledMs": 54.89,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 38.91,
+          "rowsMs": 38.91,
+          "readyMs": 38.95,
+          "settledMs": 38.95,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 41.66,
+          "rowsMs": 41.66,
+          "readyMs": 41.7,
+          "settledMs": 41.7,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        },
+        {
+          "firstRows": 30,
+          "firstMs": 60.86,
+          "rowsMs": 60.86,
+          "readyMs": 60.89,
+          "settledMs": 60.9,
+          "req": 2,
+          "noteChecks": 31,
+          "nip05": 0
+        }
+      ]
+    }
+  ]
+}

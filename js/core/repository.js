@@ -1,8 +1,8 @@
-import { matchesReference, referenceKey } from '../content/references.js?v=1.3.10';
-import { Emitter, chunks, compareEvents, isHex, latest, matchesFilter, parseJSON, sortEvents, stableJSON, unique } from './utils.js?v=1.3.10';
-import { LIMITS } from './config.js?v=1.3.10';
-import { ProfileCache, validProfile } from '../profiles/cache.js?v=1.3.10';
-import { compactLatestFilters } from '../network/profile-batch.js?v=1.3.10';
+import { matchesReference, referenceKey } from '../content/references.js?v=1.3.11';
+import { Emitter, chunks, compareEvents, isHex, latest, matchesFilter, parseJSON, sortEvents, stableJSON, unique } from './utils.js?v=1.3.11';
+import { LIMITS } from './config.js?v=1.3.11';
+import { ProfileCache, validProfile } from '../profiles/cache.js?v=1.3.11';
+import { compactLatestFilters } from '../network/profile-batch.js?v=1.3.11';
 
 const emptyResult = () => ({events: [], complete: true, errors: []});
 const relayScope = relays => stableJSON(unique(relays).sort());
@@ -68,7 +68,7 @@ export class Repository extends Emitter {
     this.emit('replace',{key:`0:${event.pubkey}`,event});
   }
   verification(pubkey) { return this.profileRecords.get(pubkey)?.verification ?? null; }
-  async verifyProfiles(pubkeys,{fresh=false}={}) {
+  async verifyProfiles(pubkeys,{fresh=false,onVerified}={}) {
     if (!this.verifier || !this.settings.value.verifyNip05) return;
     await Promise.all(unique(pubkeys).filter(isHex).map(async key=>{
       const record=this.profileRecords.get(key);
@@ -76,15 +76,19 @@ export class Repository extends Emitter {
       const identifier=this.parseProfile(record.event).nip05;
       if (!identifier || typeof identifier !== 'string') return;
       const id=record.event.id, pendingKey=`verify:${id}:${fresh}`;
-      if (this.pending.has(pendingKey)) return this.pending.get(pendingKey);
-      const job=(async()=>{
-        const status=await this.verifier.verify(identifier,key);
-        if(this.profileRecords.get(key)?.event.id!==id)return;
-        const verification={...status,eventId:id,pubkey:key,identifier};
-        const saved=await this.profileCache.put(record.event,{verification});
-        if(this.profileRecords.get(key)?.event.id===id)this.installProfile(saved);
-      })().finally(()=>this.pending.delete(pendingKey));
-      this.pending.set(pendingKey,job);return job;
+      let job=this.pending.get(pendingKey);
+      if(!job){
+        job=(async()=>{
+          const status=await this.verifier.verify(identifier,key);
+          if(this.profileRecords.get(key)?.event.id!==id)return;
+          const verification={...status,eventId:id,pubkey:key,identifier};
+          const saved=await this.profileCache.put(record.event,{verification});
+          if(this.profileRecords.get(key)?.event.id===id)this.installProfile(saved);
+        })().finally(()=>this.pending.delete(pendingKey));
+        this.pending.set(pendingKey,job);
+      }
+      await job;
+      if(this.profileRecords.get(key)?.event.id===id && this.verification(key)?.state==='valid')onVerified?.(key);
     }));
   }
   readRelays(all = false) { const s = this.settings.value; return [...(all ? s.relays : s.relays.slice(0, s.readRelayCount))]; }
@@ -101,9 +105,18 @@ export class Repository extends Emitter {
       }
     }
   }
-  async query(filters, {all = false, retain = true, relays = this.readRelays(all), profileBatch = false, page = false} = {}) {
+  async query(filters, {all = false, retain = true, relays = this.readRelays(all), profileBatch = false, page = false, feed = false, muteFor = null} = {}) {
     const generation = this.generation;
-    const result = await this.network.query({relays, filters, profileBatch, page, gap: this.settings.value.requestGapMs});
+    const result = await this.network.query({relays, filters, profileBatch, page, gap: this.settings.value.requestGapMs,
+      ...(feed && this.settings.value.fastFeed ? {fastFeed:true}:{}), ...(muteFor ? {muteFor}:{})});
+    if(muteFor && result.complete){
+      if(generation!==this.generation || !confirmedReplacement(result) || !Array.isArray(result.mutes))
+        throw new Error('公開ミュートの確認が完了しなかったため、読み込みを中止しました');
+      for(const event of result.mutes){
+        if(event.kind!==10000 || event.pubkey!==muteFor)throw new Error('公開ミュートの応答が不正です');
+        await this.accept(event);
+      }
+    }
     if (retain && generation === this.generation) await Promise.all(result.events.map(e => this.accept(e)));
     if (result.errors?.length) this.emit('warning', result.errors.map(e => `${e.relay}: ${e.reason}`).join('\n'));
     return result;
@@ -160,19 +173,19 @@ export class Repository extends Emitter {
   }
 
   /** The profile path and the feed decoration path share in-progress reads. */
-  async replacementRead(kind, pubkey, {all = false, fresh = false, required = false} = {}) {
+  async replacementRead(kind, pubkey, {all = false, fresh = false, required = false, feed = false} = {}) {
     if (!isHex(pubkey)) return Promise.reject(new Error('公開鍵が不正です'));
     const relays = this.readRelays(all);
     if (kind === 0) await this.cachedProfiles([pubkey]);
-    return this.readAfterCache(kind,pubkey,relays,{all,fresh,required});
+    return this.readAfterCache(kind,pubkey,relays,{all,fresh,required,feed});
   }
-  readAfterCache(kind, pubkey, relays, {all=false, fresh=false, required=false}={}) {
+  readAfterCache(kind, pubkey, relays, {all=false, fresh=false, required=false, feed=false}={}) {
     // Writes/all-relay reads must NEVER be satisfied from session metadata.
     const known = kind === 0 && !fresh && !all && !required ? this.knownProfile(pubkey, relays) : null;
     if (known) return Promise.resolve({...emptyResult(), events: [known]});
     const key = `replace:${this.generation}:${relayScope(relays)}:${kind}:${pubkey}:${fresh}:${required}`;
     if (this.pending.has(key)) return this.pending.get(key);
-    const promise = this.batchQuery([{kinds: [kind], authors: [pubkey], limit: 1}], relays, {fresh})
+    const promise = this.batchQuery([{kinds: [kind], authors: [pubkey], limit: 1}], relays, {fresh,feed})
       .finally(() => this.pending.delete(key));
     this.pending.set(key, promise); return promise;
   }
@@ -182,12 +195,17 @@ export class Repository extends Emitter {
     // An absent/failed forced read is not replaced with an old response.
     return latest(result.events.filter(e => e.kind === kind && e.pubkey === pubkey));
   }
-  batchQuery(filters, relays = this.readRelays(), {fresh=false}={}) {
+  batchQuery(filters, relays = this.readRelays(), {fresh=false,feed=false}={}) {
     if (!filters.length) return Promise.resolve(emptyResult());
     return new Promise(resolve => {
-      this.batchQueue.push({filters, relays, fresh, generation: this.generation, resolve});
+      this.batchQueue.push({filters, relays, fresh, feed, generation: this.generation, resolve});
       if (!this.batchTimer) this.batchTimer = setTimeout(() => void this.flushBatch(), 60);
     });
+  }
+  flushReadyBatch() {
+    if(!this.batchTimer)return;
+    clearTimeout(this.batchTimer);
+    void this.flushBatch();
   }
   async flushBatch() {
     const queue = this.batchQueue; this.batchQueue = []; this.batchTimer = null;
@@ -202,7 +220,7 @@ export class Repository extends Emitter {
       try {
         if(generation!==this.generation){for(const item of group)item.resolve({...emptyResult(),complete:false});return;}
         const filters = compactLatestFilters(group.flatMap(item => item.filters));
-        const result = await this.query(filters, {relays, profileBatch: true, retain: false});
+        const result = await this.query(filters, {relays, profileBatch: true, retain: false, feed:group.every(item=>item.feed)});
         if (generation === this.generation) {
           await Promise.all(result.events.map(event => this.accept(event)));
           // An explicit successful refresh may replace only the requested profiles.
@@ -234,6 +252,7 @@ export class Repository extends Emitter {
   /** Load only the metadata needed to display this page's authors. */
   async decorate(events, options) {
     const authors = unique(events.map(e => e.pubkey)).filter(isHex);
+    if(isHex(options?.owner) && !authors.includes(options.owner))authors.push(options.owner);
     const progressive = typeof options?.onCached === 'function';
     const generation = this.generation;
     if (authors.some(key=>!this.profileRecords.has(key))) {
@@ -252,12 +271,8 @@ export class Repository extends Emitter {
     if (missing.length) {
       if (progressive && profiles.length) options.onCached(events.filter(e=>this.profileRecords.has(e.pubkey)));
       const relays = this.readRelays();
-      const reads = missing.map(author=>this.readAfterCache(0,author,relays));
-      if (progressive && this.batchTimer) {
-        // The whole page is already queued. Don't wait out the 60 ms window.
-        clearTimeout(this.batchTimer);
-        void this.flushBatch();
-      }
+      const reads = missing.map(author=>this.readAfterCache(0,author,relays,{feed:progressive}));
+      if (progressive)this.flushReadyBatch();
       results = await Promise.all(reads);
       for (const result of results) profiles.push(...result.events);
     }

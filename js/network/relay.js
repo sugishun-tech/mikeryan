@@ -1,6 +1,6 @@
-import { LIMITS } from '../core/config.js?v=1.3.10';
-import { matchesFilter, nowSeconds, sleep } from '../core/utils.js?v=1.3.10';
-import { verifyEvent, validEventShape, eventSizeLimit, isPublicList } from '../core/crypto.js?v=1.3.10';
+import { LIMITS } from '../core/config.js?v=1.3.11';
+import { matchesFilter, nowSeconds, sleep } from '../core/utils.js?v=1.3.11';
+import { verifyEvent, validEventShape, eventSizeLimit, isPublicList } from '../core/crypto.js?v=1.3.11';
 
 const encoder = new TextEncoder();
 /** A refusal applies to this operation, not to every kind on this relay. */
@@ -30,6 +30,9 @@ export class RelayConnection {
     this.url = url; this.storage = storage; this.socketFactory = socketFactory; this.verify = verify;
     this.gap = gap; this.timeout = timeout; this.socket = null; this.connecting = null;
     this.queue = Promise.resolve(); this.queued = 0; this.lastSent = 0; this.sequence = 0; this.epoch = 0;
+    // Per-connection budget, shared across tabs and clicks. At most three
+    // intervals of credit, and only for explicit feed reads. No extra sockets.
+    this.feedDue = 0; this.lastFast = false;
     this.cancelConnect = null;
     this.pending = new Map(); this.idleTimer = null; this.challenge = null;
     this.health = { until: 0, failures: 0, reason: '' };
@@ -48,15 +51,25 @@ export class RelayConnection {
     this.health = { failures: this.health.failures + 1, reason, until: Date.now() + cooldownFor(reason, this.health.failures + 1), ignored };
     try { await this.storage.set(`health:${this.url}`, this.health, 86400000); } catch { /* Cooldown still applies in this connection. */ }
   }
-  async succeeded() { this.health = { until: 0, failures: 0, reason: '' }; try { await this.storage.delete(`health:${this.url}`); } catch {} }
-  enqueue(task, { allowAuth = false } = {}) {
+  async succeeded() {
+    // Do not touch storage on the normal path, or erase a different tab's cooldown.
+    if (!this.health.failures && !this.health.until && !this.health.reason) return;
+    this.health = { until: 0, failures: 0, reason: '' };
+    try { await this.storage.delete(`health:${this.url}`); } catch {}
+  }
+  nextSend(fast, gap) {
+    const earliest=this.lastSent+gap;
+    if(!fast || !this.lastFast || gap!==this.lastGap)return earliest;
+    return Math.max(this.lastSent+Math.min(200,gap),this.feedDue-3*gap);
+  }
+  enqueue(task, { allowAuth = false, fast = false, gap = this.gap } = {}) {
     if (this.queued >= 30) return Promise.reject(new RelayError('通信待ちが多いため、この操作を中断しました', this.url));
     this.queued++; const epoch = this.epoch;
     const run = this.queue.then(async () => {
       await this.ready;
       if (epoch !== this.epoch) throw new RelayError('error: 接続を終了しました', this.url);
       if (this.health.until > Date.now() && !allowAuth) throw new RelayError(`${this.health.reason}（${Math.ceil((this.health.until - Date.now()) / 1000)}秒休止中）`, this.url, [], {ignored: this.health.ignored === true});
-      const delay = this.lastSent + this.gap - Date.now();
+      const delay = this.nextSend(fast,gap) - Date.now();
       if (delay > 0) await sleep(delay);
       if (epoch !== this.epoch) throw new RelayError('error: 接続を終了しました', this.url);
       return task();
@@ -88,10 +101,16 @@ export class RelayConnection {
     }).catch(async error => { if (!error.cancelled) await this.penalize(error.message); throw error; }).finally(() => { this.connecting = null; this.cancelConnect = null; });
     return this.connecting;
   }
-  send(message) {
+  send(message, fast=false, gap=this.gap) {
     if (this.socket?.readyState !== 1) throw new RelayError('error: 接続されていません', this.url);
     const text = JSON.stringify(message); this.stats.sentBytes += encoder.encode(text).length;
-    if (message[0] !== 'CLOSE') this.lastSent = Date.now();
+    if (message[0] !== 'CLOSE') {
+      this.lastSent = Date.now();
+      // An intervening ordinary request must not refill the burst budget.
+      this.feedDue = (gap===this.lastGap ? Math.max(this.feedDue,this.lastSent) : this.lastSent)+gap;
+      this.lastGap = gap;
+      this.lastFast = fast;
+    }
     this.socket.send(text);
   }
   onMessage(raw) {
@@ -137,7 +156,7 @@ export class RelayConnection {
     result.then(valid=>{if(!valid)discard();},discard);
     return result;
   }
-  query(filters, checks) {
+  query(filters, checks, {fast=false,gap=this.gap}={}) {
     return this.enqueue(async () => {
       await this.connect();
       return new Promise((resolve, reject) => {
@@ -187,10 +206,10 @@ export class RelayConnection {
             });
           }
         });
-        try { this.send(['REQ', id, ...filters]); this.stats.requests++; }
+        try { this.send(['REQ', id, ...filters],fast,gap); this.stats.requests++; }
         catch (e) { void finish(e.message); }
       });
-    });
+    },{fast,gap});
   }
   publish(event, auth = false) {
     return this.enqueue(async () => {

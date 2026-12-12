@@ -1,4 +1,4 @@
-// node scripts/benchmark-timeline.mjs --baseline /path/to/1.3.8/mikeryan --samples 5 [--output report.json]
+// node scripts/benchmark-timeline.mjs --baseline /path/to/1.3.10/mikeryan --samples 5 [--output report.json]
 // Same signed target page for Up, Down and Latest. No external requests.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -133,5 +133,5 @@ const records=runs.map(({impl,action,mixed,times})=>{
 });
 console.table(records.map(({samples,...row})=>row));
 if(output)fs.writeFileSync(output,JSON.stringify({node:process.version,peers:relays.length,samples:count,requestGapMs:gap,nipDelayMs:nipDelay,
-  conditions:'Medians, 30 existing rows and the same 30 new signed notes across all actions. In-process relays with identical data, production FeedView.read, event verification and moderation, simulated DOM and profile store. 20 known authors means 10 cold lookups and one simulated 400 ms NIP-05 response. With all profiles known, NIP-05 is off. firstMs ends on the first render with new rows, rowsMs on all 30 new rows, readyMs when read resolves with enabled buttons, settledMs after verification has also been stored. REQ includes profiles. No external network, card content, browser layout or paint.',
+  conditions:'Each release uses its default feed pacing. Medians, 30 existing rows and the same 30 new signed notes across all actions. In-process relays with identical data, production FeedView.read, event verification and moderation, simulated DOM and profile store. 20 known authors means 10 cold lookups and one simulated 400 ms NIP-05 response. With all profiles known, NIP-05 is off. firstMs ends on the first render with new rows, rowsMs on all 30 new rows, readyMs when read resolves with enabled buttons, settledMs after verification has also been stored. REQ includes profiles. No external network, card content, browser layout or paint.',
   records},null,2)+'\n');

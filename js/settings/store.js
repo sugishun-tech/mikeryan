@@ -1,6 +1,6 @@
-import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.10';
-import { local } from '../core/storage.js?v=1.3.10';
-import { Emitter, lines, normalizeRelay, parseJSON, unique, isHex, parseMuteRule } from '../core/utils.js?v=1.3.10';
+import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.11';
+import { local } from '../core/storage.js?v=1.3.11';
+import { Emitter, lines, normalizeRelay, parseJSON, unique, isHex, parseMuteRule } from '../core/utils.js?v=1.3.11';
 const array = (v, fallback = []) => Array.isArray(v) ? v : fallback;
 function parseBatchSize(value) {
   if (typeof value === 'string' && /^\d+$/.test(value.trim())) value = Number(value);
@@ -13,7 +13,7 @@ export function validateSettings(input = {}) {
       throw new Error(`${key} は文字列の配列で指定してください`);
     }
   }
-  for (const key of ['hideIncompleteProfiles','loadImages','verifyNip05','allowVerifiedNip05']) {
+  for (const key of ['hideIncompleteProfiles','loadImages','verifyNip05','allowVerifiedNip05','fastFeed','preconnectRelays']) {
     if (key in input && typeof input[key] !== 'boolean') throw new Error(`${key} は true または false で指定してください`);
   }
   for (const key of ['readRelayCount','requestGapMs']) {
@@ -31,6 +31,8 @@ export function validateSettings(input = {}) {
     batchSize,
     readRelayCount: Math.max(1, Math.min(relays.length, Math.floor(Number(merged.readRelayCount) || 2))),
     requestGapMs: Math.max(800, Math.min(10000, Math.floor(Number(merged.requestGapMs) || 1200))),
+    fastFeed: input.fastFeed ?? (Number(merged.requestGapMs)===DEFAULTS.requestGapMs),
+    preconnectRelays: merged.preconnectRelays,
     // A blank line in JSON has the same meaning as in the settings form.
     // RegExp('') would otherwise hide every unverified author.
     muteDisplayNamePatterns: array(merged.muteDisplayNamePatterns).filter(s=>s.trim()),
@@ -118,6 +120,9 @@ export class Settings extends Emitter {
           if(size!==null && size!==legacySize){
             try {
               const previous=validateSettings(old.relays?old:{...site,...old});
+              // Older migrated settings predate the two connection preferences.
+              if(!Object.hasOwn(value,'fastFeed'))delete previous.fastFeed;
+              if(!Object.hasOwn(value,'preconnectRelays'))delete previous.preconnectRelays;
               if(JSON.stringify(previous)===this.lastSaved){
                 this.legacyFallback=legacySize;
                 value={...value,batchSize:size};
@@ -126,7 +131,7 @@ export class Settings extends Emitter {
             } catch {}
           }
         } else {
-          value={...DEFAULTS,...site,...value};
+          value={...site,...value};
           if(size!==null)value.batchSize=size;
         }
       }

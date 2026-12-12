@@ -1,5 +1,5 @@
-import { Storage } from '../core/storage.js?v=1.3.10';
-import { RelayPool } from './pool.js?v=1.3.10';
+import { Storage } from '../core/storage.js?v=1.3.11';
+import { RelayPool } from './pool.js?v=1.3.11';
 export class NetworkClient {
   constructor() { this.worker = null; this.localPool = null; this.pending = new Map(); this.counter = 0; this.mode = 'starting'; this.ready = this.init(); }
   fallback(error, worker = this.worker) {
@@ -15,7 +15,7 @@ export class NetworkClient {
   async init() {
     if (typeof SharedWorker !== 'undefined') {
       try {
-        const worker = this.worker = new SharedWorker(new URL('./shared-worker.js?v=1.3.10', import.meta.url), { type: 'module', name: 'mikeryan-1.3.10' });
+        const worker = this.worker = new SharedWorker(new URL('./shared-worker.js?v=1.3.11', import.meta.url), { type: 'module', name: 'mikeryan-1.3.11' });
         worker.onerror = event => { event?.preventDefault?.(); this.fallback(new Error('共有通信処理が停止しました。操作を再試行してください'), worker); };
         worker.port.onmessageerror = () => this.fallback(new Error('共有通信処理の応答を読み取れませんでした。操作を再試行してください'), worker);
         worker.port.onmessage = ({ data }) => {
@@ -41,6 +41,7 @@ export class NetworkClient {
   }
   async call(method, payload) { await this.ready; return this.worker ? this.rpc(method, payload) : this.localPool[method](payload); }
   query(payload) { return this.call('query', payload); }
+  preconnect(payload) { return this.call('preconnect', payload); }
   publish(payload) { return this.call('publish', payload); }
   async stats() { return { ...await this.call('stats'), mode: this.mode }; }
   authInfo(payload) { return this.call('authInfo', payload); }

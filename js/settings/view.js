@@ -1,8 +1,8 @@
-import { APP_NAME, DEFAULTS, LIMITS } from '../core/config.js?v=1.3.10';
-import { el, button, busy, field, toast } from '../ui/dom.js?v=1.3.10';
-import { lines } from '../core/utils.js?v=1.3.10';
-import { validateSettings } from './store.js?v=1.3.10';
-import { isRetryableDelivery } from '../social/delivery.js?v=1.3.10';
+import { APP_NAME, DEFAULTS, LIMITS } from '../core/config.js?v=1.3.11';
+import { el, button, busy, field, toast } from '../ui/dom.js?v=1.3.11';
+import { lines } from '../core/utils.js?v=1.3.11';
+import { validateSettings } from './store.js?v=1.3.11';
+import { isRetryableDelivery } from '../social/delivery.js?v=1.3.11';
 export async function settingsView(app,host){
   app.settings.currentBatchSize?.();
   const s=app.settings.value,form=el('form',{class:'settings-form'}),inputs={};
@@ -15,6 +15,12 @@ export async function settingsView(app,host){
   form.append(el('p',{class:'help'},'読み取りは指定した台数だけ、書き込みは全リレーへ1回ずつ送信します。未対応kindや利用条件による拒否はそのリレーを飛ばして続け、再送対象から外します。'));
   add('readRelayCount','読み取りリレー数','input',{type:'number',min:1,max:LIMITS.relays,required:true});
   add('requestGapMs','同じリレーへの要求間隔（ミリ秒）','input',{type:'number',min:800,max:10000,step:1,required:true});
+  inputs.fastFeed=el('input',{type:'checkbox',name:'fastFeed',checked:s.fastFeed});
+  form.append(el('label',{class:'checkbox-field'},inputs.fastFeed,'手動のタイムライン取得を高速化'),
+    el('p',{class:'help'},'最初の最大4要求を最短200ミリ秒間隔で送る。続けて読むと上の設定間隔に戻る。オフなら毎回設定間隔を空ける。リレーが混雑する場合はオフにする。'));
+  inputs.preconnectRelays=el('input',{type:'checkbox',name:'preconnectRelays',checked:s.preconnectRelays});
+  form.append(el('label',{class:'checkbox-field'},inputs.preconnectRelays,'読み取りリレーに事前接続する'),
+    el('p',{class:'help'},'ホーム・グローバル・通知を開くと、読み取り先ごとに一度だけ接続を開始する。投稿はボタンを押すまで取得しない。接続先にはIPアドレスや接続時刻が伝わる。初期値はオフ。'));
   add('batchSize','1回の取得件数','input',{type:'number',name:'batchSize',min:1,max:LIMITS.page,step:1,required:true});
   form.append(el('p',{class:'help'},`「上」「下」「最新」で取得する件数（1〜${LIMITS.page}件、初期値${DEFAULTS.batchSize}件）。ミュートなどで非表示になる投稿も1件に数える。`));
   form.append(el('h2',{},'表示・ミュート'));

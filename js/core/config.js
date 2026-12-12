@@ -1,10 +1,12 @@
 export const APP_NAME = '舞久雷庵';
-export const VERSION = '1.3.10';
+export const VERSION = '1.3.11';
 export const DEFAULTS = Object.freeze({
   relays: ['wss://relay-jp.nostr.wirednet.jp/', 'wss://yabu.me/'],
   batchSize: 30,
   readRelayCount: 2,
   requestGapMs: 1200,
+  fastFeed: true,
+  preconnectRelays: false,
   muteDisplayNamePatterns: [],
   muteContentPatterns: ['https', 'nostr\\:', '#', '^[^ぁ-ゖァ-ヶ]*$'],
   mutedPubkeys: [],

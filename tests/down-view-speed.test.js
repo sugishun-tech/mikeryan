@@ -368,3 +368,24 @@ test('Each feed click freezes its effective size, then picks up a changed count 
   assert.equal(view.lastResult.limit,8);
   assert.equal(view.lastResult.page.length,8);
 });
+
+test('NIP-05 posts appear as soon as their own check passes even when another domain is pending',async t=>{
+  const {view,repo,profile,render}=setup(t);
+  profile(1);render([note(1)],true);
+  const a=gate(),b=gate();
+  for(const n of [2,3]){
+    repo.installProfile({event:{id:key(900+n),kind:0,pubkey:key(n),content:JSON.stringify({nip05:n+'@example.com'})}});
+  }
+  repo.profileCache.put=async(event,{verification})=>({event,verification});
+  repo.verifier={verify:async(s,author)=>(author===key(2)?a:b).waiting};
+  repo.network={query:async()=>({complete:true,events:[note(2,2),note(3,3)],errors:[]})};
+  await view.read('older');
+  assert.deepEqual(visibleIds(view),[1]);
+  a.release({state:'valid'});await idle();
+  assert.deepEqual(visibleIds(view),[1,2]);
+  assert.match(view.status.textContent,/確認中/);
+  b.release({state:'unknown'});await idle();
+  assert.deepEqual(visibleIds(view),[1,2]);
+  assert.doesNotMatch(view.status.textContent,/確認中/);
+  assert.equal(view.pager.edge('older').id,key(3));
+});

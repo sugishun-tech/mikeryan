@@ -1,8 +1,8 @@
-import { relayEntries, relayListTags, changeRelayTags } from '../profiles/relay-list.js?v=1.3.10';
-import { APP_NAME, OUTBOX_RETENTION, storagePrefix } from '../core/config.js?v=1.3.10';
-import { Emitter, compareEvents, isHex, latest, nowSeconds, normalizeRelay, parseJSON, replyTags, unique } from '../core/utils.js?v=1.3.10';
-import { ReactionReplies } from './reaction-replies.js?v=1.3.10';
-import { isRetryableDelivery, normalizeDelivery } from './delivery.js?v=1.3.10';
+import { relayEntries, relayListTags, changeRelayTags } from '../profiles/relay-list.js?v=1.3.11';
+import { APP_NAME, OUTBOX_RETENTION, storagePrefix } from '../core/config.js?v=1.3.11';
+import { Emitter, compareEvents, isHex, latest, nowSeconds, normalizeRelay, parseJSON, replyTags, unique } from '../core/utils.js?v=1.3.11';
+import { ReactionReplies } from './reaction-replies.js?v=1.3.11';
+import { isRetryableDelivery, normalizeDelivery } from './delivery.js?v=1.3.11';
 const pubkeys = event => unique((event?.tags ?? []).filter(t=>t[0]==='p' && isHex(t[1])).map(t=>t[1]));
 const REACTION_REPLY = Symbol('notification reaction reply');
 const checkOutgoing = (event, permission) => { if (event.kind === 7 && permission !== REACTION_REPLY) throw new Error('いいねの送信は通知のリアクション専用ボタンから行ってください'); };
@@ -15,10 +15,15 @@ export class Social extends Emitter {
     this.repo.on('replace',({event})=>{if(event.pubkey===this.session.pubkey && event.kind===3){this.following=new Set(pubkeys(event));this.followingKnown=true;this.emit('following',this.following);}});
   }
   beginView() { this.following=new Set();this.followingKnown=false;this.emit('following',this.following);this.reactionReplies.beginView(); }
-  async loadAccount() {
+  async loadAccount({feed=false}={}) {
     const key=this.session.pubkey;if(!key)return;
     const generation=this.repo.generation;
-    const [contacts]=await Promise.all([this.repo.replacement(3,key,{required:true}),this.repo.replacement(10000,key,{required:true}),this.repo.profile(key)]);
+    // Home needs both lists. The owner's profile is decorative and can
+    // share the page's metadata REQ instead of delaying the post query.
+    const lists=[this.repo.replacement(3,key,{required:true,feed}),this.repo.replacement(10000,key,{required:true,feed})];
+    if(feed)this.repo.flushReadyBatch();
+    else lists.push(this.repo.profile(key));
+    const [contacts]=await Promise.all(lists);
     if(this.session.pubkey!==key||generation!==this.repo.generation)return;
     this.following=new Set(pubkeys(latest([contacts,this.repo.replacements?.get(`3:${key}`)])));this.followingKnown=true;this.emit('following',this.following);
   }

@@ -1,0 +1,6 @@
+PASS 153.0 preconnect False fast True handshake 500ms, ready 842 ms, REQ gap 203 ms, 30 raw, 24 visible, 1 socket
+PASS 153.0 preconnect True fast True handshake 500ms, ready 271 ms, REQ gap 193 ms, 30 raw, 24 visible, 1 socket
+PASS 153.0 preconnect True fast False handshake 500ms, ready 1435 ms, REQ gap 1305 ms, 30 raw, 24 visible, 1 socket
+PASS 143.0.7499.0 preconnect False fast True handshake 500ms, ready 791 ms, REQ gap 199 ms, 30 raw, 24 visible, 1 socket
+PASS 143.0.7499.0 preconnect True fast True handshake 500ms, ready 242 ms, REQ gap 201 ms, 30 raw, 24 visible, 1 socket
+PASS 143.0.7499.0 preconnect True fast False handshake 500ms, ready 1285 ms, REQ gap 1200 ms, 30 raw, 24 visible, 1 socket

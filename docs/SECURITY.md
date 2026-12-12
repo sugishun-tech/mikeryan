@@ -52,6 +52,13 @@ omit events rather than freeze the UI indefinitely.
 
 ## Privacy and retained state
 
+Preconnection is off by default. If enabled, visiting Home, Global or Notifications
+can open a WebSocket to each configured read relay before any click. A relay can
+observe the address, origin and timing of that connection. This step sends no
+subscription, authentication event or public key. Manual reads can combine the
+first page and the signed-in user's public mute-list lookup in a single request.
+
+
 Profile images and NIP-05 requests reveal your IP and requested identity to their hosts; both can be disabled. Relays see queries and writes. Manual NIP-42 authentication discloses the signing public key to that relay. There is no telemetry.
 
 Fetched posts, lists, pages, relays and reactions are not retained as a general

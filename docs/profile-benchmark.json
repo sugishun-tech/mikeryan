@@ -1,0 +1,269 @@
+{
+  "conditions": "30 signed profiles, fresh IndexedDB in each run. Cold miss, write, then read with re-verification. Times in ms. Tx counts transactions. Alternating order, 2 warmups omitted, 7 measurements each.",
+  "trials": {
+    "firefox 153.0": {
+      "1.3.10": [
+        {
+          "open": 5,
+          "miss": 3,
+          "missTx": 30,
+          "write": 29,
+          "writeTx": 30,
+          "read": 36,
+          "readTx": 30
+        },
+        {
+          "open": 6,
+          "miss": 4,
+          "missTx": 30,
+          "write": 24,
+          "writeTx": 30,
+          "read": 48,
+          "readTx": 30
+        },
+        {
+          "open": 6,
+          "miss": 4,
+          "missTx": 30,
+          "write": 27,
+          "writeTx": 30,
+          "read": 31,
+          "readTx": 30
+        },
+        {
+          "open": 4,
+          "miss": 3,
+          "missTx": 30,
+          "write": 22,
+          "writeTx": 30,
+          "read": 29,
+          "readTx": 30
+        },
+        {
+          "open": 4,
+          "miss": 3,
+          "missTx": 30,
+          "write": 20,
+          "writeTx": 30,
+          "read": 35,
+          "readTx": 30
+        },
+        {
+          "open": 3,
+          "miss": 8,
+          "missTx": 30,
+          "write": 21,
+          "writeTx": 30,
+          "read": 47,
+          "readTx": 30
+        },
+        {
+          "open": 4,
+          "miss": 4,
+          "missTx": 30,
+          "write": 22,
+          "writeTx": 30,
+          "read": 34,
+          "readTx": 30
+        }
+      ],
+      "1.3.11": [
+        {
+          "open": 4,
+          "miss": 5,
+          "missTx": 1,
+          "write": 7,
+          "writeTx": 1,
+          "read": 58,
+          "readTx": 1
+        },
+        {
+          "open": 8,
+          "miss": 6,
+          "missTx": 1,
+          "write": 11,
+          "writeTx": 1,
+          "read": 58,
+          "readTx": 1
+        },
+        {
+          "open": 3,
+          "miss": 3,
+          "missTx": 1,
+          "write": 14,
+          "writeTx": 1,
+          "read": 37,
+          "readTx": 1
+        },
+        {
+          "open": 3,
+          "miss": 2,
+          "missTx": 1,
+          "write": 7,
+          "writeTx": 1,
+          "read": 30,
+          "readTx": 1
+        },
+        {
+          "open": 3,
+          "miss": 3,
+          "missTx": 1,
+          "write": 6,
+          "writeTx": 1,
+          "read": 30,
+          "readTx": 1
+        },
+        {
+          "open": 8,
+          "miss": 8,
+          "missTx": 1,
+          "write": 6,
+          "writeTx": 1,
+          "read": 38,
+          "readTx": 1
+        },
+        {
+          "open": 3,
+          "miss": 4,
+          "missTx": 1,
+          "write": 7,
+          "writeTx": 1,
+          "read": 35,
+          "readTx": 1
+        }
+      ]
+    },
+    "chromium 143.0.7499.0": {
+      "1.3.10": [
+        {
+          "open": 0.599999999627471,
+          "miss": 1.699999999254942,
+          "missTx": 30,
+          "write": 14.5,
+          "writeTx": 30,
+          "read": 35.600000001490116,
+          "readTx": 30
+        },
+        {
+          "open": 0.6999999992549419,
+          "miss": 2,
+          "missTx": 30,
+          "write": 15.600000001490116,
+          "writeTx": 30,
+          "read": 35.5,
+          "readTx": 30
+        },
+        {
+          "open": 0.599999999627471,
+          "miss": 1.800000000745058,
+          "missTx": 30,
+          "write": 18,
+          "writeTx": 30,
+          "read": 35.59999999962747,
+          "readTx": 30
+        },
+        {
+          "open": 3,
+          "miss": 2,
+          "missTx": 30,
+          "write": 21.700000001117587,
+          "writeTx": 30,
+          "read": 36.59999999962747,
+          "readTx": 30
+        },
+        {
+          "open": 0.8000000007450581,
+          "miss": 1.8999999985098839,
+          "missTx": 30,
+          "write": 15.600000001490116,
+          "writeTx": 30,
+          "read": 34.19999999925494,
+          "readTx": 30
+        },
+        {
+          "open": 0.8000000007450581,
+          "miss": 1.900000000372529,
+          "missTx": 30,
+          "write": 20.199999999254942,
+          "writeTx": 30,
+          "read": 35.40000000037253,
+          "readTx": 30
+        },
+        {
+          "open": 1.699999999254942,
+          "miss": 1.900000000372529,
+          "missTx": 30,
+          "write": 12.799999998882413,
+          "writeTx": 30,
+          "read": 35,
+          "readTx": 30
+        }
+      ],
+      "1.3.11": [
+        {
+          "open": 0.8000000007450581,
+          "miss": 0.900000000372529,
+          "missTx": 1,
+          "write": 3.699999999254942,
+          "writeTx": 1,
+          "read": 46.59999999962747,
+          "readTx": 1
+        },
+        {
+          "open": 1.200000001117587,
+          "miss": 0.900000000372529,
+          "missTx": 1,
+          "write": 4,
+          "writeTx": 1,
+          "read": 34,
+          "readTx": 1
+        },
+        {
+          "open": 0.900000000372529,
+          "miss": 1,
+          "missTx": 1,
+          "write": 3.699999999254942,
+          "writeTx": 1,
+          "read": 34.20000000111759,
+          "readTx": 1
+        },
+        {
+          "open": 0.599999999627471,
+          "miss": 1,
+          "missTx": 1,
+          "write": 3.199999999254942,
+          "writeTx": 1,
+          "read": 32.09999999962747,
+          "readTx": 1
+        },
+        {
+          "open": 0.599999999627471,
+          "miss": 1.300000000745058,
+          "missTx": 1,
+          "write": 3.300000000745058,
+          "writeTx": 1,
+          "read": 31.299999998882413,
+          "readTx": 1
+        },
+        {
+          "open": 0.6000000014901161,
+          "miss": 0.7999999988824129,
+          "missTx": 1,
+          "write": 2.599999999627471,
+          "writeTx": 1,
+          "read": 28.90000000037253,
+          "readTx": 1
+        },
+        {
+          "open": 0.6999999992549419,
+          "miss": 0.900000000372529,
+          "missTx": 1,
+          "write": 3.800000000745058,
+          "writeTx": 1,
+          "read": 29.399999998509884,
+          "readTx": 1
+        }
+      ]
+    }
+  }
+}

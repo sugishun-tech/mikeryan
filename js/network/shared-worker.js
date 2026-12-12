@@ -1,8 +1,8 @@
-import { Storage } from '../core/storage.js?v=1.3.10';
-import { RelayPool } from './pool.js?v=1.3.10';
+import { Storage } from '../core/storage.js?v=1.3.11';
+import { RelayPool } from './pool.js?v=1.3.11';
 const storage = new Storage();
 const pool = new RelayPool(storage);
-const allowed = new Set(['query', 'publish', 'stats', 'authInfo', 'authenticate']);
+const allowed = new Set(['query', 'preconnect', 'publish', 'stats', 'authInfo', 'authenticate']);
 self.onconnect = event => {
   const port = event.ports[0];
   port.onmessage = async ({ data }) => {
