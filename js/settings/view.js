@@ -1,8 +1,8 @@
-import { APP_NAME, DEFAULTS } from '../core/config.js?v=1.3.6';
-import { el, button, busy, field, toast, empty } from '../ui/dom.js?v=1.3.6';
-import { lines, normalizeRelay } from '../core/utils.js?v=1.3.6';
-import { local } from '../core/storage.js?v=1.3.6';
-import { isRetryableDelivery } from '../social/delivery.js?v=1.3.6';
+import { APP_NAME, DEFAULTS, LIMITS } from '../core/config.js?v=1.3.7';
+import { el, button, busy, field, toast } from '../ui/dom.js?v=1.3.7';
+import { lines } from '../core/utils.js?v=1.3.7';
+import { validateSettings } from './store.js?v=1.3.7';
+import { isRetryableDelivery } from '../social/delivery.js?v=1.3.7';
 export async function settingsView(app,host){
   const s=app.settings.value,form=el('form',{class:'settings-form'}),inputs={};
   const add=(key,label,tag='input',attrs={})=>{const input=el(tag,{...attrs,value:Array.isArray(s[key])?s[key].join('\n'):s[key]});inputs[key]=input;form.append(field(label,input));return input;};
@@ -12,25 +12,30 @@ export async function settingsView(app,host){
   form.append(el('h2',{},'リレー・通信'));
   add('relays','リレー（1行に1つ・上から読み取りに使用）','textarea',{rows:5,spellcheck:false,required:true});
   form.append(el('p',{class:'help'},'読み取りは指定した台数だけ、書き込みは全リレーへ1回ずつ送信します。未対応kindや利用条件による拒否はそのリレーを飛ばして続け、再送対象から外します。'));
-  add('readRelayCount','読み取りリレー数','input',{type:'number',min:1,max:12});
-  add('requestGapMs','同じリレーへの要求間隔（ミリ秒）','input',{type:'number',min:800,max:10000,step:100});
-  form.append(el('p',{class:'help'},'投稿の読み込みは1回につき最大30件です。'));
+  add('readRelayCount','読み取りリレー数','input',{type:'number',min:1,max:LIMITS.relays,required:true});
+  add('requestGapMs','同じリレーへの要求間隔（ミリ秒）','input',{type:'number',min:800,max:10000,step:1,required:true});
+  add('batchSize','1回の取得件数','input',{type:'number',name:'batchSize',min:1,max:LIMITS.page,step:1,required:true});
+  form.append(el('p',{class:'help'},`「上」「下」「最新」で取得する件数（1〜${LIMITS.page}件、初期値${DEFAULTS.batchSize}件）。ミュートなどで非表示になる投稿も1件に数える。`));
   form.append(el('h2',{},'表示・ミュート'));
   const select=el('select',{},...Object.entries({light:'ライト',dark:'ダーク',auto:'システム設定'}).map(([value,label])=>el('option',{value,selected:s.theme===value},label)));inputs.theme=select;form.append(field('テーマ',select));
-  for(const [key,label]of Object.entries({loadImages:'プロフィール画像を読み込む',verifyNip05:'NIP-05を検証して認証マークを表示',allowVerifiedNip05:'nip-05は無条件許可',hideIncompleteProfiles:'name / display_name が揃わない投稿者を非表示にする'})){
+  for(const [key,label]of Object.entries({loadImages:'プロフィール画像を読み込む',verifyNip05:'NIP-05を検証して認証マークを表示',allowVerifiedNip05:'NIP-05認証済みの投稿者を名前・本文・プロフィール不足のフィルターから除外',hideIncompleteProfiles:'name / display_name が揃わない投稿者を非表示にする'})){
     const input=el('input',{type:'checkbox',checked:s[key]});inputs[key]=input;form.append(el('label',{class:'checkbox-field'},input,label));
   }
   form.append(el('p',{class:'help'},'初期値は添付mynostrのミュート条件を引き継ぎます。URL・nostr:・#・かなを含まない投稿が非表示になります。NIP-05のマークは識別子と公開鍵の一致であり、実在の本人や発言内容の保証ではありません。'));
   add('muteDisplayNamePatterns','名前のミュート正規表現（1行に1つ）','textarea',{rows:3,spellcheck:false});
   add('muteContentPatterns','本文のミュート正規表現（1行に1つ）','textarea',{rows:4,spellcheck:false});
   add('mutedPubkeys','ミュート公開鍵hex（1行に1つ）','textarea',{rows:3,spellcheck:false});
-  form.append(el('p',{class:'help'},'名前・本文の正規表現や公開鍵の末尾に[[@]]を付けると、NIP-05認証済みでもそのルールを適用します（例: https[[@]]）。'));
+  form.append(el('p',{class:'help'},'公開鍵のミュートは認証済みでも有効。名前・本文の正規表現は末尾に[[@]]を付けると認証済みにも適用（例 https[[@]]）。'));
   form.append(button('表示フィルターをすべて解除',()=>{inputs.muteDisplayNamePatterns.value='';inputs.muteContentPatterns.value='';inputs.mutedPubkeys.value='';inputs.hideIncompleteProfiles.checked=false;toast('フォームに反映しました。保存すると有効になります');},'text-button'));
   const read=()=>Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.type==='checkbox'?input.checked:['relays','muteDisplayNamePatterns','muteContentPatterns','mutedPubkeys'].includes(key)?lines(input.value):['readRelayCount','requestGapMs','batchSize'].includes(key)?Number(input.value):input.value]));
-  const save=button('設定を保存',()=>busy(save,async()=>{app.settings.save(read());toast('設定を保存しました');app.applyTheme();}),'button primary');
-  const exportButton=button('JSONエクスポート',()=>{
-    const blob=new Blob([JSON.stringify(read(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a',{href:url,download:`${APP_NAME}-settings.json`});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  },'button secondary');
+  const save=button('設定を保存',()=>busy(save,()=>{
+    if(!form.reportValidity())return;
+    app.settings.save(read());toast('設定を保存しました');
+  }),'button primary');
+  const exportButton=button('JSONエクスポート',()=>busy(exportButton,()=>{
+    if(!form.reportValidity())return;
+    const blob=new Blob([JSON.stringify(validateSettings(read()),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a',{href:url,download:`${APP_NAME}-settings.json`});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }),'button secondary');
   const importInput=el('input',{type:'file',accept:'.json,application/json',hidden:true});
   importInput.addEventListener('change',async()=>{try{const file=importInput.files?.[0];if(!file)return;if(file.size>262144)throw new Error('設定ファイルが大きすぎます');app.settings.save(JSON.parse(await file.text()));toast('設定をインポートしました');await app.render(app.router.route);}catch(e){toast(e.message,true);}});
   form.append(el('div',{class:'setting-actions'},save,exportButton,button('JSONインポート',()=>importInput.click(),'button secondary'),importInput));

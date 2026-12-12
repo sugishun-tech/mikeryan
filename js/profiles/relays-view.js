@@ -1,5 +1,5 @@
-import { el, button, field, empty, toast } from '../ui/dom.js?v=1.3.6';
-import { normalizeRelay } from '../core/utils.js?v=1.3.6';
+import { el, button, field, empty, toast } from '../ui/dom.js?v=1.3.7';
+import { normalizeRelay } from '../core/utils.js?v=1.3.7';
 
 export function relayTab(app, owner, host) {
   const own=owner===app.session.pubkey, rows=el('div',{class:'public-relays'});

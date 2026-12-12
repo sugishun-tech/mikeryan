@@ -1,9 +1,9 @@
-import { RelayConnection } from './relay.js?v=1.3.6';
-import { LIMITS } from '../core/config.js?v=1.3.6';
-import { canonicalFilters, chunks, normalizeRelay, sortEvents, stableJSON, unique } from '../core/utils.js?v=1.3.6';
-import { missingProfileFilters, missingReplacementFilters } from './profile-batch.js?v=1.3.6';
-import { readPage } from './page.js?v=1.3.6';
-import { verifyEvent } from '../core/crypto.js?v=1.3.6';
+import { RelayConnection } from './relay.js?v=1.3.7';
+import { LIMITS } from '../core/config.js?v=1.3.7';
+import { canonicalFilters, chunks, normalizeRelay, sortEvents, stableJSON, unique } from '../core/utils.js?v=1.3.7';
+import { missingProfileFilters, missingReplacementFilters } from './profile-batch.js?v=1.3.7';
+import { readPage } from './page.js?v=1.3.7';
+import { verifyEvent } from '../core/crypto.js?v=1.3.7';
 
 export class RelayPool {
   constructor(storage, options = {}) { this.storage = storage; this.options = options; this.connections = new Map(); this.inflight = new Map(); this.coalesced = 0; }

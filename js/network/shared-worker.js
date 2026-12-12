@@ -1,5 +1,5 @@
-import { Storage } from '../core/storage.js?v=1.3.6';
-import { RelayPool } from './pool.js?v=1.3.6';
+import { Storage } from '../core/storage.js?v=1.3.7';
+import { RelayPool } from './pool.js?v=1.3.7';
 const storage = new Storage();
 const pool = new RelayPool(storage);
 const allowed = new Set(['query', 'publish', 'stats', 'authInfo', 'authenticate']);

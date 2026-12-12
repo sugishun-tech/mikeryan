@@ -1,4 +1,4 @@
-import { parseMuteRule } from '../core/utils.js?v=1.3.6';
+import { parseMuteRule } from '../core/utils.js?v=1.3.7';
 export class Moderation {
   constructor(settings, repository, session) { this.settings=settings; this.repo=repository; this.session=session; this.rebuild(); settings.on('change',()=>this.rebuild()); }
   rebuild() {
@@ -6,18 +6,17 @@ export class Moderation {
     const patterns=rules=>rules.map(rule=>{const {value,forced}=parseMuteRule(rule);return Object.assign(new RegExp(value,'i'),{forced});});
     this.names=patterns(s.muteDisplayNamePatterns);this.content=patterns(s.muteContentPatterns);
     const keys=s.mutedPubkeys.map(parseMuteRule);
-    this.keys=new Set(keys.map(rule=>rule.value));this.forcedKeys=new Set(keys.filter(rule=>rule.forced).map(rule=>rule.value));
+    this.keys=new Set(keys.map(rule=>rule.value));
   }
   nip05Allowed(pubkey) { return this.settings.value.allowVerifiedNip05 && this.repo.verification(pubkey)?.state==='valid'; }
   pubkeyMuted(pubkey) {
-    if(this.forcedKeys.has(pubkey))return true;
-    if(this.nip05Allowed(pubkey))return false;
+    // Explicit local and public key mutes apply even to verified profiles.
     const event=this.repo.replacements.get(`10000:${this.session.pubkey}`);
     if(this.muteEvent!==event){this.muteEvent=event;this.publicKeys=new Set((event?.tags??[]).filter(t=>t[0]==='p').map(t=>t[1]));}
     return this.keys.has(pubkey)||!!this.publicKeys?.has(pubkey);
   }
   muted(event, profile={}, { notification=false }={}) {
-    // Forced rules override the NIP-05 exemption; notifications still bypass pattern rules.
+    // Notifications still bypass name and content patterns.
     if(this.pubkeyMuted(event.pubkey))return true;
     if(notification)return false;
     const allowed=this.nip05Allowed(event.pubkey);

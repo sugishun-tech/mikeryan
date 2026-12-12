@@ -1,5 +1,5 @@
-import { LIMITS } from '../core/config.js?v=1.3.6';
-import { sortEvents } from '../core/utils.js?v=1.3.6';
+import { LIMITS } from '../core/config.js?v=1.3.7';
+import { sortEvents } from '../core/utils.js?v=1.3.7';
 
 /** A short EOSE is not proof that the requested interval was exhausted.
  * Probe below it before merging with another relay's older data. Repairs are
@@ -23,6 +23,22 @@ export async function readPage(connection, filter) {
         else exhausted = !capped;
         break;
       }
+      if (filter.since !== undefined) {
+        // For Up a short response without the boundary may be capped. Probe
+        // inclusively first, so the same REQ can also supply the missing rows.
+        const next = await connection.query([{...filter,until:tail.created_at}]);
+        repairs++;
+        const combined = sortEvents([...events,...next]);
+        if (combined.length > events.length) {
+          events = combined;
+          break;
+        }
+        const prior = await connection.query([{...filter,until:tail.created_at-1,limit:1}]);
+        repairs++;
+        blocked = !!prior.length;
+        exhausted = !blocked;
+        break;
+      }
       // Only one older event is needed to disprove exhaustion, regardless of the
       // relay's own result limit. Keep the original authors/kinds/tag constraints.
       const probe = await connection.query([{...filter, until: tail.created_at - 1, limit: 1}]);
@@ -43,6 +59,9 @@ export async function readPage(connection, filter) {
     events = events.slice(0, target);
     if (events.length >= target) exhausted = false;
     const tail = events.at(-1);
+    // A bounded continuation can also reach the requested lower second on
+    // its last repair. Carry that fact to the pager even when the loop ends.
+    if (tail && tail.created_at === filter.since && events.length < target) boundaryUncertain = true;
     return {events, source: {filter, count: events.length, exhausted, blocked, boundaryUncertain,
       oldest: tail ? {id: tail.id, created_at: tail.created_at} : null}};
   } catch (error) {

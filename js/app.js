@@ -1,22 +1,22 @@
-import { APP_NAME } from './core/config.js?v=1.3.6';
-import { nostrReference, referenceHref } from './content/references.js?v=1.3.6';
-import { Storage } from './core/storage.js?v=1.3.6';
-import { Settings } from './settings/store.js?v=1.3.6';
-import { NetworkClient } from './network/client.js?v=1.3.6';
-import { Session } from './auth/session.js?v=1.3.6';
-import { Repository } from './core/repository.js?v=1.3.6';
-import { Nip05 } from './profiles/nip05.js?v=1.3.6';
-import { Social } from './social/service.js?v=1.3.6';
-import { Moderation } from './feed/moderation.js?v=1.3.6';
-import { Identity } from './ui/identity.js?v=1.3.6';
-import { Posts } from './ui/posts.js?v=1.3.6';
-import { Router, profileHref, threadHref } from './core/router.js?v=1.3.6';
-import { FeedView, feedFilters, composer } from './feed/view.js?v=1.3.6';
-import { ProfileView } from './profiles/view.js?v=1.3.6';
-import { settingsView } from './settings/view.js?v=1.3.6';
-import { el, button, busy, icon, avatar, loading, empty, toast } from './ui/dom.js?v=1.3.6';
-import { parentId, stableJSON, matchesFilter } from './core/utils.js?v=1.3.6';
-import { decodeKey } from './core/nip19.js?v=1.3.6';
+import { APP_NAME } from './core/config.js?v=1.3.7';
+import { nostrReference, referenceHref } from './content/references.js?v=1.3.7';
+import { Storage } from './core/storage.js?v=1.3.7';
+import { Settings } from './settings/store.js?v=1.3.7';
+import { NetworkClient } from './network/client.js?v=1.3.7';
+import { Session } from './auth/session.js?v=1.3.7';
+import { Repository } from './core/repository.js?v=1.3.7';
+import { Nip05 } from './profiles/nip05.js?v=1.3.7';
+import { Social } from './social/service.js?v=1.3.7';
+import { Moderation } from './feed/moderation.js?v=1.3.7';
+import { Identity } from './ui/identity.js?v=1.3.7';
+import { Posts } from './ui/posts.js?v=1.3.7';
+import { Router, profileHref, threadHref } from './core/router.js?v=1.3.7';
+import { FeedView, feedFilters, composer } from './feed/view.js?v=1.3.7';
+import { ProfileView } from './profiles/view.js?v=1.3.7';
+import { settingsView } from './settings/view.js?v=1.3.7';
+import { el, button, busy, icon, avatar, loading, empty, toast } from './ui/dom.js?v=1.3.7';
+import { parentId, stableJSON, matchesFilter } from './core/utils.js?v=1.3.7';
+import { decodeKey } from './core/nip19.js?v=1.3.7';
 class App {
   async start(){
     this.settings=new Settings();await this.settings.load();this.storage=new Storage();
@@ -38,7 +38,7 @@ class App {
     this.session.on('change',()=>{for(const dialog of document.querySelectorAll('dialog[data-profile-editor]'))dialog.close();this.repo.resetSession();this.accountKey=null;this.updateAccount();void this.render(this.router.route??{view:'global'});});
     this.social.on('following',()=>this.identity.updateFollows());this.social.on('followBusy',()=>this.identity.updateFollows());
     this.social.on('notice',message=>toast(message));
-    this.settings.on('change',()=>{this.moderation.rebuild();this.applyTheme();this.accountKey=null;});
+    this.settings.on('change',()=>{this.applyTheme();this.accountKey=null;});
     this.repo.on('warning',message=>{if(message!==this.lastWarning){this.lastWarning=message;toast('一部のリレーとの通信を休止しました。設定画面に理由を表示します。',true);}});
     this.repo.on('storageWarning',()=>toast('プロフィールを永続保存できません。サイトデータの保存許可・容量を確認してください。今回の表示は継続します。',true));
     this.repo.on('replace',({event})=>{if(event.kind===3)this.identity.updateFollows();if(event.kind===0){if(event.pubkey===this.session.pubkey)this.updateAccount();this.identity.refresh(event.pubkey);}});
@@ -57,6 +57,12 @@ class App {
     const submit=button('検索',()=>busy(submit,async()=>{await this.search(input.value);dialog.close();}),'button primary');
     const form=el('form',{},el('div',{class:'dialog-header'},el('h2',{},'ユーザー・投稿を検索'),button('閉じる',()=>dialog.close(),'text-button')),input,submit);
     form.addEventListener('submit',event=>{event.preventDefault();submit.click();});dialog.append(form);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();input.focus();
+  }
+  async ensureMutes(){
+    const key=this.session.pubkey, generation=this.repo.generation;
+    if(!key || this.mutesGeneration===generation)return;
+    await this.repo.replacement(10000,key,{required:true});
+    if(key===this.session.pubkey && generation===this.repo.generation)this.mutesGeneration=generation;
   }
   async ensureAccount(){
     const key=this.session.pubkey;if(!key)return;
@@ -102,17 +108,26 @@ class App {
     }catch(e){if(token===this.routeToken){host.replaceChildren(empty('読み込みに失敗しました',e.message));host.append(button('もう一度試す',()=>void this.render(route),'button secondary'));}}
   }
   async thread(id,host,token){
+    await this.ensureMutes();if(token!==this.routeToken)return;
     const event=await (typeof id==='object'?this.repo.address(id):this.repo.event(id));if(token!==this.routeToken)return;
     if(event)id=event.id;
     if(!event){
       host.querySelectorAll(':scope > .empty-state').forEach(node=>node.remove());
       host.append(empty('投稿が見つかりません','設定中の読み取りリレーに保存されていない可能性があります。'));return;
     }
+    if(this.moderation.pubkeyMuted(event.pubkey)){
+      host.querySelectorAll(':scope > .empty-state').forEach(node=>node.remove());
+      host.append(empty('ミュート中の投稿者','この投稿は非表示になっています。'));return;
+    }
     await this.repo.profiles([event.pubkey]);if(token!==this.routeToken)return;
     const parent=parentId(event);let target=null;
     if(parent){
       target=await this.repo.event(parent);if(token!==this.routeToken)return;
-      if(target){await this.repo.profiles([target.pubkey]);if(token!==this.routeToken)return;}
+      if(target && this.moderation.pubkeyMuted(target.pubkey))target=null;
+      if(target){
+        await this.repo.profiles([target.pubkey]);if(token!==this.routeToken)return;
+        if(this.moderation.muted(target,this.repo.peekProfile(target.pubkey)))target=null;
+      }
     }
     // Commit only after every required read. A failed parent read must leave
     // the visible thread and the user's unsent reply intact and retryable.

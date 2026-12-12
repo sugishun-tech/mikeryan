@@ -83,8 +83,9 @@ test('Unequal relay histories retain a safe common coverage boundary', async () 
   const older=Array.from({length:80},(_,i)=>event(200+i,200-i));
   const {pager}=paged([connection(newer,4),connection(older)]);
   const first=await pager.load('latest',null,300);
-  assert.deepEqual(first.map(e=>e.created_at),[300,299,298,297,296,295,294]);
-  assert.ok(!first.some(e=>e.created_at<294));
+  assert.deepEqual(first,newer.slice(0,30),'fill the page by extending verified coverage');
+  assert.deepEqual(await pager.older(),newer.slice(30,60));
+  assert.deepEqual(await pager.older(),[...newer.slice(60),...older.slice(0,10)]);
 });
 test('Short exhausted histories still allow other relay streams to continue', async () => {
   const a=[event(1,100)];const b=Array.from({length:70},(_,i)=>event(i+2,99-i));
@@ -114,7 +115,7 @@ test('A silently capped upward same-second prefix cannot skip the thirty nearest
   assert.equal(pager.search.blocked,true);assert.match(pager.warning,/件数制限/);
   assert.deepEqual([...pager.events.values()],[anchor]);
   assert.deepEqual(await pager.load('newer',anchor,100),[]);
-  assert.equal(c.calls.length,2,'the unresolved cursor must not resend the same ineffective requests');
+  assert.equal(c.calls.length,2,'same-second double click must not resend the same ineffective requests');
   await pager.load('latest',null,100);assert.equal(pager.search,null);
 });
 test('Larger same-second limits that reach the anchor still return the nearest thirty', async () => {

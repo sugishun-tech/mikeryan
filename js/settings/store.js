@@ -1,7 +1,11 @@
-import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.6';
-import { local } from '../core/storage.js?v=1.3.6';
-import { Emitter, lines, normalizeRelay, parseJSON, unique, isHex, parseMuteRule } from '../core/utils.js?v=1.3.6';
+import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.7';
+import { local } from '../core/storage.js?v=1.3.7';
+import { Emitter, lines, normalizeRelay, parseJSON, unique, isHex, parseMuteRule } from '../core/utils.js?v=1.3.7';
 const array = (v, fallback = []) => Array.isArray(v) ? v : fallback;
+function parseBatchSize(value) {
+  if (typeof value === 'string' && /^\d+$/.test(value.trim())) value = Number(value);
+  return Number.isInteger(value) && value >= 1 && value <= LIMITS.page ? value : null;
+}
 export function validateSettings(input = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('設定JSONはオブジェクトで指定してください');
   for (const key of ['relays','muteDisplayNamePatterns','muteContentPatterns','mutedPubkeys']) {
@@ -18,11 +22,13 @@ export function validateSettings(input = {}) {
     }
   }
   const merged = { ...DEFAULTS, ...input };
+  const batchSize = parseBatchSize(merged.batchSize);
+  if (batchSize === null) throw new Error(`取得件数（batchSize）には1〜${LIMITS.page}の整数を指定`);
   const relays = unique(array(merged.relays).map(normalizeRelay).filter(Boolean));
   if (!relays.length || relays.length > LIMITS.relays) throw new Error(`有効なリレーを1〜${LIMITS.relays}件指定してください（通常は2件で十分です）`);
   const result = {
     relays,
-    batchSize: 30,
+    batchSize,
     readRelayCount: Math.max(1, Math.min(relays.length, Math.floor(Number(merged.readRelayCount) || 2))),
     requestGapMs: Math.max(800, Math.min(10000, Math.floor(Number(merged.requestGapMs) || 1200))),
     muteDisplayNamePatterns: array(merged.muteDisplayNamePatterns).map(String),
@@ -47,24 +53,38 @@ export function validateSettings(input = {}) {
 function legacySettings() {
   try {
     const oldRelays = lines(localStorage.getItem('nostr_relays'));
-    const profileRelays = parseJSON(localStorage.getItem('nostr_profile_viewer_relays'), []);
-    if (!oldRelays.length && !profileRelays.length && !localStorage.getItem('nostr_batch_size')) return null;
-    return {
-      ...DEFAULTS, relays: unique([...oldRelays, ...array(profileRelays)]).filter(normalizeRelay),
-      batchSize: Number(localStorage.getItem('nostr_batch_size')) || 30,
-      muteDisplayNamePatterns: lines(localStorage.getItem('nostr_mute_display_name_patterns')),
-      muteContentPatterns: localStorage.getItem('nostr_mute_content_patterns') !== null ? lines(localStorage.getItem('nostr_mute_content_patterns')) : DEFAULTS.muteContentPatterns,
-      mutedPubkeys: lines(localStorage.getItem('nostr_muted_pubkeys'))
-    };
+    const profileRelays = array(parseJSON(localStorage.getItem('nostr_profile_viewer_relays')));
+    const relays = unique([...oldRelays, ...profileRelays].map(normalizeRelay).filter(Boolean));
+    const size = localStorage.getItem('nostr_batch_size');
+    const legacy = {};
+    if (relays.length) legacy.relays = relays;
+    if (size !== null) legacy.batchSize = size;
+    for (const [key, name] of Object.entries({
+      muteDisplayNamePatterns: 'nostr_mute_display_name_patterns',
+      muteContentPatterns: 'nostr_mute_content_patterns',
+      mutedPubkeys: 'nostr_muted_pubkeys'
+    })) {
+      const raw = localStorage.getItem(name);
+      if (raw !== null) legacy[key] = lines(raw);
+    }
+    return Object.keys(legacy).length ? legacy : null;
   } catch { return null; }
 }
 export class Settings extends Emitter {
   constructor() { super(); this.value = validateSettings(DEFAULTS); this.migrated = false; this.warning = ''; }
   async load() {
+    this.migrated = false; this.warning = '';
     let value = parseJSON(local.get('settings'));
     if (!value) { value = legacySettings(); this.migrated = !!value; }
-    if (!value) {
-      try { const res = await fetch(new URL('../../default.json', import.meta.url)); if (res.ok) value = { ...DEFAULTS, ...await res.json() }; } catch {}
+    if (!value || (this.migrated && !value.relays)) {
+      // A legacy installation can store only a page size. Keep the site's relays.
+      try { const res = await fetch(new URL('../../default.json', import.meta.url)); if (res.ok) value = { ...DEFAULTS, ...await res.json(), ...value }; } catch {}
+    }
+    // Previous versions ignored this field. Don't discard mute or relay settings
+    // because of a stale invalid size. New saves and imports are checked strictly.
+    if (value && Object.hasOwn(value, 'batchSize') && parseBatchSize(value.batchSize) === null) {
+      value = {...value, batchSize: DEFAULTS.batchSize};
+      this.warning = `取得件数が不正なため、このタブでは${DEFAULTS.batchSize}件を使用。他の設定は変更なし。`;
     }
     try { this.value = validateSettings(value ?? DEFAULTS); } catch (error) { this.value = validateSettings(DEFAULTS); this.warning = `保存済み設定を読み込めませんでした。元の保存内容は変更していません: ${error.message}`; }
     if (this.migrated && !this.warning) { try { this.save(this.value); } catch (error) { this.warning = error.message + '。移行した設定はこのタブ内でのみ使用します'; } }

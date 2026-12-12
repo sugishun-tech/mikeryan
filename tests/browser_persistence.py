@@ -67,7 +67,7 @@ async def main():
   ok('Desktop three-button toolbar remains sticky',abs(rect['y']-56)<2)
   anchor=await page.evaluate('__app.activeFeed.current("older")');count=await page.locator('.timeline>.post').count()
   await read('下');sent=(await reqs())[n:]
-  ok('Down uses the viewport post timestamp and adds at most thirty rows',sent[0][2]['until']==anchor['created_at'] and 0<=await page.locator('.timeline>.post').count()-count<=30)
+  ok('Down uses the oldest fetched timestamp and adds at most thirty rows',sent[0][2]['until']==anchor['created_at'] and 0<=await page.locator('.timeline>.post').count()-count<=30)
   ok('Known authors and their verification are reused for the next page',not any(f.get('kinds')==[0] for m in sent for f in m[2:]) and await http()==h)
   upper=await page.evaluate('__app.activeFeed.current("newer")')
   new=sign(dict(kind=1,tags=[],content='現在位置の上に追加した投稿',created_at=upper['created_at']+1),4)

@@ -1,0 +1,187 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventPager } from '../js/feed/pagination.js';
+import { FeedView } from '../js/feed/view.js';
+import { readPage } from '../js/network/page.js';
+import { matchesFilter, sortEvents, Emitter } from '../js/core/utils.js';
+import { LIMITS, DEFAULTS } from '../js/core/config.js';
+import { Moderation } from '../js/feed/moderation.js';
+import { Posts } from '../js/ui/posts.js';
+import { installDOM } from './helpers/dom-fixture.js';
+
+const key=n=>n.toString(16).padStart(64,'0');
+const note=(n,time,author=1)=>({id:key(n),kind:1,created_at:time,pubkey:key(author),content:'note '+n,tags:[]});
+function wire(streams, size=30, cap=Infinity) {
+  const calls=[];
+  let failAfter=Infinity;
+  const pager=new EventPager(async filters=>{
+    const events=[], sources=[];
+    for(const [relay,stream] of streams.entries())for(const filter of filters){
+      const result=await readPage({query:async ([f])=>{
+        calls.push({relay,...f});
+        assert.ok(Number.isInteger(f.until) && (f.since==null || Number.isInteger(f.since)));
+        assert.ok(f.limit>0 && f.limit<=LIMITS.maxPageLimit);
+        return sortEvents(stream.filter(e=>matchesFilter(e,f))).slice(0,Math.min(cap,f.limit)).reverse();
+      }},filter);
+      sources.push({relay,...result.source});events.push(...result.events);
+    }
+    return {complete:calls.length<failAfter, events:events.reverse(),sources,errors:[]};
+  },[{kinds:[1]}],size);
+  return {pager,calls,fail:n=>{failAfter=n;}};
+}
+
+test('Up crosses a long gap after the first 29 rows within one click',async()=>{
+  const early=Array.from({length:31},(_,i)=>note(i+1,99+i));
+  const late=Array.from({length:100},(_,i)=>note(50+i,10000+i));
+  const {pager,calls}=wire([[...early,...late]]);
+  await pager.load('latest',null,100);
+  assert.deepEqual(await pager.load('newer',null,10100),[late[0],...early.slice(2).reverse()]);
+  assert.ok(calls.length<=6);
+});
+
+test('A backwards clock never opens a hole in the lower timeline',async()=>{
+  const stream=Array.from({length:20},(_,i)=>note(i+1,100-i));
+  const {pager,calls}=wire([stream],3);
+  await pager.load('latest',null,100);
+  assert.deepEqual(await pager.load('older',null,95),stream.slice(3,6));
+  assert.equal(calls[1].until,98);
+  assert.deepEqual(await pager.load('older',null,100),stream.slice(6,9));
+});
+
+test('Burst Up with a tiny silent relay cap commits a contiguous page',async()=>{
+  const stream=Array.from({length:1000},(_,i)=>note(i+1,2000-i));
+  const {pager}=wire([stream],30,3);
+  pager.events.set(stream[900].id,stream[900]);
+  assert.deepEqual(await pager.load('newer',null,2000),stream.slice(870,900));
+});
+
+test('Partial failure of a later range must not consume earlier rows or replace Latest',async()=>{
+  const stream=Array.from({length:100},(_,i)=>note(i+1,1000+i));
+  const {pager,fail}=wire([stream],5);
+  pager.events.set(stream[0].id,stream[0]);
+  fail(2);
+  assert.deepEqual(await pager.load('newer',null,1200),[]);
+  assert.deepEqual([...pager.events.values()],[stream[0]]);
+  fail(Infinity);
+  assert.deepEqual(await pager.load('newer',null,1200),stream.slice(1,6).reverse());
+  const capped=wire([stream],10,3);
+  capped.pager.events.set(stream[0].id,stream[0]);
+  capped.fail(4);
+  assert.deepEqual(await capped.pager.load('latest',null,1200),[]);
+  assert.deepEqual([...capped.pager.events.values()],[stream[0]]);
+});
+
+test('An inserted local note cannot leap over an unread remote backlog or use up a page slot',async()=>{
+  const stream=Array.from({length:11},(_,i)=>note(i+1,1000+i));
+  const {pager}=wire([stream],3);
+  await pager.load('latest',null,1002);
+  pager.insert(stream[9]);
+  assert.equal(pager.edge('newer'),stream[2]);
+  assert.deepEqual(await pager.load('newer',null,1010),stream.slice(3,6).reverse());
+  assert.deepEqual(await pager.load('newer',null,1010),stream.slice(6,9).reverse());
+  assert.deepEqual(await pager.load('newer',null,1010),[stream[10]]);
+  assert.equal(pager.localIds.size,0);
+  assert.deepEqual(sortEvents([...pager.events.values()]),stream.slice().reverse());
+});
+
+test('A previously unresolved server cap can be lifted without resetting the page',async()=>{
+  const rows=Array.from({length:100},(_,i)=>note(i+1,100));
+  const source=rows.slice(0,3);
+  const {pager}=wire([source]);
+  pager.events.set(rows[60].id,rows[60]);
+  assert.deepEqual(await pager.load('newer',null,100),[]);
+  assert.match(pager.warning,/件数制限/);
+  source.push(...rows.slice(3));
+  assert.deepEqual(await pager.load('newer',null,101),rows.slice(30,60));
+});
+
+test('Randomized multi-relay order, repeated ties, overlapping streams and configured page sizes',async()=>{
+  let state=20261212;
+  const random=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/2**32);
+  for(let seed=0;seed<80;seed++){
+    const size=[1,2,3,5,10,30,100,200][seed%8], seconds=[1,2,5,30,800,50000][Math.floor(seed/8)%6];
+    const n=Math.min(350,4*size+12);
+    const anchor=note(999,1000),old=note(998,999);
+    const events=sortEvents(Array.from({length:n},(_,i)=>note(1+i,1001+Math.floor(random()*seconds))));
+    const a=events.filter(()=>random()<.7), b=events.filter(e=>!a.includes(e)||random()<.4);
+    const {pager}=wire([[...a,anchor,old],[...b,anchor,old]],size);
+    pager.events.set(anchor.id,anchor);pager.events.set(old.id,old);
+    for(let end=n;end>0;end-=size){
+      const page=await pager.load('newer',null,1001+seconds);
+      assert.deepEqual(page,events.slice(Math.max(0,end-size),end),'Up seed '+seed);
+    }
+    assert.equal(pager.events.size,n+2);
+    assert.deepEqual(await pager.load('newer',null,1001+seconds),[],'No duplicate seed '+seed);
+    const all=[...events,anchor,old];
+    assert.deepEqual(await pager.load('latest',null,1001+seconds),all.slice(0,size));
+    for(let i=size;i<all.length;i+=size)
+      assert.deepEqual(await pager.load('older',null,1001+seconds),all.slice(i,i+size),'Down seed '+seed);
+    assert.deepEqual(await pager.older(),[]);
+    assert.equal(pager.exhausted,true);
+  }
+});
+
+test('Explicit local and public key mutes hide verified authors, forced patterns avoid profile reads',()=>{
+  const settings=new Emitter(); settings.value={...DEFAULTS,mutedPubkeys:[key(1)],muteContentPatterns:['raw[[@]]','normal']};
+  const session={pubkey:key(3)},repo={verification:()=>({state:'valid'}),peekProfile:()=>({}),
+    replacements:new Map([['10000:'+key(3),{tags:[['p',key(2)]]}]])};
+  const moderation=new Moderation(settings,repo,session);
+  const view=Object.assign(Object.create(FeedView.prototype),{moderate:true,app:{settings,repo,session,moderation}});
+  for(const event of [note(3,11,1),note(4,10,2),{...note(5,12,4),content:'raw'}]){
+    assert.equal(view.candidate(event),false);assert.equal(view.visible(event),false);
+  }
+  assert.equal(view.visible({...note(6,12,4),content:'normal'}),true);
+  view.notification=true;
+  assert.equal(view.visible(note(4,10,2)),false);
+  view.moderate=false;
+  assert.equal(view.visible(note(3,11,1)),false);
+});
+
+test('Muted preview text stays hidden on cache hits and manual fetches',async t=>{
+  const dom=installDOM(t), event=note(123,20);
+  const app={repo:{events:new Map([[event.id,event]]),peekProfile:()=>({}),event:async()=>event},
+    moderation:{pubkeyMuted:()=>true,muted:()=>true}};
+  const posts=new Posts(app);
+  assert.match(posts.preview(event.id,'read').textContent,/非表示/);
+  app.repo.events.clear();
+  const clicked=posts.preview(event.id,'read');document.body.append(clicked);
+  clicked.children[0].click();await dom.flush();
+  assert.match(clicked.textContent,/非表示/);assert.ok(!clicked.textContent.includes(event.content));
+  posts.reset();
+});
+
+test('Long timelines locate the scroll anchor in logarithmic layout reads',()=>{
+  let measurements=0;
+  const children=Array.from({length:10000},(_,i)=>({dataset:{eventId:key(i)},getBoundingClientRect(){
+    measurements++;return {top:100*(i-8000)+72,bottom:100*(i-8000)+172};
+  }}));
+  const view=Object.assign(Object.create(FeedView.prototype),{list:{children},nodes:{size:10000},toolbar:{getBoundingClientRect:()=>({bottom:110})}});
+  globalThis.window={scrollY:800000};
+  try {
+    assert.deepEqual(view.scrollAnchor(),{id:key(8000),top:72});
+    assert.ok(measurements<=16);
+  } finally { delete globalThis.window; }
+});
+
+test('Latest can distinguish a new larger ID from an unfinished second at page size one',async()=>{
+  const stream=[note(10,99),note(20,100)];
+  const {pager}=wire([stream],1);
+  assert.deepEqual(await pager.load('latest',null,100),[stream[1]]);
+  assert.equal(pager.events.size,1);
+  stream.push(note(30,100));
+  assert.deepEqual(await pager.load('newer',null,100),[stream[2]]);
+  stream.push(note(40,100));
+  await pager.load('latest',null,100);
+  assert.deepEqual(await pager.load('newer',null,100),[]);
+  assert.deepEqual(await pager.older(),[stream[2]]);
+});
+
+test('Late IDs at the lower second can fall on either side of the last seen ID',async()=>{
+  const stream=[note(10,100),note(30,99),note(50,98)];
+  const {pager}=wire([stream],2);
+  await pager.load('latest',null,100);
+  stream.push(note(20,99),note(40,99));
+  assert.deepEqual(await pager.older(),[stream[3],stream[4]]);
+  assert.deepEqual(await pager.older(),[stream[2]]);
+  assert.equal(pager.events.size,5);
+});

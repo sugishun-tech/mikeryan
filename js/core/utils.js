@@ -10,8 +10,12 @@ export function parseMuteRule(rule) {
   return {value: marker ? rule.slice(0, marker.index) : rule, forced: !!marker};
 }
 export const shortKey = key => `${String(key).slice(0, 8)}…${String(key).slice(-4)}`;
-export const compareEvents = (a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id);
-export const sortEvents = events => [...new Map(events.filter(Boolean).map(e => [e.id, e])).values()].sort(compareEvents);
+export const compareEvents = (a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+export function sortEvents(events) {
+  const byId = new Map();
+  for (const e of events) if (e) byId.set(e.id, e);
+  return Array.from(byId.values()).sort(compareEvents);
+}
 export function latest(events) {
   let newest = null;
   // Preserve sortEvents' last-value-per-ID semantics without sorting a list
@@ -50,7 +54,10 @@ export function matchesFilter(event, filter) {
   if (filter.kinds && !filter.kinds.includes(event.kind)) return false;
   if (filter.since !== undefined && event.created_at < filter.since) return false;
   if (filter.until !== undefined && event.created_at > filter.until) return false;
-  return Object.entries(filter).every(([key, values]) => !key.startsWith('#') || event.tags.some(t => t[0] === key.slice(1) && values.includes(t[1])));
+  for (const key in filter) {
+    if (key[0] === '#' && !event.tags.some(t => t[0] === key.slice(1) && filter[key].includes(t[1]))) return false;
+  }
+  return true;
 }
 export function canonicalFilters(filters) {
   return unique(filters.map(f => stableJSON(Object.fromEntries(Object.entries(f).map(([k, v]) => [k, Array.isArray(v) ? unique(v).sort() : v]))))).sort().map(s => JSON.parse(s));

@@ -1,4 +1,4 @@
-# Tests · 1.3.6
+# Tests · 1.3.7
 
 Current results and limits: [TEST_RESULTS.md](../docs/TEST_RESULTS.md).
 Commands and fixtures: [TESTING.md](../docs/TESTING.md).
@@ -9,16 +9,18 @@ npm test
 npm run build
 node --test tests/reaction-replies.test.js
 npm run test:transport
+npm run test:feed
+npm run benchmark:feed -- --baseline /path/to/original/mikeryan
 ```
 
-The 1.3.6 regressions include relay refusal completion without retry, parallel
-publication to all explicitly configured destinations, view-relative up/down
-continuation, same-second cap safety, scroll/read races, authored inserts during
+The 1.3.7 regressions include relay refusal completion without retry, parallel
+publication to all explicitly configured destinations, up/down by fetched timestamps, including muted posts,
+late arrivals, adjustable page sizes, same-second tie ordering, same-second cap safety, scroll/read races, authored inserts during
 pending reads, and profile persistence recovery. The native transport suite
 uses three actual localhost WebSocket servers and public test keys.
 
 Use `scripts/benchmark-transport.mjs` and `scripts/benchmark-verification.mjs`
-with `--baseline /path/to/original/mikeryan` to reproduce the supplied 1.3.5
+with `--baseline /path/to/original/mikeryan` to reproduce the 1.3.6
 comparison. No post/query cache is installed by either benchmark.
 
 Run the production-module tests for notification-only reaction replies alongside

@@ -1,9 +1,13 @@
-import { el, avatar, button, busy, icon, richText, copy, toast } from './dom.js?v=1.3.6';
-import { cleanClient, parentId, shortKey, isHex } from '../core/utils.js?v=1.3.6';
-import { profileHref, threadHref } from '../core/router.js?v=1.3.6';
-import { encodeKey } from '../core/nip19.js?v=1.3.6';
-import { contentPlan, referenceHref, referenceURI, repostReference } from '../content/references.js?v=1.3.6';
-import { Embeds } from './embeds.js?v=1.3.6';
+import { el, avatar, button, busy, icon, richText, copy, toast } from './dom.js?v=1.3.7';
+import { cleanClient, parentId, shortKey, isHex } from '../core/utils.js?v=1.3.7';
+import { profileHref, threadHref } from '../core/router.js?v=1.3.7';
+import { encodeKey } from '../core/nip19.js?v=1.3.7';
+import { contentPlan, referenceHref, referenceURI, repostReference } from '../content/references.js?v=1.3.7';
+import { Embeds } from './embeds.js?v=1.3.7';
+// Constructing locale data for every card dominates CPU time on long pages.
+const fullTime = new Intl.DateTimeFormat('ja-JP', {timeZone:'Asia/Tokyo', year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'2-digit', second:'2-digit'});
+const postDate = new Intl.DateTimeFormat('ja-JP', {month:'numeric', day:'numeric'});
+const postTime = new Intl.DateTimeFormat('ja-JP', {hour:'2-digit', minute:'2-digit'});
 export class Posts {
   constructor(app){this.app=app;this.embeds=new Embeds(app,(event,options)=>this.render(event,options));this.reactionButtons=new Set();this.offReactions=null;}
   reset(){this.embeds.reset();this.offReactions?.();this.offReactions=null;this.reactionButtons.clear();}
@@ -36,7 +40,7 @@ export class Posts {
     const body=el('div',{class:'post-body'}),head=el('div',{class:'post-header'},el('a',{href:profileHref(event.pubkey),class:'identity-link'},app.identity.mount(event.pubkey)));
     const target=event.kind===7 ? event.tags.filter(t=>t[0]==='e').at(-1)?.[1] : event.id;
     const timestamp=new Date(event.created_at*1000);
-    head.append(el('a',{href:threadHref(target||event.id),class:'post-time',title:timestamp.toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})},timestamp.toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'})+' '+timestamp.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})));
+    head.append(el('a',{href:threadHref(target||event.id),class:'post-time',title:fullTime.format(timestamp)},postDate.format(timestamp)+' '+postTime.format(timestamp)));
     body.append(head);
     if(event.kind===7){
       body.append(el('div',{class:'notification-label'},icon('heart',18),`リアクション ${event.content||'+'}`));
@@ -100,9 +104,25 @@ export class Posts {
   }
   preview(id,label){
     const app=this.app,box=el('div',{class:'reply-preview'}),known=app.repo.events.get(id);
-    if(known){box.append(el('a',{href:threadHref(id)},`${app.repo.peekProfile(known.pubkey).display_name||shortKey(known.pubkey)} · ${known.content.slice(0,100).replace(/\n/g,' ')}`));}
+    const display=event=>{
+      if(!event)return el('span',{},'設定中のリレーでは見つかりませんでした');
+      const profile=app.repo.peekProfile(event.pubkey);
+      if(app.moderation?.muted(event,profile))return el('span',{},'表示条件により非表示');
+      const text=known
+        ? `${profile.display_name||shortKey(event.pubkey)} · ${event.content.slice(0,100).replace(/\n/g,' ')}`
+        : event.content.slice(0,160);
+      return el('a',{href:threadHref(id)},text);
+    };
+    if(known)box.append(display(known));
     else{
-      const b=button(label,async()=>busy(b,async()=>{const event=await app.repo.event(id);if(!box.isConnected)return;box.replaceChildren(event?el('a',{href:threadHref(id)},event.content.slice(0,160)):el('span',{},'設定中のリレーでは見つかりませんでした'));}),'text-button');box.append(b);
-    }return box;
+      const b=button(label,async()=>busy(b,async()=>{
+        const event=await app.repo.event(id);
+        if(!box.isConnected)return;
+        if(event && !app.moderation?.pubkeyMuted(event.pubkey))await app.repo.decorate([event]);
+        if(box.isConnected)box.replaceChildren(display(event));
+      }),'text-button');
+      box.append(b);
+    }
+    return box;
   }
 }

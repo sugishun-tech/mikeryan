@@ -1,6 +1,6 @@
-import { nostrReference, referenceHref } from '../content/references.js?v=1.3.6';
-import { profileKey, decodeKey } from './nip19.js?v=1.3.6';
-import { isHex } from './utils.js?v=1.3.6';
+import { nostrReference, referenceHref } from '../content/references.js?v=1.3.7';
+import { profileKey, decodeKey } from './nip19.js?v=1.3.7';
+import { isHex } from './utils.js?v=1.3.7';
 const tabs=new Set(['posts','following','followers','mutes','relays']);
 export const profileHref=(key,tab='posts')=>`#/profile/${key}/${tab}`;
 export const threadHref=id=>`#/thread/${id}`;

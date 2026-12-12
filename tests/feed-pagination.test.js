@@ -11,7 +11,7 @@ function setup(t,data,anchor,{query,visible=true}={}) {
   Object.defineProperty(globalThis,'window',{configurable:true,writable:true,value:{scrollY:400,scrollTo:value=>scrolls.push(value)}});
   t.after(()=>old?Object.defineProperty(globalThis,'window',old):delete globalThis.window);
   const feed=Object.create(FeedView.prototype);
-  Object.assign(feed,{dead:false,host:{isConnected:true},operation:null,readCursors:{},nodes:new Map(),moderate:false,notification:false,
+  Object.assign(feed,{dead:false,host:{isConnected:true},operation:null,nodes:new Map(),moderate:false,notification:false,
     buttons:{older:{},newer:{},latest:{}},toolbar:{setAttribute(){},removeAttribute(){}},status:{textContent:''},
     start:{getBoundingClientRect:()=>({top:-400})},screen:anchor,position:anchor?{id:anchor.id,top:120}:null,
     app:{posts:{beginRead(){}},repo:{accept:async()=>{},decorate:async()=>({events:[],complete:true})},settings:{value:{hideIncompleteProfiles:false}}}});
@@ -19,9 +19,9 @@ function setup(t,data,anchor,{query,visible=true}={}) {
   feed.pager=new EventPager(async filters=>{calls.push(filters);return query?query(filters,result):result(filters);},[{kinds:[1]}]);
   const load=feed.pager.load.bind(feed.pager);feed.pager.load=(direction,at)=>load(direction,at,2000);
   if(anchor)feed.pager.events.set(anchor.id,anchor);
-  feed.current=()=>feed.screen;feed.scrollAnchor=()=>feed.position;
+  feed.scrollAnchor=()=>feed.position;
   feed.restorePosition=position=>positions.push(position);
-  feed.render=options=>renders.push(options);feed.candidate=()=>true;feed.visible=()=>visible;
+  feed.render=options=>{renders.push(options);feed.nodes=new Map(visible?feed.pager.events:[]);};feed.candidate=()=>true;feed.visible=()=>visible;
   return {feed,calls,positions,renders,scrolls};
 }
 
@@ -29,12 +29,13 @@ test('Repeated up clicks advance the query boundary while the viewport card stay
   const anchor=event(1,1000),data=[anchor,...Array.from({length:200},(_,i)=>event(i+2,1001+i))];
   const {feed,calls}=setup(t,data,anchor);
   await feed.read('newer');
-  const firstBoundary=feed.readCursors.newer.cursor,firstCalls=calls.length;
-  assert.ok(firstBoundary.created_at>anchor.created_at);
-  assert.deepEqual(Object.keys(firstBoundary).sort(),['created_at','id'],'the continuation retains no post content');
+  const firstBoundary=feed.pager.edge('newer'),firstCalls=calls.length;
+  assert.equal(firstBoundary.created_at,1030);
+  assert.deepEqual([...feed.pager.events.keys()].sort(),data.slice(0,31).map(e=>e.id).sort());
+  assert.equal(feed.pager.search,null);
   await feed.read('newer');
   assert.equal(calls[firstCalls][0].since,firstBoundary.created_at);
-  assert.ok(feed.readCursors.newer.cursor.created_at>firstBoundary.created_at);
+  assert.equal(feed.pager.edge('newer').created_at,1060);
   assert.equal(feed.screen,anchor,'the viewport position is not advanced with the network cursor');
 });
 
@@ -42,24 +43,25 @@ test('Repeated down clicks continue beyond both visible and fully hidden pages',
   for(const visible of [true,false]){
     const anchor=event(1,1000),data=[anchor,...Array.from({length:100},(_,i)=>event(i+2,999-i))];
     const {feed,calls}=setup(t,data,anchor,{visible});
-    await feed.read('older');const count=calls.length,boundary=feed.readCursors.older.cursor;
+    await feed.read('older');const count=calls.length,boundary=feed.pager.edge('older');
     assert.equal(boundary.created_at,970);
     await feed.read('older');
     assert.equal(calls[count][0].until,970);
-    assert.equal(feed.readCursors.older.cursor.created_at,940);
+    assert.equal(feed.pager.edge('older').created_at,940);
   }
 });
 
-test('Moving the viewport restarts from its actual edge instead of a previous cursor',async t=>{
+test('Moving the viewport does not rewind the oldest fetched boundary',async t=>{
   const anchor=event(1,1000),data=[anchor,...Array.from({length:100},(_,i)=>event(i+2,999-i))];
   const {feed,calls}=setup(t,data,anchor);
   await feed.read('older');const count=calls.length;
   feed.screen=data[10];feed.position={id:data[10].id,top:120};
   await feed.read('older');
-  assert.equal(calls[count][0].until,data[10].created_at);
+  assert.equal(calls[count][0].until,data[30].created_at);
+  assert.equal(feed.pager.events.size,61);
 });
 
-test('A reader scrolling during a request keeps the new screen position and starts a fresh next read',async t=>{
+test('A reader scrolling during a request keeps the new screen position without rewinding the read boundary',async t=>{
   const anchor=event(1,1000),data=[anchor,...Array.from({length:100},(_,i)=>event(i+2,999-i))];
   let release;
   const {feed,positions}=setup(t,data,anchor,{query:(filters,result)=>new Promise(resolve=>{release=()=>resolve(result(filters));})});
@@ -67,22 +69,22 @@ test('A reader scrolling during a request keeps the new screen position and star
   feed.screen=data[20];feed.position={id:data[20].id,top:77};
   release();await operation;
   assert.deepEqual(positions.at(-1),{id:data[20].id,top:77});
-  assert.equal(feed.readCursors.older,undefined,'the old request must not be associated with the new screen edge');
+  assert.equal(feed.pager.edge('older').created_at,970);
 });
 
 test('A failed latest read preserves screen position, timeline and continuation',async t=>{
   const anchor=event(1,1000),{feed,scrolls,renders}=setup(t,[anchor],anchor,{query:async()=>({events:[],complete:false,errors:[{reason:'offline'}]})});
-  feed.readCursors.newer={screen:anchor.id,cursor:{id:anchor.id,created_at:1000}};
+  feed.pager.downSearch={anchor:anchor.id,limit:90};
   await feed.read('latest');
   assert.deepEqual(scrolls,[]);assert.equal(feed.pager.events.get(anchor.id),anchor);
-  assert.ok(feed.readCursors.newer);assert.equal(renders.at(-1).reset,false);
+  assert.equal(feed.pager.downSearch.limit,90);assert.equal(renders.length,0,'failed latest leaves mounted DOM untouched');
 });
 
 test('A successful latest read resets both directions and scrolls to the start',async t=>{
   const anchor=event(1,1000),{feed,scrolls,renders}=setup(t,[anchor,event(2,1500)],anchor);
-  feed.readCursors={newer:{screen:anchor.id,cursor:anchor},older:{screen:anchor.id,cursor:anchor}};
+  feed.pager.search={anchor:anchor.id,blocked:true};feed.pager.downSearch={anchor:anchor.id,limit:90};
   await feed.read('latest');
-  assert.deepEqual(feed.readCursors,{});assert.equal(renders.at(-1).reset,true);assert.equal(scrolls.length,1);
+  assert.equal(feed.pager.search,null);assert.equal(feed.pager.downSearch,null);assert.equal(renders.at(-1).reset,true);assert.equal(scrolls.length,1);
 });
 
 test('Refused optional profile reads neither throw nor force the same post page to retry',async t=>{
@@ -93,7 +95,7 @@ test('Refused optional profile reads neither throw nor force the same post page 
   feed.app.repo.decorate=async()=>({events:[],complete:false,errors:[],ignored:[{relay:'wss://notes-only.example/',reason:'unsupported: kind 0'}]});
   await feed.read('older');
   assert.equal(feed.pager.events.has(data[1].id),true);
-  assert.equal(feed.readCursors.older.cursor.id,data[1].id);
+  assert.equal(feed.pager.edge('older').id,data[1].id);
   assert.match(feed.status.textContent,/情報は省略/);
   assert.doesNotMatch(feed.status.textContent,/再試行/);
 });

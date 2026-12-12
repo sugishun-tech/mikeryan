@@ -83,3 +83,28 @@ test('Profile consumers retain ignored-relay details and protect required edits'
   const profiles=await repo.profiles([alice,bob]);assert.deepEqual(profiles.ignored,ignored);
   await assert.rejects(repo.replacement(0,alice,{required:true}),error=>error.ignored===true&&error.retryable===false);
 });
+
+test('A cold page consults persistent storage only once per unknown author', async () => {
+  const lookups=[], requests=[];
+  const repo=new Repository(null,{query:async payload=>{
+    requests.push(payload);return {events:[],errors:[],complete:true};
+  }},{value:{...DEFAULTS,verifyNip05:false}},{profileCache:{get:async p=>{lookups.push(p);return null;}}});
+  await repo.decorate([{pubkey:alice},{pubkey:bob},{pubkey:alice}]);
+  assert.deepEqual(lookups.sort(),[alice,bob].sort());
+  assert.equal(requests.length,1);
+  await repo.decorate([{pubkey:bob}]);
+  assert.equal(lookups.length,3,'misses are not cached across reads');
+});
+
+test('Parsed profile follows the exact replacement and cannot keep a stale display name',async()=>{
+  const repo=new Repository(null,{}, {value:DEFAULTS});
+  const original=fixture.events.find(e=>e.kind===0);
+  repo.installProfile({event:original});
+  const before=repo.peekProfile(original.pubkey);
+  assert.equal(repo.peekProfile(original.pubkey),before);
+  assert.ok(Object.isFrozen(before));
+  const newer={...original,id:key(50),content:'{"display_name":"更新後"}',created_at:original.created_at+1};
+  repo.installProfile({event:newer});
+  assert.equal(repo.peekProfile(original.pubkey).display_name,'更新後');
+  assert.notEqual(repo.peekProfile(original.pubkey),before);
+});

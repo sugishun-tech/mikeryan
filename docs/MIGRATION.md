@@ -4,9 +4,15 @@
 
 ## 現在版の配置
 
-全体ZIPの `mikeryan/` 内を同じ配信位置へ配置する。入口・依存JS・CSS・SharedWorkerを1.3.6へまとめて更新し、開いている旧版のタブを閉じて再読み込みする。独自の `default.json` とブラウザー内の設定・ログイン・下書き・プロフィールは引き継ぐ。サイトデータの削除は不要。
+全体ZIPの `mikeryan/` 内を同じ配信位置へ配置する。入口・依存JS・CSS・SharedWorkerを1.3.7へまとめて更新し、開いている旧版のタブを閉じて再読み込みする。独自の `default.json` とブラウザー内の設定・ログイン・下書き・プロフィールは引き継ぐ。サイトデータの削除は不要。
 
-### 1.3.6の変更
+静的サイト版はZIP直下の `index.html` などを従来の配信先へ展開する。ソース一式から生成する場合は `npm run build` を実行し、`dist/` の中身を配信する。既存の `.git/` はそのまま残す。
+
+### 1.3.7の変更
+
+`batchSize` は1〜200の整数。以前の有効値はそのまま、未設定なら30件で動作する。ブラウザーに保存済みの件数だけが範囲外なら他の設定は保ち、このタブで30件を使う。新規保存・インポート時は不正な値を拒否する。公開鍵のミュートはNIP-05の認証済み例外より優先する。
+
+### 過去の1.3.6の変更
 
 一般の取得キャッシュは追加していない。保存形式と名前空間も維持する。既存の未完了送信に含まれる明示的な拒否先は再送対象から外す。接続エラーやACK未確認は、従来どおり同一署名イベントの手動再送候補になる。kind拒否で作られた旧版のリレー全体の長時間休止は解除し、レート制限用の休止は維持する。
 
@@ -47,7 +53,7 @@ docs/x-embed-check.css
 
 ## 元の2プロジェクトから
 
-同じオリジンに残っている `nostr_relays`、`nostr_mute_display_name_patterns`、`nostr_mute_content_patterns`、`nostr_muted_pubkeys`、`nostr_profile_viewer_relays`、`nostr_profile_viewer_last_login_pubkey` の移行処理は維持しています。オリジンが変わる場合は旧保存領域へアクセスできません。ページ件数は最大30へ正規化します。
+同じオリジンに残っている `nostr_relays`、`nostr_mute_display_name_patterns`、`nostr_mute_content_patterns`、`nostr_muted_pubkeys`、`nostr_profile_viewer_relays`、`nostr_profile_viewer_last_login_pubkey` の移行処理は維持しています。オリジンが変わる場合は旧保存領域へアクセスできません。取得件数は前述の1〜200件に対応。
 
 ## URL
 

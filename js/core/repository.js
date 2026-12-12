@@ -1,8 +1,8 @@
-import { matchesReference, referenceKey } from '../content/references.js?v=1.3.6';
-import { Emitter, chunks, compareEvents, isHex, latest, matchesFilter, parseJSON, sortEvents, stableJSON, unique } from './utils.js?v=1.3.6';
-import { LIMITS } from './config.js?v=1.3.6';
-import { ProfileCache, validProfile } from '../profiles/cache.js?v=1.3.6';
-import { compactLatestFilters } from '../network/profile-batch.js?v=1.3.6';
+import { matchesReference, referenceKey } from '../content/references.js?v=1.3.7';
+import { Emitter, chunks, compareEvents, isHex, latest, matchesFilter, parseJSON, sortEvents, stableJSON, unique } from './utils.js?v=1.3.7';
+import { LIMITS } from './config.js?v=1.3.7';
+import { ProfileCache, validProfile } from '../profiles/cache.js?v=1.3.7';
+import { compactLatestFilters } from '../network/profile-batch.js?v=1.3.7';
 
 const emptyResult = () => ({events: [], complete: true, errors: []});
 const relayScope = relays => stableJSON(unique(relays).sort());
@@ -28,6 +28,7 @@ export class Repository extends Emitter {
     this.batchQueue = []; this.batchTimer = null; this.idQueue = new Map(); this.idTimer = null;
     this.pending = new Map(); this.generation = 0; this.owner = null;
     this.profileCache = profileCache ?? new ProfileCache({onError:error=>this.emit('storageWarning',error.message)});
+    this.profileEpoch = 0; this.parsedProfiles = new WeakMap();
     this.verifier = verifier; this.profileRecords = new Map(); this.profileLoads = new Map();
   }
   beginView(owner = null) {
@@ -52,11 +53,13 @@ export class Repository extends Emitter {
     }));
   }
   installProfile(record) {
+    this.profileEpoch++;
     const event=record.event;
     this.profileRecords.delete(event.pubkey); this.profileRecords.set(event.pubkey,record);
     this.profileReads.set(event.pubkey,true); this.replacements.set(`0:${event.pubkey}`,event);
     while (this.profileRecords.size > LIMITS.sessionProfiles) {
-      const key=[...this.profileRecords.keys()].find(key=>key!==this.owner);
+      const keys=this.profileRecords.keys(); let key=keys.next().value;
+      if(key===this.owner)key=keys.next().value;
       this.profileRecords.delete(key); this.profileReads.delete(key); this.replacements.delete(`0:${key}`);
     }
     this.emit('replace',{key:`0:${event.pubkey}`,event});
@@ -88,6 +91,7 @@ export class Repository extends Emitter {
     if ([0,3,10000,10002].includes(event.kind)) {
       const key = `${event.kind}:${event.pubkey}`, current = this.replacements.get(key);
       if (!current || compareEvents(event, current) < 0) {
+        if (event.kind === 0) this.profileEpoch++;
         this.replacements.set(key, event); this.emit('replace', {key, event});
       }
     }
@@ -100,8 +104,15 @@ export class Repository extends Emitter {
     return result;
   }
   peekProfile(pubkey) {
-    const p = parseJSON(this.replacements.get(`0:${pubkey}`)?.content, {});
-    return p && !Array.isArray(p) && typeof p === 'object' ? p : {};
+    const event = this.replacements.get(`0:${pubkey}`);
+    if (!event) return {};
+    let profile = this.parsedProfiles.get(event);
+    if (!profile) {
+      const value = parseJSON(event.content);
+      profile = Object.freeze(value && !Array.isArray(value) && typeof value === 'object' ? value : {});
+      this.parsedProfiles.set(event,profile);
+    }
+    return profile;
   }
   knownProfile(pubkey) {
     const record=this.profileRecords.get(pubkey);
@@ -116,12 +127,14 @@ export class Repository extends Emitter {
       const current = profiles.get(event.pubkey);
       if (!current || compareEvents(event, current) <= 0) profiles.set(event.pubkey, event);
     }
-    for(const [pubkey, incoming] of profiles) {
-      const event=latest([incoming,this.replacements.get(`0:${pubkey}`)]);
-      if(!validProfile(event) || (!fresh && this.profileRecords.has(pubkey)))continue;
+    await Promise.all(Array.from(profiles,async ([pubkey, incoming]) => {
+      const current = this.replacements.get(`0:${pubkey}`);
+      const event = current && compareEvents(current,incoming) <= 0 ? current : incoming;
+      if(!validProfile(event) || (!fresh && this.profileRecords.has(pubkey)))return;
       const saved=await this.profileCache.put(event,{replace:fresh});
-      this.installProfile(saved);
-    }
+      const installed = this.profileRecords.get(pubkey);
+      if(!installed || compareEvents(saved.event,installed.event)<=0)this.installProfile(saved);
+    }));
   }
   async profile(pubkey, options = {}) {
     const event=await this.replacement(0, pubkey, options.fresh?{...options,required:true}:options);
@@ -201,7 +214,7 @@ export class Repository extends Emitter {
   /** Load only the metadata needed to display this page's authors. */
   async decorate(events) {
     const authors = unique(events.map(e => e.pubkey)).filter(isHex);
-    await this.cachedProfiles(authors);
+    // replacementRead loads the persistent profile exactly once per author.
     const reads = authors.map(author => this.replacementRead(0, author));
     const results = await Promise.all(reads);
     await this.verifyProfiles(authors);
