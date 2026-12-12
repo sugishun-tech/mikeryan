@@ -58,7 +58,8 @@ test('A short page with older data is not marked exhausted and repairs stay boun
   const c=connection(Array.from({length:50},(_,i)=>event(i+1,100-i)),3);
   const r=await readPage(c,{kinds:[1],until:100,limit:30});
   assert.equal(r.source.exhausted,false);assert.equal(r.events.length,5);
-  assert.equal(c.calls.length,1+LIMITS.pageRepairs);
+  assert.equal(c.calls.length,2,'one inclusive continuation replaces the old probe plus continuation');
+  assert.ok(c.calls.length<=1+LIMITS.pageRepairs);
   assert.deepEqual(r.events.map(e=>e.created_at),[100,99,98,97,96]);
 });
 test('Ordinary capped streams merge without jumping over a slower stream', async () => {

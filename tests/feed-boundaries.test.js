@@ -35,8 +35,12 @@ test('Up crosses a long gap after the first 29 rows within one click',async()=>{
   const late=Array.from({length:100},(_,i)=>note(50+i,10000+i));
   const {pager,calls}=wire([[...early,...late]]);
   await pager.load('latest',null,100);
+  // Count Up separately from the short two-row initial history. Latest
+  // also confirms its final second is complete before reporting exhaustion.
+  assert.ok(calls.length<=3);
+  calls.length=0;
   assert.deepEqual(await pager.load('newer',null,10100),[late[0],...early.slice(2).reverse()]);
-  assert.ok(calls.length<=6);
+  assert.ok(calls.length<=4);
 });
 
 test('A backwards clock never opens a hole in the lower timeline',async()=>{
@@ -184,4 +188,75 @@ test('Late IDs at the lower second can fall on either side of the last seen ID',
   assert.deepEqual(await pager.older(),[stream[3],stream[4]]);
   assert.deepEqual(await pager.older(),[stream[2]]);
   assert.equal(pager.events.size,5);
+});
+
+test('Down on a capped relay fills the page with inclusive, sized continuations and no exploratory REQ',async()=>{
+  for(const [cap,count] of [[Infinity,1],[30,2],[15,3],[10,4]]){
+    const stream=Array.from({length:100},(_,i)=>note(i+1,1000-i));
+    const {pager,calls}=wire([stream],30,cap);
+    await pager.load('latest',null,1000);
+    calls.length=0;
+    assert.deepEqual(await pager.older(),stream.slice(30,60));
+    assert.equal(calls.length,count);
+    assert.equal(calls[0].until,971);
+    assert.ok(calls.every(c=>c.limit>1));
+    if(cap===30)assert.deepEqual(calls.map(c=>c.limit),[31,2]);
+  }
+});
+test('A relay that stops returning older rows during a continuation cannot be skipped in a merge',async()=>{
+  const all=Array.from({length:100},(_,i)=>note(i+1,1000-i));
+  const calls=[];
+  const source=await readPage({query:async ([f])=>{
+    calls.push(f);
+    return all.filter(e=>matchesFilter(e,f)).slice(0,calls.length===1?25:1);
+  }},{kinds:[1],until:1000,limit:31});
+  assert.equal(source.source.blocked,true);
+  assert.equal(source.source.exhausted,false);
+  assert.deepEqual(source.events,all.slice(0,25));
+  assert.deepEqual(calls.map(c=>c.until),[1000,976,975]);
+});
+test('Short last histories and conservative termination never turn the probe into a post',async()=>{
+  for (const n of [0,1,7,8,15,29]) {
+    const rows=Array.from({length:30+n},(_,i)=>note(i+1,1000-i));
+    const {pager}=wire([rows],30);
+    await pager.load('latest',null,1000);
+    assert.deepEqual(await pager.older(),rows.slice(30));
+    assert.equal(pager.exhausted,true);
+    assert.equal(pager.warning,'');
+  }
+});
+
+test('200 seeded capped Down histories stay contiguous across peers despite ties and overlapping tails',async()=>{
+  let state=7726004;
+  const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/2**32);
+  for(let seed=0;seed<200;seed++){
+    const size=[1,3,5,10,30,50,100,200][seed%8],cap=[3,6,10,15,20,30,50,100][Math.floor(seed/8)%8];
+    const maxTies=Math.min(cap-1,7);
+    let time=7000,run=0;
+    const all=Array.from({length:Math.floor(40+random()*200)},(_,i)=>{
+      if(++run>maxTies || random()<.42){time-=1+Math.floor(10*random());run=1;}
+      return note(i+1,time);
+    });
+    const a=all.filter(()=>random()<.65),b=all.filter(row=>!a.includes(row)||random()<.3);
+    const {pager}=wire(seed%2 ? [a,b] : [all],size,cap);
+    let consumed=0;
+    for(let i=0;i<all.length+2 && !pager.exhausted;i++){
+      const page=await pager.load(i?'older':'latest',null,8000);
+      assert.ok(page.length || consumed===all.length,'stalled seed '+seed);
+      assert.ok(page.length<=size);
+      assert.deepEqual(page,all.slice(consumed,consumed+page.length),'gap at seed '+seed+' row '+consumed);
+      consumed+=page.length;
+    }
+    assert.equal(pager.exhausted,true,'end '+seed);
+    assert.equal(consumed,all.length,'coverage '+seed);
+  }
+});
+
+test('An empty history below a clipped final second must not hide the last three IDs',async()=>{
+  const rows=Array.from({length:18},(_,i)=>note(i+1,1000-Math.min(11,i)));
+  const {pager}=wire([rows],100,15);
+  pager.events.set(rows[0].id,rows[0]);
+  assert.deepEqual(await pager.older(),rows.slice(1));
+  assert.equal(pager.exhausted,true);
+  assert.equal(pager.edge('older').id,rows.at(-1).id);
 });

@@ -1,4 +1,4 @@
-# テスト方法 · 1.3.7
+# テスト方法 · 1.3.8
 
 ## 実行方法
 
@@ -58,6 +58,16 @@ CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_smoke.py
 各スイートの実行有無は検証結果に記録する。`browser_offline.py`と`browser_navigation.py`は現行試験のハーネスを提供するが、この2つと`browser_profile.py`の古い直接実行部分は過去の自動取得仕様用。古い仕様の結果を現行版の合格数には含めない。
 
 公開のテスト鍵は実アカウントやウォレットには使用しない。配布する`default.json`やユーザーの設定はテストで書き換えない。
+
+## 「下」の速度と取得範囲
+
+```sh
+node --test tests/down-view-speed.test.js tests/feed-boundaries.test.js
+npm run benchmark:down -- --baseline /path/to/1.3.7/mikeryan --output docs/down-benchmark-results.json
+npm run benchmark:down-view -- --baseline /path/to/1.3.7/mikeryan --samples 5 --output docs/down-view-benchmark-results.json
+```
+
+旧版ZIPの展開先を指定する。最初のベンチマークはリレー照会回数と取得IDを確認する。次のベンチマークは同一の署名済み投稿で最初の行追加と30件完了を区別する。要求間隔は本体の既定値を使い、NIP-05を無効にしたメモリ内の模擬リレーと簡易DOMで測定する。公開リレーの応答や画面の描画時間は含まない。NIP-05の遅延と、その間の取得・ミュート・画面変更は別途、応答完了を制御した自動テストで検査する。
 
 ## 通信ベンチマーク
 

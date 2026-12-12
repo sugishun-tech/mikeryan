@@ -1,12 +1,15 @@
-import { el, avatar, icon, button, busy } from './dom.js?v=1.3.7';
-import { profileHref } from '../core/router.js?v=1.3.7';
-import { shortKey } from '../core/utils.js?v=1.3.7';
-import { pubkeys } from '../social/service.js?v=1.3.7';
+import { el, avatar, icon, button, busy } from './dom.js?v=1.3.8';
+import { profileHref } from '../core/router.js?v=1.3.8';
+import { isHex, shortKey } from '../core/utils.js?v=1.3.8';
+import { pubkeys } from '../social/service.js?v=1.3.8';
 /** The same identity renderer is used by posts, notifications and profile lists. */
 export class Identity {
   constructor(app){this.app=app;this.observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){const node=entry.target;this.observer.unobserve(node);node._hydrate?.();}},{rootMargin:'120px'});}
   reset(){this.observer.disconnect();}
-  refresh(pubkey){for(const node of document.querySelectorAll('.identity[data-pubkey]'))if(node.dataset.pubkey===pubkey)node._hydrate?.();}
+  refresh(pubkey){
+    if(!isHex(pubkey))return;
+    for(const node of document.querySelectorAll(`.identity[data-pubkey="${pubkey}"]`))node._hydrate?.();
+  }
   mount(pubkey,{large=false,handle=true}={}){
     const {repo,settings,nip05}=this.app;
     const wrap=el('span',{class:'identity',dataset:{pubkey}}),name=el('span',{class:large?'display-name':'user-name'},shortKey(pubkey));

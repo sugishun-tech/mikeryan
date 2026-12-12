@@ -1,0 +1,335 @@
+{
+  "node": "v24.24.0",
+  "requestGapMs": 1200,
+  "conditions": "Down, 30 signed notes, one in-process fixture relay, 60 existing rows. Warm is the number of cached authors on the next page. Medians of independent staggered runs. First time ends after the first feed render adding eligible rows. Full time ends on feed.read completion. Includes REQ pacing, signature checks and profile queries. No real network, NIP-05, browser paint, layout or card content.",
+  "records": [
+    {
+      "cap": 10,
+      "warm": 30,
+      "version": "1.3.7",
+      "req": 6,
+      "firstRows": 30,
+      "firstMs": 6021.89,
+      "fullMs": 6021.9,
+      "samples": [
+        {
+          "firstMs": 6019.77,
+          "fullMs": 6019.82,
+          "firstRows": 30,
+          "req": 6
+        },
+        {
+          "firstMs": 6021.06,
+          "fullMs": 6021.22,
+          "firstRows": 30,
+          "req": 6
+        },
+        {
+          "firstMs": 6034.99,
+          "fullMs": 6035.01,
+          "firstRows": 30,
+          "req": 6
+        },
+        {
+          "firstMs": 6024.64,
+          "fullMs": 6024.66,
+          "firstRows": 30,
+          "req": 6
+        },
+        {
+          "firstMs": 6021.89,
+          "fullMs": 6021.9,
+          "firstRows": 30,
+          "req": 6
+        }
+      ]
+    },
+    {
+      "cap": 10,
+      "warm": 30,
+      "version": "1.3.8",
+      "req": 4,
+      "firstRows": 30,
+      "firstMs": 3607.38,
+      "fullMs": 3607.39,
+      "samples": [
+        {
+          "firstMs": 3611.72,
+          "fullMs": 3611.75,
+          "firstRows": 30,
+          "req": 4
+        },
+        {
+          "firstMs": 3608.18,
+          "fullMs": 3608.23,
+          "firstRows": 30,
+          "req": 4
+        },
+        {
+          "firstMs": 3607.38,
+          "fullMs": 3607.39,
+          "firstRows": 30,
+          "req": 4
+        },
+        {
+          "firstMs": 3607.09,
+          "fullMs": 3607.14,
+          "firstRows": 30,
+          "req": 4
+        },
+        {
+          "firstMs": 3606.28,
+          "fullMs": 3606.3,
+          "firstRows": 30,
+          "req": 4
+        }
+      ]
+    },
+    {
+      "cap": 30,
+      "warm": 30,
+      "version": "1.3.7",
+      "req": 3,
+      "firstRows": 30,
+      "firstMs": 2405.96,
+      "fullMs": 2406.02,
+      "samples": [
+        {
+          "firstMs": 2405.96,
+          "fullMs": 2406.02,
+          "firstRows": 30,
+          "req": 3
+        },
+        {
+          "firstMs": 2418.41,
+          "fullMs": 2418.51,
+          "firstRows": 30,
+          "req": 3
+        },
+        {
+          "firstMs": 2405.42,
+          "fullMs": 2405.43,
+          "firstRows": 30,
+          "req": 3
+        },
+        {
+          "firstMs": 2415.1,
+          "fullMs": 2415.16,
+          "firstRows": 30,
+          "req": 3
+        },
+        {
+          "firstMs": 2404.94,
+          "fullMs": 2404.96,
+          "firstRows": 30,
+          "req": 3
+        }
+      ]
+    },
+    {
+      "cap": 30,
+      "warm": 30,
+      "version": "1.3.8",
+      "req": 2,
+      "firstRows": 30,
+      "firstMs": 1204.32,
+      "fullMs": 1204.33,
+      "samples": [
+        {
+          "firstMs": 1204.14,
+          "fullMs": 1204.17,
+          "firstRows": 30,
+          "req": 2
+        },
+        {
+          "firstMs": 1204.7,
+          "fullMs": 1204.73,
+          "firstRows": 30,
+          "req": 2
+        },
+        {
+          "firstMs": 1203.87,
+          "fullMs": 1203.9,
+          "firstRows": 30,
+          "req": 2
+        },
+        {
+          "firstMs": 1204.38,
+          "fullMs": 1204.39,
+          "firstRows": 30,
+          "req": 2
+        },
+        {
+          "firstMs": 1204.32,
+          "fullMs": 1204.33,
+          "firstRows": 30,
+          "req": 2
+        }
+      ]
+    },
+    {
+      "cap": "none",
+      "warm": 20,
+      "version": "1.3.7",
+      "req": 2,
+      "firstRows": 30,
+      "firstMs": 1211.65,
+      "fullMs": 1211.67,
+      "samples": [
+        {
+          "firstMs": 1211.65,
+          "fullMs": 1211.67,
+          "firstRows": 30,
+          "req": 2
+        },
+        {
+          "firstMs": 1211.06,
+          "fullMs": 1211.09,
+          "firstRows": 30,
+          "req": 2
+        },
+        {
+          "firstMs": 1211.02,
+          "fullMs": 1211.05,
+          "firstRows": 30,
+          "req": 2
+        },
+        {
+          "firstMs": 1211.81,
+          "fullMs": 1211.82,
+          "firstRows": 30,
+          "req": 2
+        },
+        {
+          "firstMs": 1245.14,
+          "fullMs": 1245.18,
+          "firstRows": 30,
+          "req": 2
+        }
+      ]
+    },
+    {
+      "cap": "none",
+      "warm": 20,
+      "version": "1.3.8",
+      "req": 2,
+      "firstRows": 20,
+      "firstMs": 26.62,
+      "fullMs": 1211.61,
+      "samples": [
+        {
+          "firstMs": 70.99,
+          "fullMs": 1215.15,
+          "firstRows": 20,
+          "req": 2
+        },
+        {
+          "firstMs": 26.5,
+          "fullMs": 1215.83,
+          "firstRows": 20,
+          "req": 2
+        },
+        {
+          "firstMs": 24.29,
+          "fullMs": 1209.5,
+          "firstRows": 20,
+          "req": 2
+        },
+        {
+          "firstMs": 26.62,
+          "fullMs": 1211.61,
+          "firstRows": 20,
+          "req": 2
+        },
+        {
+          "firstMs": 35.92,
+          "fullMs": 1209.67,
+          "firstRows": 20,
+          "req": 2
+        }
+      ]
+    },
+    {
+      "cap": "none",
+      "warm": 30,
+      "version": "1.3.7",
+      "req": 1,
+      "firstRows": 30,
+      "firstMs": 27.97,
+      "fullMs": 28.01,
+      "samples": [
+        {
+          "firstMs": 43.25,
+          "fullMs": 43.37,
+          "firstRows": 30,
+          "req": 1
+        },
+        {
+          "firstMs": 32.18,
+          "fullMs": 32.2,
+          "firstRows": 30,
+          "req": 1
+        },
+        {
+          "firstMs": 25.61,
+          "fullMs": 25.64,
+          "firstRows": 30,
+          "req": 1
+        },
+        {
+          "firstMs": 27.69,
+          "fullMs": 27.7,
+          "firstRows": 30,
+          "req": 1
+        },
+        {
+          "firstMs": 27.97,
+          "fullMs": 28.01,
+          "firstRows": 30,
+          "req": 1
+        }
+      ]
+    },
+    {
+      "cap": "none",
+      "warm": 30,
+      "version": "1.3.8",
+      "req": 1,
+      "firstRows": 30,
+      "firstMs": 25.87,
+      "fullMs": 25.93,
+      "samples": [
+        {
+          "firstMs": 46.51,
+          "fullMs": 46.74,
+          "firstRows": 30,
+          "req": 1
+        },
+        {
+          "firstMs": 26.27,
+          "fullMs": 26.3,
+          "firstRows": 30,
+          "req": 1
+        },
+        {
+          "firstMs": 25.87,
+          "fullMs": 25.93,
+          "firstRows": 30,
+          "req": 1
+        },
+        {
+          "firstMs": 25.62,
+          "fullMs": 25.64,
+          "firstRows": 30,
+          "req": 1
+        },
+        {
+          "firstMs": 25.65,
+          "fullMs": 25.68,
+          "firstRows": 30,
+          "req": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
-import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.7';
-import { compareEvents, matchesFilter, nowSeconds, sortEvents, stableJSON } from '../core/utils.js?v=1.3.7';
+import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.8';
+import { compareEvents, matchesFilter, nowSeconds, sortEvents, stableJSON } from '../core/utils.js?v=1.3.8';
 
 const boundaryWarning = 'リレーの件数制限で同じ秒の境界を確認できません。未確認の範囲を飛ばさず停止しました。時間を置いて再試行するか「最新」で読み直してください。';
 const partialWarning = '今回確認できた範囲だけを取得しました。同じボタンで続きを読み込めます。';

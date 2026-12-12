@@ -1,7 +1,7 @@
-import { el, button } from './dom.js?v=1.3.7';
-import { ContentResolver } from '../content/resolver.js?v=1.3.7';
-import { CONTENT_LIMITS, referenceHref, referenceURI } from '../content/references.js?v=1.3.7';
-import { threadHref } from '../core/router.js?v=1.3.7';
+import { el, button } from './dom.js?v=1.3.8';
+import { ContentResolver } from '../content/resolver.js?v=1.3.8';
+import { CONTENT_LIMITS, referenceHref, referenceURI } from '../content/references.js?v=1.3.8';
+import { threadHref } from '../core/router.js?v=1.3.8';
 
 let serial=0;
 const readMessage=data=>{

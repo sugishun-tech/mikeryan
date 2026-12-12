@@ -1,8 +1,8 @@
-import { matchesReference, referenceKey } from '../content/references.js?v=1.3.7';
-import { Emitter, chunks, compareEvents, isHex, latest, matchesFilter, parseJSON, sortEvents, stableJSON, unique } from './utils.js?v=1.3.7';
-import { LIMITS } from './config.js?v=1.3.7';
-import { ProfileCache, validProfile } from '../profiles/cache.js?v=1.3.7';
-import { compactLatestFilters } from '../network/profile-batch.js?v=1.3.7';
+import { matchesReference, referenceKey } from '../content/references.js?v=1.3.8';
+import { Emitter, chunks, compareEvents, isHex, latest, matchesFilter, parseJSON, sortEvents, stableJSON, unique } from './utils.js?v=1.3.8';
+import { LIMITS } from './config.js?v=1.3.8';
+import { ProfileCache, validProfile } from '../profiles/cache.js?v=1.3.8';
+import { compactLatestFilters } from '../network/profile-batch.js?v=1.3.8';
 
 const emptyResult = () => ({events: [], complete: true, errors: []});
 const relayScope = relays => stableJSON(unique(relays).sort());
@@ -157,6 +157,9 @@ export class Repository extends Emitter {
     if (!isHex(pubkey)) return Promise.reject(new Error('公開鍵が不正です'));
     const relays = this.readRelays(all);
     if (kind === 0) await this.cachedProfiles([pubkey]);
+    return this.readAfterCache(kind,pubkey,relays,{all,fresh,required});
+  }
+  readAfterCache(kind, pubkey, relays, {all=false, fresh=false, required=false}={}) {
     // Writes/all-relay reads must NEVER be satisfied from session metadata.
     const known = kind === 0 && !fresh && !all && !required ? this.knownProfile(pubkey, relays) : null;
     if (known) return Promise.resolve({...emptyResult(), events: [known]});
@@ -212,14 +215,39 @@ export class Repository extends Emitter {
     }));
   }
   /** Load only the metadata needed to display this page's authors. */
-  async decorate(events) {
+  async decorate(events, options) {
     const authors = unique(events.map(e => e.pubkey)).filter(isHex);
-    // replacementRead loads the persistent profile exactly once per author.
-    const reads = authors.map(author => this.replacementRead(0, author));
+    const progressive = typeof options?.onCached === 'function';
+    let reads;
+    if (progressive) {
+      const generation = this.generation, relays = this.readRelays();
+      // Resolve disk hits together so a slow IndexedDB read cannot split a
+      // single page into several batches or cause duplicate profile lookups.
+      await this.cachedProfiles(authors);
+      if (generation !== this.generation) return {...emptyResult(),complete:false};
+      const ready = events.filter(e=>this.profileRecords.has(e.pubkey));
+      if (ready.length && ready.length < events.length) options.onCached(ready);
+      reads = authors.map(author=>this.readAfterCache(0,author,relays));
+      if (this.batchTimer && ready.length < events.length) {
+        // The whole page is already queued. Don't wait out the 60 ms window.
+        clearTimeout(this.batchTimer);
+        void this.flushBatch();
+      }
+    } else reads = authors.map(author => this.replacementRead(0, author));
     const results = await Promise.all(reads);
-    await this.verifyProfiles(authors);
+    let unverified;
+    if (!progressive) await this.verifyProfiles(authors);
+    else if (this.verifier && this.settings.value.verifyNip05) {
+      unverified=authors.filter(key=>{
+        const record=this.profileRecords.get(key);
+        if(!record || record.verification)return false;
+        const value=this.peekProfile(key).nip05;
+        return typeof value==='string' && value.length>0;
+      });
+    }
     const errors = uniqueIssues(results,'errors'), ignored=uniqueIssues(results,'ignored');
     return {events: sortEvents(results.flatMap(r => r.events)), complete: results.every(r => r.complete), errors,
+      ...(unverified?.length?{unverified}:{}),
       ...(ignored.length?{ignored}:{})};
   }
   /** NIP-19/NIP-33 coordinates. Exact d-tag filters must not be compacted. */

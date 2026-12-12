@@ -1,5 +1,5 @@
-import { LIMITS } from '../core/config.js?v=1.3.7';
-import { sortEvents } from '../core/utils.js?v=1.3.7';
+import { LIMITS } from '../core/config.js?v=1.3.8';
+import { sortEvents } from '../core/utils.js?v=1.3.8';
 
 /** A short EOSE is not proof that the requested interval was exhausted.
  * Probe below it before merging with another relay's older data. Repairs are
@@ -10,51 +10,42 @@ export async function readPage(connection, filter) {
   let events = [];
   try {
     events = sortEvents(await connection.query([filter]));
-    let exhausted = !events.length, capped = false, blocked = false, boundaryUncertain = false, repairs = 0;
+    let exhausted = !events.length, blocked = false, boundaryUncertain = false;
     const target = filter.limit;
-    while (events.length && events.length < target && repairs < LIMITS.pageRepairs) {
+    if (events.length && events.length < target) {
       const tail = events.at(-1), low = filter.since ?? 0;
       if (tail.created_at <= low) {
         // A short exact-lower-second response can be a silent server cap.
         // There is no older second inside the filter to probe. In particular,
         // it cannot certify the nearest upward page unless it reaches that
         // page's known (time,id) anchor. Keep this uncertainty on the source.
-        if (filter.since !== undefined) { exhausted = false; boundaryUncertain = true; }
-        else exhausted = !capped;
-        break;
-      }
-      if (filter.since !== undefined) {
-        // For Up a short response without the boundary may be capped. Probe
-        // inclusively first, so the same REQ can also supply the missing rows.
-        const next = await connection.query([{...filter,until:tail.created_at}]);
-        repairs++;
-        const combined = sortEvents([...events,...next]);
-        if (combined.length > events.length) {
-          events = combined;
-          break;
+        if (filter.since !== undefined) boundaryUncertain = true;
+        else exhausted = true;
+      } else {
+        const up = filter.since !== undefined;
+        let prefix = 1;
+        while (prefix < events.length && events.at(-1-prefix).created_at === tail.created_at) prefix++;
+        // One REQ both checks the boundary and supplies the continuation.
+        // Always revisit a last second cut from a longer interval. Even
+        // when the previous second is empty, it may contain more IDs.
+        // Only probe first when re-sending the whole prefix cannot help.
+        const prior = async () => (await connection.query([{...filter,until:tail.created_at-1,limit:1}])).length > 0;
+        const probeFirst = !up && prefix === events.length;
+        if (probeFirst && !(await prior())) exhausted = true;
+        else {
+          const limit = up ? target : prefix === events.length ? Math.min(LIMITS.maxPageLimit,target+prefix)
+            : target - events.length + prefix;
+          const next = await connection.query([{...filter, until:tail.created_at, limit}]);
+          const combined = sortEvents([...events,...next]);
+          if (combined.length > events.length) events = combined;
+          else {
+            // A strict probe is never merged: the last second may be cut
+            // short. Do not infer exhaustion just from a repeated prefix.
+            blocked = probeFirst || await prior();
+            exhausted = !blocked;
+          }
         }
-        const prior = await connection.query([{...filter,until:tail.created_at-1,limit:1}]);
-        repairs++;
-        blocked = !!prior.length;
-        exhausted = !blocked;
-        break;
       }
-      // Only one older event is needed to disprove exhaustion, regardless of the
-      // relay's own result limit. Keep the original authors/kinds/tag constraints.
-      const probe = await connection.query([{...filter, until: tail.created_at - 1, limit: 1}]);
-      repairs++;
-      if (!probe.length) { exhausted = !capped; break; }
-      capped = true;
-      if (repairs >= LIMITS.pageRepairs) break;
-      const prefix = events.filter(e => e.created_at === tail.created_at).length;
-      const limit = Math.min(LIMITS.maxPageLimit, Math.max(target, prefix + target));
-      const next = await connection.query([{...filter, until: tail.created_at, limit}]);
-      repairs++;
-      const combined = sortEvents([...events, ...next]);
-      // Do not add the probe: it might lie BELOW a same-second hole.
-      if (combined.length === events.length) { blocked = true; break; }
-      events = combined;
-      if (sortEvents(next).at(-1)?.created_at < tail.created_at) capped = false;
     }
     events = events.slice(0, target);
     if (events.length >= target) exhausted = false;

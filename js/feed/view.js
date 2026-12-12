@@ -1,7 +1,7 @@
-import { EventPager } from './pagination.js?v=1.3.7';
-import { chunks, compareEvents } from '../core/utils.js?v=1.3.7';
-import { el, button, busy, empty, avatar, toast } from '../ui/dom.js?v=1.3.7';
-import { local } from '../core/storage.js?v=1.3.7';
+import { EventPager } from './pagination.js?v=1.3.8';
+import { chunks, compareEvents } from '../core/utils.js?v=1.3.8';
+import { el, button, busy, empty, avatar, toast } from '../ui/dom.js?v=1.3.8';
+import { local } from '../core/storage.js?v=1.3.8';
 export function composer(app,parent=null){
   const area=el('textarea',{rows:3,placeholder:parent?'返信を投稿':'いまどうしてる？',maxLength:16000,'aria-label':parent?'返信本文':'投稿本文'});
   const draftKey=`draft:${app.session.pubkey}:${parent?.id??'post'}`;area.value=local.get(draftKey)??'';
@@ -27,6 +27,7 @@ export class FeedView {
     this.app=app; this.host=host; this.key=key; this.filters=filters;
     this.notification=notification; this.threadId=threadId; this.moderate=moderate;this.beforeRead=beforeRead;
     this.dead=false; this.operation=null; this.visibleEvents=[]; this.nodes=new Map();
+    this.renderedAuthors=new Map();
     this.ignoredReadRelays=null;this.readState=null;
     this.pager=new EventPager(filters=>this.queryPage(filters),filters,app.settings.value.batchSize);
     this.list=el('div',{class:'timeline'});
@@ -85,6 +86,55 @@ export class FeedView {
     const node=this.nodes.get(position.id);
     if(node)window.scrollBy({top:node.getBoundingClientRect().top-position.top,behavior:'instant'});
   }
+  previewOlder(state,ready) {
+    if(!this.alive() || state!==this.readState)return;
+    // Never run name-based moderation against a temporary blank profile.
+    // Leave replies with unresolved preview authors for the final render.
+    const repo=this.app.repo;
+    const safe=ready.filter(event=>{
+      const parent=repo.events.get(this.app.parentId?.(event));
+      return (!parent || repo.profileRecords.has(parent.pubkey)) && this.visible(event);
+    });
+    if(!safe.length)return;
+    const position=this.scrollAnchor();
+    state.preview=new Map(state.checkpoint.events);
+    for(const event of safe)state.preview.set(event.id,event);
+    this.render({entries:state.preview,added:safe});
+    this.status.textContent=`${safe.length}件を先に表示 · 残りの投稿者情報を確認中…`;
+    this.restorePosition(position);
+  }
+  showStatus(result) {
+    const {page,warning,details,pending}=result;
+    const hidden=page.filter(e=>!this.nodes.has(e.id)).length;
+    this.status.textContent=[warning,
+      page.length?`${page.length}件を取得${hidden?`（${hidden}件は表示条件により非表示）`:''}`:warning?'取得未完了です。読み込みボタンで再試行できます':'この範囲に投稿はありません',
+      ...details,pending?'NIP-05を確認中…':null].filter(Boolean).join(' · ');
+  }
+  async verifyOlder(keys,result) {
+    // A not-yet-verified identity gets no exception to any display rule.
+    // Identity.refresh handles badges. Re-evaluate rows if a valid identity
+    // now qualifies for an exception, even when it was hidden on a prior page.
+    const {repo,settings}=this.app;
+    try { await repo.verifyProfiles(keys); }
+    catch { result.details.push('一部のNIP-05を確認できませんでした'); }
+    if(!this.alive())return;
+    result.pending=false;
+    if(this.moderate && settings.value.allowVerifiedNip05 && keys.some(key=>repo.verification(key)?.state==='valid'))
+      this.refreshAfterRead=true;
+    // A different read may have a tentative Latest page. Never expose it
+    // or overwrite its status while waiting for that transaction to settle.
+    if(this.readState)return;
+    this.refreshVerified();
+    if(this.lastResult===result)this.showStatus(result);
+  }
+  refreshVerified() {
+    if(!this.refreshAfterRead || !this.alive())return;
+    this.refreshAfterRead=false;
+    const position=this.scrollAnchor();
+    this.render({added:[]});
+    if(this.lastResult)this.showStatus(this.lastResult);
+    this.restorePosition(position);
+  }
   read(direction,{initial=false}={}) {
     if(this.operation)return this.operation;
     const anchor=direction==='latest'?null:this.pager.edge(direction);
@@ -96,6 +146,7 @@ export class FeedView {
       this.restorePosition(loadingPosition);
       const checkpoint=this.pager.snapshot();
       const readState={checkpoint,insertedIds:new Set()};this.readState=readState;
+      this.lastResult=null;
       try{
         this.app.posts.beginRead?.();
         if(this.beforeRead){const filters=await this.beforeRead();if(!this.alive())return;if(filters)this.pager.baseFilters=filters;}
@@ -104,7 +155,9 @@ export class FeedView {
         await Promise.all(page.map(e=>this.app.repo.accept(e)));
         const candidates=page.filter(e=>this.candidate(e));
         let info;
-        try { info=candidates.length ? await this.app.repo.decorate(candidates) : {complete:true}; }
+        const progressive=direction==='older' && anchor && !this.notification;
+        const options=progressive?{onCached:ready=>this.previewOlder(readState,ready)}:undefined;
+        try { info=candidates.length ? await this.app.repo.decorate(candidates,options) : {complete:true}; }
         catch(error) { info={events:[],complete:false,errors:[{reason:error.message}]}; }
         // Unknown due to a failed metadata read is not a confirmed incomplete
         // profile. Keep the cursor retryable without changing any mute rules.
@@ -128,12 +181,12 @@ export class FeedView {
         for(const id of readState.insertedIds)this.pager.insert(checkpoint.events.get(id));
         const reset=(direction==='latest'||!anchor)&&this.pager.complete;
         if(reset || page.length || !this.pager.events.size)this.render({reset,added:page});
-        const hidden=page.filter(e=>!this.nodes.has(e.id)).length;
-        this.status.textContent=[this.pager.warning,
-          page.length?`${page.length}件を取得${hidden?`（${hidden}件は表示条件により非表示）`:''}`:this.pager.warning?'取得未完了です。読み込みボタンで再試行できます':'この範囲に投稿はありません',
-          refusedProfiles?'取得に対応するリレーがない投稿者情報は省略しました':!info.complete?'投稿者情報の一部を取得できませんでした':null,reactionWarning].filter(Boolean).join(' · ');
+        const result=this.lastResult={page,warning:this.pager.warning,pending:!!info.unverified?.length,
+          details:[refusedProfiles?'取得に対応するリレーがない投稿者情報は省略しました':!info.complete?'投稿者情報の一部を取得できませんでした':null,reactionWarning]};
+        this.showStatus(result);
         if(direction==='latest'&&this.pager.complete&&!initial) window.scrollTo({top:Math.max(0,window.scrollY+this.start.getBoundingClientRect().top-56),behavior:'instant'});
         else this.restorePosition(position);
+        if(result.pending)void this.verifyOlder(info.unverified,result);
       } catch(error){
         this.pager.restore(checkpoint);
         if(this.alive()){
@@ -141,7 +194,7 @@ export class FeedView {
         }
         throw error;
       }
-      finally{this.ignoredReadRelays=null;this.readState=null;Object.values(this.buttons).forEach(b=>{b.disabled=false;});this.toolbar.removeAttribute('aria-busy');}
+      finally{this.ignoredReadRelays=null;this.readState=null;Object.values(this.buttons).forEach(b=>{b.disabled=false;});this.toolbar.removeAttribute('aria-busy');this.refreshVerified();}
     })().finally(()=>{this.operation=null;});
     return this.operation;
   }
@@ -160,32 +213,62 @@ export class FeedView {
     if(!this.moderate)return !this.app.moderation.pubkeyMuted(event.pubkey);
     return !this.app.moderation.muted(event,this.app.repo.peekProfile(event.pubkey),{notification:this.notification});
   }
+  profilesUnchanged(repo) {
+    if(this.renderedEpoch===repo.profileEpoch)return true;
+    // A new author on an older page also advances the global profile epoch.
+    // Only a change to a previous author's profile or verification can alter
+    // existing visibility. Include hidden rows and detect cache evictions.
+    for(const [key,prior] of this.renderedAuthors){
+      if(prior.id!==repo.replacements.get('0:'+key)?.id ||
+         prior.verified!==(repo.verification(key)?.state==='valid'))return false;
+    }
+    return true;
+  }
   render({reset=false,entries=this.pager.events,added=null}={}){
     if(!this.alive())return;
     if(reset){this.list.replaceChildren();this.nodes.clear();}
-    this.list.querySelector('.empty-state')?.remove();
+    const first=this.list.firstElementChild;
+    if(first?.classList.contains('empty-state'))first.remove();
     const {repo,session,settings}=this.app;
     const mute=repo.replacements.get(`10000:${session.pubkey}`);
     const incremental=added && !reset && this.renderedSettings===settings.value &&
-      this.renderedMute===mute && this.renderedEpoch===repo.profileEpoch;
+      this.renderedMute===mute && this.profilesUnchanged(repo);
     this.renderedSettings=settings.value;this.renderedMute=mute;this.renderedEpoch=repo.profileEpoch;
+    if(!incremental)this.renderedAuthors.clear();
+    const visible=event=>{
+      const key=event.pubkey;
+      if(this.moderate && !this.notification && !this.renderedAuthors.has(key)){
+        this.renderedAuthors.set(key,{id:repo.replacements.get('0:'+key)?.id,
+          verified:repo.verification(key)?.state==='valid'});
+      }
+      return this.visible(event);
+    };
     if(incremental){
       // Already mounted cards keep their controls, iframe and identity state.
       // A late ID can also belong in the middle of the boundary second.
+      const tail=[];
       for(const event of added){
-        if(this.nodes.has(event.id) || !this.visible(event))continue;
+        if(this.nodes.has(event.id) || !visible(event))continue;
+        const node=this.app.posts.render(event,{notification:this.notification});
+        this.nodes.set(event.id,node);
+        if(!this.visibleEvents.length || compareEvents(this.visibleEvents.at(-1),event)<0){
+          this.visibleEvents.push(event);tail.push(node);continue;
+        }
+        // An out-of-order insert may need one of the staged nodes as its anchor.
+        if(tail.length){this.list.append(...tail);tail.length=0;}
         let lo=0,hi=this.visibleEvents.length;
         while(lo<hi){
           const mid=(lo+hi)>>>1;
           if(compareEvents(this.visibleEvents[mid],event)<0)lo=mid+1;
           else hi=mid;
         }
-        const before=this.visibleEvents[lo],node=this.app.posts.render(event,{notification:this.notification});
+        const before=this.visibleEvents[lo];
         this.list.insertBefore(node,before?this.nodes.get(before.id):null);
-        this.nodes.set(event.id,node);this.visibleEvents.splice(lo,0,event);
+        this.visibleEvents.splice(lo,0,event);
       }
+      if(tail.length)this.list.append(...tail);
     }else{
-      this.visibleEvents=Array.from(entries.values()).filter(e=>this.visible(e)).sort(compareEvents);
+      this.visibleEvents=Array.from(entries.values()).filter(visible).sort(compareEvents);
       const ids=new Set(this.visibleEvents.map(e=>e.id));
       for(const [id,node] of this.nodes)if(!ids.has(id)){node.remove();this.nodes.delete(id);}
       let cursor=this.list.firstElementChild;
@@ -204,10 +287,11 @@ export class FeedView {
     if(state){
       if(!state.checkpoint.events.has(event.id))state.checkpoint.localIds.add(event.id);
       state.checkpoint.events.set(event.id,event);state.insertedIds.add(event.id);
+      state.preview?.set(event.id,event);
     }
     // Until a read commits, keep its existing rendered view plus authored
     // inserts. A metadata failure must not expose an unconfirmed remote page.
-    this.render({entries:state?.checkpoint.events??this.pager.events});
+    this.render({entries:state?.preview??state?.checkpoint.events??this.pager.events});
     this.restorePosition(position);
   }
 }
