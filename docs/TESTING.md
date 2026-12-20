@@ -1,8 +1,6 @@
-# テスト方法 · 1.3.11
+# Development, tests and benchmarks
 
-## 実行方法
-
-Node.js 20以上。npm依存パッケージは不要。
+Work from the source root with Node.js 20 or later. Use a Node build with a native global `WebSocket` for the loopback suites, such as Node.js 24. The app and build have no npm dependencies. Run these checks from an isolated copy, since the build replaces `dist/`.
 
 ```sh
 npm run check
@@ -10,117 +8,126 @@ npm test
 npm run build
 ```
 
-実際に実行した環境・合格数・検証範囲は[検証結果](./TEST_RESULTS.md)を参照。過去版の数値を現行版の実績として扱わない。
+Use only public test keys, fixture signers, isolated browser profiles and simulated or loopback relays. Never import the fixture keys into a real account or wallet. Keep the deployed `default.json` and personal settings unchanged. Record commands, environment, results and missing coverage separately. See the [current release report](RELEASE.md) for what actually ran.
 
-重点回帰テストだけを実行する場合:
+## Focused regressions
 
 ```sh
 node --test tests/relay-refusals.test.js tests/publishing.test.js tests/feed-pagination.test.js tests/feed-boundaries.test.js tests/settings-batch.test.js tests/completeness.test.js tests/repository-regressions.test.js
+node --test tests/reaction-replies.test.js tests/post-actions.test.js tests/media-duplicates.test.js tests/composer.test.js tests/router-history.test.js
+node --test tests/cold-feed.test.js tests/profile-batching.test.js tests/down-view-speed.test.js
+node --test tests/down-view-speed.test.js tests/render-page.test.js tests/feed-profiles.test.js tests/relay-refusals.test.js
+node --test tests/down-view-speed.test.js tests/feed-boundaries.test.js
 ```
 
-拒否応答はCLOSED・OK・NOTICE、未対応kind・認証制約・レート制限、全拒否、他リレー成功、既存の未完了送信を含めて確認する。上下読み込みは連続押下、手動スクロール、応答待ち中のスクロール、失敗した最新取得、同秒の暗黙件数制限、読み込みと自作投稿の競合を確認する。`feed-pagination.test.js` は本体の処理を呼ぶ制御テストであり、ブラウザーのピクセル座標の実測とは区別する。
+- Exercise CLOSED, OK and NOTICE refusals, unsupported kinds, authentication, cooldowns, total refusal, partial success and old outbox records. Include declined or changed signing requests, repeated clicks and account changes.
+- Check fetched boundaries independently of scrolling, same-second caps, late arrivals, all-hidden pages, failed Latest, scrolls and authored inserts during pending reads. The feed control tests use production code with simulated layout.
+- The post-action and media tests use limited DOM and event fixtures. Keep generic kind:7 publication and old post-like retries blocked while testing normal posting and incoming notifications.
+- The reaction suite checks top-level notification eligibility, last e/p tags, target ownership, NIP-25 output, accepted hearts, repeated clicks, cross-tab exclusion, reloads, incomplete reads, storage failure, retrying the same signed event and account changes.
 
-`npm run test:transport` は3台のlocalhostリレーを起動する。ネイティブWebSocket・本体の署名検証・実際のJSONフレームを使い、全送信先がEVENTを受け取るまでACKを保留して並行配信を検証する。公開リレーや実アカウントは使わない。Pythonの `websockets` と `cryptography` が必要。
+## Loopback and browser dependencies
 
-`media-duplicates.test.js`と`post-actions.test.js`は、本体の描画クラスを限定的なDOM・イベントのフィクスチャで実行する。実ブラウザーのレイアウトや通信の代替とはしない。汎用経路でのkind:7送信拒否、通常投稿の継続、受信通知の取得は実際のSocial・Repositoryも使って確認する。
+For Python tests install only the needed dependencies in a separate environment. Loopback transport and feed tests need `websockets` and `cryptography`. Most browser suites also need Playwright and a browser. Some content tests use Pillow. The feed, preconnection and cold-read tests use Playwright’s Firefox build for their Firefox runs. The native ESR suite below runs separately.
 
-`reaction-replies.test.js`で通知への返礼を検査する。受信kind:7だけにボタンが付くこと、最後のe/pタグと所有者の判定、NIP-25の送信タグ、赤い送信済み表示、連打・タブ間・再読み込み時の重複抑止、保存失敗時の送信停止、未完了照合時の送信停止、同一署名イベントだけの再送、アカウント切替を重点的に確認する。テストには公開の署名済みフィクスチャと模擬リレーを使い、公開リレーへ実際のいいねを送信しない。
+```sh
+python3 -m pip install playwright cryptography pillow "websockets>=15"
+python3 -m playwright install firefox
+npm run test:transport
+npm run test:feed
+```
 
-`npm run test:feed` はローカルリレー1台に接続し、実際の署名検証とフィードのボタン操作を通す。DOMは高さ固定の試験用実装。実際のブラウザーとレイアウトを確認するには `npm run test:browser:feed` を使う。
+`npm run test:transport` runs `python3 tests/transport_integration.py`. Three localhost WebSocket servers exercise native JSON transport and production signature verification. They withhold acknowledgments until all receive EVENT, testing parallel delivery. `npm run test:feed` uses one local relay, real verification, button operations and a fixed-height DOM fixture.
 
-## フィードの実画面試験
+## Native Firefox ESR
 
-Playwright、websockets、cryptography、テスト用ブラウザーを用意する。Firefox版はPlaywrightのFirefoxを使用する。Chromium版は `CHROMIUM_PATH` もしくはPATH上の `chromium` を使う。
+Run this suite with the Debian Firefox ESR executable on PATH or supply its path via `--firefox`. It uses a temporary profile, WebDriver BiDi, a local static server, a loopback relay and a substituted `default.json`. It needs Python `websockets` 15 or later and `cryptography`, with no Playwright requirement. Build the site before testing `dist/`.
+
+```sh
+python3 tests/browser_esr.py --site . --width 360
+python3 tests/browser_esr.py --site dist --width 360
+python3 tests/browser_esr.py --site dist --width 1280 --delay-ms 150
+```
+
+The test compares raw and visible IDs, checks narrow layout, counts UTF-8 frame payloads, REQ/CLOSE pairs and sockets, and observes 1.5 seconds of idle traffic. Its timing measures DOM insertion and controls becoming ready, excluding final pixel painting.
+
+## Browser layout and preconnection
 
 ```sh
 python3 tests/browser_feed.py --firefox
 python3 tests/browser_feed.py --firefox --legacy
 python3 tests/browser_feed.py --firefox --legacy --narrow
+python3 tests/browser_preconnect.py
 CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_feed.py
 CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_feed.py --legacy
 CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_feed.py --legacy --narrow
-```
-
-通常試験では先頭から1ピクセルだけスクロールした状態、途中を読んでいる状態、最新投稿がミュートされた状態で表示位置を確認する。`--legacy` は各回新しいブラウザープロファイルに旧設定80件とサイト指定30件を入れ、署名済み新着80件を読み込む。取得件数・表示件数・非表示件数、全IDの順序、ジャンプ時の追加通信を確認する。`--narrow` は幅360ピクセル・高さ740ピクセルとし、非表示の内訳が折り返す場合に同じ操作を繰り返す。各試験のリレーはローカルで動作し、公開リレーには接続しない。
-
-## ブラウザーでの確認
-
-Playwright、cryptography、Pillow、Chromiumが必要。
-
-```sh
-python3 -m pip install playwright cryptography pillow
-CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_content.py
-CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_reaction_replies.py
-MIKERYAN_TEST_FAST=1 CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_persistence.py
-CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_audit.py
-```
-
-`browser_content.py`は画像・YouTube・X・Nostr参照・リポスト・引用、同一URLの投稿間表示、最大深度2、一投稿1枠、失敗時のリンク、後片付け、モバイル幅を検査する。実DOM・ネイティブES modulesを使うが、通信・保存・履歴・署名拡張・SHA・画像取得・外部フレームの通知は明示的なアダプターを使う。実サービスでの再生成功やCSPを保証するテストではない。
-
-`browser_reaction_replies.py`は通知ハートの対象制限、送信状態、再読み込み、未完了送信の操作をローカルの試験データで確認する。実アカウントや公開リレーを使う統合試験とは区別する。
-
-対応環境で実行すると、結果と画面キャプチャは`tests/output/`へ出力する。起動できなかった試験や構文検査だけで終わった試験は、ブラウザーでの合格に数えない。
-
-## その他の同梱スイート
-
-```sh
-CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_completeness.py
-CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_relationships.py
-python3 tests/transport_integration.py
-CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_smoke.py
-```
-
-各スイートの実行有無は検証結果に記録する。`browser_offline.py`と`browser_navigation.py`は現行試験のハーネスを提供するが、この2つと`browser_profile.py`の古い直接実行部分は過去の自動取得仕様用。古い仕様の結果を現行版の合格数には含めない。
-
-公開のテスト鍵は実アカウントやウォレットには使用しない。配布する`default.json`やユーザーの設定はテストで書き換えない。
-
-## 初回取得と接続
-
-```sh
-node --test tests/cold-feed.test.js tests/profile-batching.test.js tests/down-view-speed.test.js
-npm run benchmark:cold -- --baseline /path/to/1.3.10/mikeryan --samples 3 --jobs 1 --output docs/cold-benchmark.json
-python3 tests/browser_preconnect.py
 CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_preconnect.py --chromium
 ```
 
-Playwright Firefox、websockets、cryptographyを使う。初回取得では、プロフィールの保存前と保存後を別々のタブで測る。各タブに新しいローカルリレーを用意し、取得前に接続や要求がないことを確認する。「下→下」「最新→下」の各クリックから最初の行、全対象行の追加、ボタンの再有効化までを分けて計測する。ログイン状態はテスト用公開鍵で再現する。
+The ordinary feed suite checks position after a one-pixel scroll, while reading in the middle and with the newest post muted. `--legacy` uses a fresh profile with a legacy count of 80, site count of 30 and 80 new signed posts. It checks fetched, visible and hidden counts, every ID in order and absence of extra traffic on a local jump. `--narrow` repeats this at 360 × 740 with wrapping status text.
 
-事前接続試験はハンドシェイクに500msの遅延を入れ、設定画面からオン・オフを変更して再読み込みする。クリック前の要求数、接続の再利用、取得ID、表示内容、高速化オフの送信間隔を確認する。いずれも外部接続は不要。
+The preconnection suite delays the handshake by 500 ms, changes preferences in the UI and reloads. It checks pre-click traffic, reuse of one connection, fetched IDs, visibility and ordinary pacing with acceleration off.
 
-## 3操作の共通ベンチマーク
+## Additional browser suites
 
-比較対象には1.3.10のソースZIPの展開先を指定する。現行版だけを測る場合は `--baseline` とその引数を省く。
+Set `CHROMIUM_PATH` to the local Chromium executable. Run from the source root.
 
 ```sh
-node --test tests/down-view-speed.test.js tests/render-page.test.js tests/feed-profiles.test.js tests/relay-refusals.test.js
-npm run benchmark:timeline -- --baseline /path/to/1.3.10/mikeryan --peers 1 --samples 5 --output docs/timeline-benchmark-results.json
-npm run benchmark:timeline -- --baseline /path/to/1.3.10/mikeryan --peers 2 --samples 5 --output docs/timeline-benchmark-pair.json
-npm run benchmark:feed -- --baseline /path/to/1.3.10/mikeryan --output docs/feed-benchmark-results.json
-npm run benchmark:down -- --baseline /path/to/1.3.10/mikeryan --output docs/down-benchmark-results.json
+export CHROMIUM_PATH=/usr/bin/chromium
+npm run test:browser
+npm run test:browser:completeness
+npm run test:browser:relationships
+npm run test:browser:audit
+npm run test:browser:content
+npm run test:browser:feed
+python3 tests/browser_navigation.py
+python3 tests/browser_smoke.py
+python3 tests/browser_profile.py
+python3 tests/browser_reaction_replies.py
+python3 tests/browser_offline.py
 ```
 
-`benchmark:timeline` は同じ署名済み30件を「下」「上」「最新」で読み、最初の新規行、全30件、ボタンの再有効化、認証結果保存の各時点を区別する。1台・2台ともメモリ上の模擬リレーを使い、外部には接続しない。実ブラウザーの描画は含まない。`--samples` は1〜99の奇数。各試行で最終ID・順序・ボタン状態を検査する。
+The npm commands above invoke `browser_persistence.py`, `browser_completeness.py`, `browser_relationships.py`, `browser_audit.py`, `browser_content.py` and `browser_feed.py` in `tests/`. `browser_offline.py` also supplies fixtures for other suites. Its standalone scenario uses manual reads and a fixture signer to check profile and follow actions.
 
-## 「下」の個別試験
+The content suite checks images, YouTube, X, Nostr references, reposts, quotes, repeated URLs, depth two, one slot per post, failure links, cleanup and mobile width. It runs browser DOM and modules with adapters for transport, storage, history, the extension, SHA, images and frame notifications. A successful run cannot establish live playback or production CSP behavior. The reaction browser suite covers eligibility, delivery state, reloads and pending sends across two tabs using Web Locks, local sockets and a fixture signer.
+
+Some suites write results and screenshots under `tests/output/`. Keep that directory out of commits and distribution. Syntax checks, blocked launches and old reports count separately from successful browser runs.
+
+## Static hosting and upgrades
+
+After building, serve both roots in turn under the same loopback path with the included test. Supply the earlier source checkout as `BASE`. These tests use a separate temporary profile for each run.
 
 ```sh
-node --test tests/down-view-speed.test.js tests/feed-boundaries.test.js
-npm run benchmark:down -- --baseline /path/to/1.3.10/mikeryan --output /tmp/down-counts.json
-npm run benchmark:down-view -- --baseline /path/to/1.3.10/mikeryan --samples 5 --output /tmp/down-view.json
+BASE=/path/to/1.3.11/mikeryan
+python3 tests/browser_pages.py --baseline "$BASE" --site .
+python3 tests/browser_pages.py --baseline "$BASE" --site dist
+python3 tests/browser_pages.py --baseline "$BASE" --site dist --chromium
 ```
 
-旧版ZIPの展開先を指定する。最初のベンチマークはリレー照会回数と取得IDを確認する。次のベンチマークは同一の署名済み投稿で最初の行追加と30件完了を区別する。要求間隔は本体の既定値を使い、NIP-05を無効にしたメモリ内の模擬リレーと簡易DOMで測定する。公開リレーの応答や画面の描画時間は含まない。NIP-05の遅延と、その間の取得・ミュート・画面変更は別途、応答完了を制御した自動テストで検査する。
+The test warms the previous version's cache, switches the files on the server, checks module and asset URLs, restores a public fixture key and draft, and exercises keyboard focus, composition events, history, deep links and reloads. It also samples idle state after 40 and 80 route changes. Only Chromium provides the post-GC heap samples used here.
 
-## 通信ベンチマーク
+## Reproducible comparisons
+
+Point `BASE` at an untouched earlier **source** tree containing `package.json`. Use explicit output paths to preserve the tracked historical evidence. For a current-only run omit `--baseline` and its argument, and skip the profile-repair comparison which requires both versions. Keep hardware, fixtures and settings fixed, and compare IDs, counts and ordering before interpreting time differences.
 
 ```sh
+BASE=/path/to/1.3.11/mikeryan
+OUT=$(mktemp -d)
+npm run benchmark:cold -- --baseline "$BASE" --samples 3 --jobs 1 --output "$OUT/cold.json"
+npm run benchmark:timeline -- --baseline "$BASE" --peers 1 --samples 5 --output "$OUT/timeline.json"
+npm run benchmark:timeline -- --baseline "$BASE" --peers 2 --samples 5 --output "$OUT/pair.json"
+npm run benchmark:feed -- --baseline "$BASE" --output "$OUT/feed.json"
+npm run benchmark:down -- --baseline "$BASE" --output "$OUT/down.json"
+npm run benchmark:down-view -- --baseline "$BASE" --samples 5 --output "$OUT/down-view.json"
+npm run benchmark:transport -- --baseline "$BASE" --output "$OUT/transport.json"
+npm run benchmark:verification -- --baseline "$BASE" --output "$OUT/verification.json"
+node scripts/benchmark-profile-repair.mjs --baseline "$BASE" --output "$OUT/profile-repair.json"
 node scripts/benchmark.mjs --output /tmp/mikeryan-traffic.json
 node scripts/benchmark-persistence.mjs --output /tmp/mikeryan-persistence.json
-node scripts/benchmark-feed.mjs --baseline /path/to/original/mikeryan
-node scripts/benchmark-transport.mjs --baseline /path/to/original/mikeryan
-node scripts/benchmark-verification.mjs --baseline /path/to/original/mikeryan
 ```
 
-フィード比較は取得件数・リレー照会回数・IDの一致を測る。最後の2本は同じ署名済み公開フィクスチャで原版と現行版を比較する。原版は別の場所へ展開した1.3.6を指定する。ベースラインを省略すると現行版だけを測定する。通信ベンチマークは150msの試験用タイムアウトを使い、本番設定を変更しない。重複フレームの比較は原版の同じ署名検証関数を両版へ渡すため、暗号計算そのものの高速化と分離される。暗号計算ベンチマークは220件を毎回すべて再検証し、7回の中央値を記録する。公開ネットワークの速度や画面全体の表示時間を示す数値ではない。
-
-通常フィードにいいね同期の問い合わせは追加しない。通知の明示読み込みでは返礼対象の既存いいねを照合し、新規送信の直前にも単一対象を全設定リレーで確認する。この通信をプロフィール装飾のREQや通常フィードの取得と区別して計数する。外部の旧版を`--baseline`で比較する場合、差には機能の追加・削除も含まれる。既存のTRAFFIC.mdと通信比較JSONは過去版の記録であり、現行版の削減率を示さない。
+- **Cold and warm reads.** A new loopback relay per tab isolates connection state. Separate tabs in a browser context exercise empty and persisted profiles. The test checks for no initial connection or request, then measures Down → Down and Latest → Down. It distinguishes first visible row in the DOM, all expected rows inserted and controls enabled. A public fixture key simulates a restored account.
+- **Timeline.** The same 30 signed events exercise Up, Down and Latest against one or two simulated relays. The benchmark records first row, all 30, controls ready and verification saved. It checks final IDs, order and button state per trial. Use an odd `--samples` count from 1 to 99.
+- **Feed and Down.** Compare page counts, relay queries and event IDs. Down-view separates first insertion from completion of 30 rows with ordinary app defaults, NIP-05 disabled, a mock relay and a simplified DOM. Separate controlled tests cover delayed NIP-05, concurrent reads, mutes and navigation.
+- **Transport and verification.** A 150 ms fixture timeout leaves production timeouts intact. The duplicate-frame comparison uses the same baseline verification function for both clients. The verification benchmark rechecks all 220 events per run and reports the median of seven. These measurements exclude public network latency and browser rendering.
+- **Profile repair.** The script compares repair plans on empty, complete, repeated and mixed-kind responses before timing warm calls with all authors present. It excludes transport, signature checks and rendering.
+- **Traffic and persistence.** Ordinary feeds skip outgoing-like synchronization. Notification reads reconcile prior likes on eligible reactions, then check a single target across configured relays before a new send. Count these separately from profile and post requests. The old persistence comparison assumes a baseline that still reads outgoing likes. [Historical traffic figures](TRAFFIC.md) include different features and apply only to the versions stated.

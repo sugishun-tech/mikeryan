@@ -1,6 +1,6 @@
-import { storagePrefix, LIMITS } from '../core/config.js?v=1.3.11';
-import { isHex, parseJSON, compareEvents } from '../core/utils.js?v=1.3.11';
-import { verifyEvent, validEventShape } from '../core/crypto.js?v=1.3.11';
+import { storagePrefix, LIMITS } from '../core/config.js?v=1.3.12';
+import { isHex, parseJSON, compareEvents } from '../core/utils.js?v=1.3.12';
+import { verifyEvent, validEventShape } from '../core/crypto.js?v=1.3.12';
 
 const encoder=new TextEncoder();
 export function validProfile(event) {

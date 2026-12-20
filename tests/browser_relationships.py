@@ -14,14 +14,17 @@ OUT=ROOT/'tests/output'; OUT.mkdir(exist_ok=True)
 
 # Faults are injected at the wire, not by replacing the relation resolver.
 WIRE=r'''()=>{
- window.__wire={emptyBroad:false,missingReverse:[],missingDirect:[],staleDirect:{},offline:[]};
+ window.__wire={emptyBroad:false,missingReverse:[],missingDirect:[],staleDirect:{},offline:[],closed:[],sent:[],ended:[]};
  const baseSend=WebSocket.prototype.send;
  const match=(e,f)=>(!f.kinds||f.kinds.includes(e.kind))&&(!f.authors||f.authors.includes(e.pubkey))&&(!f.ids||f.ids.includes(e.id))&&(f.since===undefined||e.created_at>=f.since)&&(f.until===undefined||e.created_at<=f.until)&&Object.entries(f).every(([k,v])=>!k.startsWith('#')||e.tags.some(t=>t[0]===k.slice(1)&&v.includes(t[1])));
  WebSocket.prototype.send=function(raw){
-  const m=JSON.parse(raw);if(m[0]!=='REQ'){baseSend.call(this,raw);return;}
-  __messages.push(m);
+  const m=JSON.parse(raw);
+  const id=this.url+' '+m[1];
+  if(m[0]==='CLOSE')__wire.ended.push(id);
+  if(m[0]!=='REQ'){baseSend.call(this,raw);return;}
+  __messages.push(m);__wire.sent.push(id);
   setTimeout(()=>{
-   if(__wire.offline.includes(this.url)){this.emit(['CLOSED',m[1],'error: test offline']);return;}
+   if(__wire.offline.includes(this.url)){__wire.closed.push(id);this.emit(['CLOSED',m[1],'error: test offline']);return;}
    const selected=new Map();
    for(const f of m.slice(2)){
     if(__wire.emptyBroad&&f.kinds?.includes(3)&&f.authors?.length>1)continue;
@@ -140,9 +143,13 @@ async def main():
   ok('Scrolling on mobile starts no automatic fetch',await count()==before)
   ok('Follower rows and mutual label remain visible in the mobile DOM',carol in await rows() and await mutual(carol))
   await page.screenshot(path=str(OUT/'relationships-mobile.png'),full_page=True)
-  ok('Every finite wire subscription is closed',await count()==await page.evaluate('__messages.filter(m=>m[0]==="CLOSE").length'))
+  ok('Every REQ ends exactly once, by local CLOSE or remote CLOSED',await page.evaluate('''()=>{
+    const terminal=[...__wire.ended,...__wire.closed];
+    return __wire.closed.length>0 && new Set(terminal).size===terminal.length &&
+      JSON.stringify(__wire.sent.sort())===JSON.stringify(terminal.sort());
+  }'''))
   ok('No uncaught browser errors',not errors)
-  report=dict(version='1.2.2',mode='Chromium native DOM/modules with signed fixtures; simulated WebSocket, storage, navigation, SHA and spacing adapters; no public relay/account test',passed=len(checks),checks=checks,errors=errors,browser=browser.version)
+  report=dict(version=json.loads((ROOT/'package.json').read_text())['version'],mode='Chromium native DOM/modules with signed fixtures; simulated WebSocket, storage, navigation, SHA and spacing adapters; no public relay/account test',passed=len(checks),checks=checks,errors=errors,browser=browser.version)
   (OUT/'relationships-browser-results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
   await browser.close()
  print('RESULT:',len(checks),'checks passed')

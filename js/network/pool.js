@@ -1,12 +1,12 @@
-import { RelayConnection } from './relay.js?v=1.3.11';
-import { LIMITS } from '../core/config.js?v=1.3.11';
-import { isHex, canonicalFilters, chunks, normalizeRelay, sortEvents, stableJSON, unique } from '../core/utils.js?v=1.3.11';
-import { missingProfileFilters, missingReplacementFilters } from './profile-batch.js?v=1.3.11';
-import { readPage } from './page.js?v=1.3.11';
-import { verifyEvent } from '../core/crypto.js?v=1.3.11';
+import { RelayConnection } from './relay.js?v=1.3.12';
+import { LIMITS } from '../core/config.js?v=1.3.12';
+import { isHex, canonicalFilters, chunks, normalizeRelay, sortEvents, stableJSON, unique } from '../core/utils.js?v=1.3.12';
+import { missingProfileFilters, missingReplacementFilters } from './profile-batch.js?v=1.3.12';
+import { readPage } from './page.js?v=1.3.12';
+import { verifyEvent } from '../core/crypto.js?v=1.3.12';
 
 export class RelayPool {
-  constructor(storage, options = {}) { this.storage = storage; this.options = options; this.connections = new Map(); this.inflight = new Map(); this.coalesced = 0; }
+  constructor(storage, options = {}) { this.storage = storage; this.options = options; this.connections = new Map(); this.inflight = new Map(); this.coalesced = 0; this.epoch = 0; }
   connection(url, gap = 1200) {
     if (!this.connections.has(url)) this.connections.set(url, new RelayConnection(url, this.storage, { ...this.options, gap }));
     const conn = this.connections.get(url); conn.gap = Math.max(gap, this.options.gap ?? 0); return conn;
@@ -100,11 +100,16 @@ export class RelayPool {
       return result;
     })();
     this.inflight.set(key, task);
-    try { return await task; } finally { this.inflight.delete(key); }
+    try { return await task; } finally { if (this.inflight.get(key) === task) this.inflight.delete(key); }
   }
   async publish({ relays, event, gap = 1200 }) {
+    // Capture both destinations and bytes before the first async check.
+    // The local fallback shares references with the caller, unlike postMessage.
+    const urls = this.urls(relays), epoch = this.epoch;
+    event = structuredClone(event);
     if (!(await verifyEvent(event))) throw new Error('署名またはイベントIDが不正です');
-    const urls = this.urls(relays), key = `publish:${event.id}:${stableJSON(urls)}`;
+    if (epoch !== this.epoch) throw new Error('接続を終了したため送信を中止しました');
+    const key = `publish:${event.id}:${stableJSON(urls)}`;
     if (this.inflight.has(key)) return this.inflight.get(key);
     const task = (async () => {
       const results = await Promise.all(urls.map(async relay => {
@@ -114,17 +119,25 @@ export class RelayPool {
       return { results, accepted: results.filter(r => r.accepted).length, total: results.length };
     })();
     this.inflight.set(key, task);
-    try { return await task; } finally { this.inflight.delete(key); }
+    try { return await task; } finally { if (this.inflight.get(key) === task) this.inflight.delete(key); }
   }
   async authInfo({ relay }) {
-    relay = this.urls([relay])[0]; const c = this.connection(relay);
-    await c.connect(); return { relay, challenge: c.challenge };
+    relay = this.urls([relay])[0]; const c = this.connections.get(relay);
+    // Inspect only the socket that advertised a challenge. Reading the
+    // diagnostic must not clear its idle timeout or open a new connection.
+    c?.checkCooldown();
+    return { relay, challenge: c?.socket?.readyState === 1 ? c.challenge : null };
   }
   async authenticate({ relay, event }) {
-    relay = this.urls([relay])[0]; const c = this.connection(relay);
-    if (event.kind !== 22242 || !event.tags.some(t => t[0] === 'relay' && t[1] === relay) || !event.tags.some(t => t[0] === 'challenge' && t[1] === c.challenge) || !await verifyEvent(event)) throw new Error('リレー認証イベントが不正です');
+    relay = this.urls([relay])[0]; const c = this.connections.get(relay), socket = c?.socket;
+    event = structuredClone(event);
+    if (!c?.challenge || socket?.readyState !== 1 || event?.kind !== 22242 ||
+        !await verifyEvent(event) || c.socket !== socket ||
+        !event.tags.some(t => t[0] === 'relay' && t[1] === relay) ||
+        !event.tags.some(t => t[0] === 'challenge' && t[1] === c.challenge))
+      throw new Error('リレー認証イベントが不正です');
     return c.publish(event, true);
   }
   stats() { return { relays: [...this.connections.values()].map(c => c.snapshot()), coalesced: this.coalesced }; }
-  close() { for (const c of this.connections.values()) c.close(); }
+  close() { this.epoch++; this.inflight.clear(); for (const c of this.connections.values()) c.close(); }
 }

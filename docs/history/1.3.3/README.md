@@ -1,3 +1,3 @@
-# 1.3.3の記録
+# 1.3.3 record
 
-添付版に含まれていた検証記録をそのまま保存。1.3.4の検証結果とは別。
+This archive preserves the supplied release's test record separately from the results for 1.3.4.

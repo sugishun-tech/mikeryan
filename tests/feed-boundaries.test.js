@@ -13,8 +13,9 @@ const key=n=>n.toString(16).padStart(64,'0');
 const note=(n,time,author=1)=>({id:key(n),kind:1,created_at:time,pubkey:key(author),content:'note '+n,tags:[]});
 function wire(streams, size=30, cap=Infinity) {
   const calls=[];
-  let failAfter=Infinity;
+  let failAfter=Infinity,queries=0;
   const pager=new EventPager(async filters=>{
+    queries++;
     const events=[], sources=[];
     for(const [relay,stream] of streams.entries())for(const filter of filters){
       const result=await readPage({query:async ([f])=>{
@@ -27,7 +28,7 @@ function wire(streams, size=30, cap=Infinity) {
     }
     return {complete:calls.length<failAfter, events:events.reverse(),sources,errors:[]};
   },[{kinds:[1]}],size);
-  return {pager,calls,fail:n=>{failAfter=n;}};
+  return {pager,calls,get queries(){return queries;},fail:n=>{failAfter=n;}};
 }
 
 test('Up crosses a long gap after the first 29 rows within one click',async()=>{
@@ -314,4 +315,134 @@ test('An empty history below a clipped final second must not hide the last three
   assert.deepEqual(await pager.older(),rows.slice(1));
   assert.equal(pager.exhausted,true);
   assert.equal(pager.edge('older').id,rows.at(-1).id);
+});
+
+test('Up cannot cross a clipped second on a peer missing the exact anchor', async()=>{
+  const anchor=note(1,100), prior=note(2,99);
+  for(const cap of [2,3,5,10,30]){
+    const burst=Array.from({length:cap+2},(_,i)=>note(i+10,101));
+    const peers=[[...burst,prior],[burst[0],burst.at(-1),anchor,prior]];
+    const {pager,calls}=wire(peers,cap,cap);
+    pager.events.set(anchor.id,anchor);pager.events.set(prior.id,prior);
+    // IDs from the second relay cannot fill the missing suffix from the first.
+    assert.deepEqual(await pager.load('newer',null,102),[],'cap '+cap);
+    assert.equal(pager.edge('newer'),anchor);
+    assert.match(pager.warning,/件数制限/);
+    assert.equal(calls.filter(f=>f.relay===0 && f.until>100).length,2,
+      'a repeated prefix and its inclusive repair must not be retried inside this click');
+    const count=calls.length;
+    assert.deepEqual(await pager.load('newer',null,102),[]);
+    assert.equal(calls.length,count);
+  }
+});
+
+test('An Up repair can prove a sparse peer exhausted without leaking the older probe', async()=>{
+  const prior=note(1,90), anchor=note(2,100), fresh=note(3,101);
+  const {pager,calls}=wire([[fresh,prior],[anchor]]);
+  pager.events.set(anchor.id,anchor);
+  assert.deepEqual(await pager.load('newer',null,102),[fresh]);
+  assert.equal(pager.events.has(prior.id),false);
+  assert.equal(calls.filter(f=>f.relay===0).length,2);
+});
+
+test('Down does not repeat a blocked same-second search until the clock advances',async()=>{
+  const burst=Array.from({length:15},(_,i)=>note(i+1,100));
+  const {pager,calls}=wire([[...burst,note(30,99)]],5,5);
+  assert.deepEqual(await pager.load('latest',null,101),burst.slice(0,5));
+  assert.deepEqual(await pager.load('older',null,101),[]);
+  assert.match(pager.warning,/件数制限/);
+  const count=calls.length;
+  assert.deepEqual(await pager.load('older',null,101),[]);
+  assert.equal(calls.length,count);
+  assert.deepEqual(await pager.load('older',null,102),[]);
+  assert.ok(calls.length>count);
+  assert.equal(pager.edge('older'),burst[4]);
+});
+
+test('Up resumes a capped search that spends its final probe reaching the anchor second',async()=>{
+  // Reduced from a seeded history. No second exceeds the relay cap.
+  const times=[118,107,107,102,97,90,83,74,68,68,63,51,51,41,40,40,30,24,24,20,18,18,12,12,11,9,9];
+  const fresh=times.map((t,i)=>note(10+i,100+t));
+  const known=[note(1,100),note(2,100),note(3,99)];
+  const {pager,calls}=wire([[...fresh,...known]],30,3);
+  for(const e of known)pager.events.set(e.id,e);
+  let end=fresh.length;
+  for(let click=0;click<8 && end;click++){
+    calls.length=0;
+    const page=await pager.load('newer',null,350);
+    assert.ok(calls.length<=LIMITS.upwardQueries*(1+LIMITS.pageRepairs));
+    assert.deepEqual(page,fresh.slice(end-page.length,end),'nearest unread rows on click '+click);
+    end-=page.length;
+  }
+  assert.equal(end,0,'subsequent clicks must not replay the same empty search');
+  assert.equal(pager.events.size,fresh.length+known.length);
+});
+
+test('A capped Up second still allows all nearer seconds to be read',async()=>{
+  const anchor=note(1,100), prior=note(2,99);
+  const near=[note(4,108),note(3,105)];
+  const burst=Array.from({length:15},(_,i)=>note(i+10,109));
+  const {pager,calls}=wire([[...burst,...near,anchor,prior]],30,5);
+  pager.events.set(anchor.id,anchor);pager.events.set(prior.id,prior);
+  assert.deepEqual(await pager.load('newer',null,115),near);
+  assert.match(pager.warning,/件数制限/);
+  assert.equal(pager.edge('newer'),near[0]);
+  assert.equal(calls.filter(f=>f.until>=109).length,2);
+});
+
+test('A failed overlap repair cannot leak a post below the requested lower bound', async()=>{
+  const newer=note(1,110),older=note(2,90);
+  let calls=0;
+  await assert.rejects(readPage({query:async()=>{
+    if(!calls++)return [newer];
+    throw Object.assign(new Error('offline'),{partial:[older]});
+  }},{kinds:[1],since:100,until:110,limit:30}),error=>{
+    assert.deepEqual(error.partial,[newer]);
+    return true;
+  });
+});
+
+test('Seeded capped Up reads follow an independent event-set oracle across overlapping peers', async()=>{
+  for(let seed=1;seed<=96;seed++){
+    let state=Math.imul(seed,0x9e3779b9)>>>0;
+    const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/2**32);
+    const size=[1,2,3,5,10,30,100,200][seed%8];
+    const cap=[2,3,5,7,10,30][Math.floor(seed/8)%6];
+    const anchor=note(1,100),prior=note(2,99),seconds=[];
+    let time=100,id=3;
+    const total=48+Math.floor(60*random());
+    while(id<total+3){
+      time+=1+Math.floor(25*random());
+      // A complete ordering without invoking the production comparator:
+      // prepend whole seconds, append IDs within each second. Leave room
+      // for one older event so every second can be certified.
+      const count=Math.min(total+3-id,1+Math.floor(random()*Math.min(cap-1,8)));
+      seconds.unshift(Array.from({length:count},()=>note(id++,time)));
+    }
+    const expected=seconds.flat(),first=[prior,anchor],second=[prior];
+    for(const row of expected){
+      const onFirst=random()<.65;
+      if(onFirst)first.push(row);
+      if(!onFirst || random()<.35)second.push(row);
+    }
+    const peers=seed%3?[first,second]:[[...expected,anchor,prior]];
+    const h=wire(peers,size,cap);
+    for(const row of [anchor,prior])h.pager.events.set(row.id,row);
+    let end=total,empty=0;
+    while(end){
+      const before=h.queries;
+      h.calls.length=0;
+      const page=await h.pager.load('newer',null,time+10);
+      const probes=h.queries-before;
+      assert.ok(probes<=LIMITS.upwardQueries,'range budget at seed '+seed);
+      assert.ok(h.calls.length<=peers.length*probes*(1+LIMITS.pageRepairs),'repair budget at seed '+seed);
+      assert.ok(page.length<=size,'page limit at seed '+seed);
+      empty=page.length?0:empty+1;
+      assert.ok(empty<4,'repeated empty Up at seed '+seed);
+      assert.deepEqual(page,expected.slice(end-page.length,end),'nearest page at seed '+seed+', remaining '+end);
+      end-=page.length;
+    }
+    assert.equal(h.pager.events.size,total+2,'unique IDs at seed '+seed);
+    assert.deepEqual(await h.pager.load('newer',null,time+10),[],'no repeated events at seed '+seed);
+  }
 });

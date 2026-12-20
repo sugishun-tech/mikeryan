@@ -1,22 +1,22 @@
-import { APP_NAME } from './core/config.js?v=1.3.11';
-import { nostrReference, referenceHref } from './content/references.js?v=1.3.11';
-import { Storage } from './core/storage.js?v=1.3.11';
-import { Settings } from './settings/store.js?v=1.3.11';
-import { NetworkClient } from './network/client.js?v=1.3.11';
-import { Session } from './auth/session.js?v=1.3.11';
-import { Repository } from './core/repository.js?v=1.3.11';
-import { Nip05 } from './profiles/nip05.js?v=1.3.11';
-import { Social } from './social/service.js?v=1.3.11';
-import { Moderation } from './feed/moderation.js?v=1.3.11';
-import { Identity } from './ui/identity.js?v=1.3.11';
-import { Posts } from './ui/posts.js?v=1.3.11';
-import { Router, profileHref, threadHref } from './core/router.js?v=1.3.11';
-import { FeedView, feedFilters, composer } from './feed/view.js?v=1.3.11';
-import { ProfileView } from './profiles/view.js?v=1.3.11';
-import { settingsView } from './settings/view.js?v=1.3.11';
-import { el, button, busy, icon, avatar, loading, empty, toast } from './ui/dom.js?v=1.3.11';
-import { parentId, stableJSON, matchesFilter } from './core/utils.js?v=1.3.11';
-import { decodeKey } from './core/nip19.js?v=1.3.11';
+import { APP_NAME } from './core/config.js?v=1.3.12';
+import { nostrReference, referenceHref } from './content/references.js?v=1.3.12';
+import { Storage } from './core/storage.js?v=1.3.12';
+import { Settings } from './settings/store.js?v=1.3.12';
+import { NetworkClient } from './network/client.js?v=1.3.12';
+import { Session } from './auth/session.js?v=1.3.12';
+import { Repository } from './core/repository.js?v=1.3.12';
+import { Nip05 } from './profiles/nip05.js?v=1.3.12';
+import { Social } from './social/service.js?v=1.3.12';
+import { Moderation } from './feed/moderation.js?v=1.3.12';
+import { Identity } from './ui/identity.js?v=1.3.12';
+import { Posts } from './ui/posts.js?v=1.3.12';
+import { Router, profileHref, threadHref } from './core/router.js?v=1.3.12';
+import { FeedView, feedFilters, composer } from './feed/view.js?v=1.3.12';
+import { ProfileView } from './profiles/view.js?v=1.3.12';
+import { settingsView } from './settings/view.js?v=1.3.12';
+import { el, button, busy, icon, avatar, loading, empty, toast } from './ui/dom.js?v=1.3.12';
+import { parentId, stableJSON, matchesFilter } from './core/utils.js?v=1.3.12';
+import { decodeKey } from './core/nip19.js?v=1.3.12';
 class App {
   async start(){
     this.settings=new Settings();await this.settings.load();this.storage=new Storage();
@@ -32,10 +32,23 @@ class App {
     const nav=document.getElementById('navigation');
     for(const [view,label,name]of [['home','ホーム','home'],['global','グローバル','globe'],['notifications','通知','bell'],['me','プロフィール','user'],['settings','設定','settings']])nav.append(el('a',{href:'#/'+view,class:'nav-item',dataset:{view}},icon(name),el('span',{},label)));
     const back=document.getElementById('back-button');back.append(icon('back',21));back.addEventListener('click',()=>this.router.back());
-    document.getElementById('compose-shortcut').addEventListener('click',async()=>{if(!this.session.pubkey){try{await this.login();}catch(e){toast(e.message,true);}return;}if(!document.querySelector('.composer textarea')){this.router.go('#/home');return;}document.querySelector('.composer textarea')?.focus();window.scrollTo({top:0,behavior:'smooth'});});
+    document.querySelector('.skip-link')?.addEventListener('click',event=>{
+      event.preventDefault();document.getElementById('main-content').focus();
+    });
+    const compose=document.getElementById('compose-shortcut');
+    compose.addEventListener('click',()=>busy(compose,async()=>{
+      if(!this.session.pubkey){
+        const route=location.hash;
+        await this.login();await this.sessionView;
+        if(route!==location.hash || !this.session.pubkey)return;
+      }
+      if(this.focusComposer())return;
+      this.composeOnHome=this.session.pubkey;
+      this.router.go('#/home');
+    }));
     document.getElementById('mobile-search-button').append(icon('search',20));
     document.getElementById('mobile-search-button').addEventListener('click',()=>this.searchDialog());
-    this.session.on('change',()=>{for(const dialog of document.querySelectorAll('dialog[data-profile-editor]'))dialog.close();this.repo.resetSession();this.accountKey=null;this.updateAccount();void this.render(this.router.route??{view:'global'});});
+    this.session.on('change',()=>{for(const dialog of document.querySelectorAll('dialog[data-profile-editor]'))dialog.close();this.repo.resetSession();this.accountKey=null;this.composeOnHome=null;this.updateAccount();this.sessionView=this.render(this.router.route??{view:'global'});});
     this.social.on('following',()=>this.identity.updateFollows());this.social.on('followBusy',()=>this.identity.updateFollows());
     this.social.on('notice',message=>toast(message));
     this.settings.on('change',()=>{this.applyTheme();this.accountKey=null;});
@@ -46,15 +59,28 @@ class App {
     window.addEventListener('offline',()=>toast('オフラインです。新しい投稿は取得できません。',true));
     window.addEventListener('unhandledrejection',event=>{console.error(event.reason);toast(event.reason?.message??'処理に失敗しました',true);});
   }
-  async search(raw){
+  focusComposer(){
+    const area=document.querySelector('.composer textarea:not([disabled])');
+    if(!area)return false;
+    area.focus({preventScroll:true});area.scrollIntoView({block:'center'});return true;
+  }
+  async search(raw,active=()=>true){
     const input=String(raw).trim();if(!input)return;
-    if(input.includes('@')){this.router.go(profileHref(await this.nip05.resolve(input)));return;}
+    if(input.includes('@')){const key=await this.nip05.resolve(input);if(active())this.router.go(profileHref(key));return;}
     const reference=nostrReference(/^nostr:/i.test(input)?input:'nostr:'+input);if(reference){this.router.go(referenceHref(reference));return;}
     const d=decodeKey(input);this.router.go(['note','nevent'].includes(d.type)?threadHref(d.data):profileHref(d.data));
   }
   searchDialog(){
     const dialog=el('dialog',{class:'edit-dialog'}),input=el('input',{placeholder:'npub / hex / NIP-05',type:'text','aria-label':'公開鍵またはNIP-05を検索',autocomplete:'off',spellcheck:false});
-    const submit=button('検索',()=>busy(submit,async()=>{await this.search(input.value);dialog.close();}),'button primary');
+    let composing=false;
+    input.addEventListener('compositionstart',()=>{composing=true;});
+    input.addEventListener('compositionend',()=>{composing=false;});
+    const token=this.routeToken;
+    const submit=button('検索',()=>busy(submit,async()=>{
+      if(composing)return;
+      await this.search(input.value,()=>dialog.open && token===this.routeToken);
+      dialog.close();
+    }),'button primary');
     const form=el('form',{},el('div',{class:'dialog-header'},el('h2',{},'ユーザー・投稿を検索'),button('閉じる',()=>dialog.close(),'text-button')),input,submit);
     form.addEventListener('submit',event=>{event.preventDefault();submit.click();});dialog.append(form);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();input.focus();
   }
@@ -84,6 +110,8 @@ class App {
     const profile=this.repo.peekProfile(key);account.replaceChildren(el('a',{href:profileHref(key),class:'account-link'},avatar(profile,'avatar small',this.settings.value.loadImages),el('div',{},el('strong',{},profile.display_name||profile.name||'アカウント'),el('span',{class:'user-handle'},profile.name?'@'+profile.name:key.slice(0,10)+'…'))));
   }
   async render(route){
+    const focus=route.view==='home' && this.composeOnHome && this.composeOnHome===this.session.pubkey;
+    this.composeOnHome=null;this.currentDraft=null;
     const token=++this.routeToken;window.scrollTo(0,0);this.onPosted=null;this.activeFeed?.dispose();this.activeFeed=null;this.identity.reset();this.posts.reset();this.repo.beginView(this.session.pubkey);this.social.beginView();this.accountKey=null;this.accountReady=Promise.resolve();const outer=document.getElementById('view'),host=el('section',{class:'view-section'});outer.replaceChildren(host);host.append(loading());
     document.title=`${({global:'グローバル',home:'ホーム',notifications:'通知',profile:'プロフィール',me:'プロフィール',settings:'設定',thread:'スレッド',address:'スレッド'})[route.view]} / ${APP_NAME}`;
     document.getElementById('page-title').textContent=({global:'グローバル',home:'ホーム',notifications:'通知',profile:'プロフィール',me:'プロフィール',settings:'設定',thread:'スレッド',address:'スレッド'})[route.view]??APP_NAME;
@@ -92,7 +120,7 @@ class App {
       if(route.view==='settings'){host.replaceChildren();await settingsView(this,host);return;}
       if(['home','notifications','me'].includes(route.view)&&!this.session.pubkey){host.replaceChildren(empty('ログインが必要です','NIP-07対応の拡張機能でログインしてください。'));const login=button('NIP-07でログイン',()=>busy(login,()=>this.login()),'button primary');host.append(el('div',{class:'centered'},login));return;}
       await this.repo.cachedProfiles([this.session.pubkey]);this.updateAccount();if(token!==this.routeToken)return;
-      if(route.view==='me'){this.router.go(profileHref(this.session.pubkey));return;}
+      if(route.view==='me')return this.router.replace(profileHref(this.session.pubkey));
       host.replaceChildren();
       if(route.view==='profile'){
         const page=new ProfileView(this,route,host);await page.init();if(token!==this.routeToken)return;
@@ -118,6 +146,7 @@ class App {
             return feedFilters(this,route.view);
           }});
         await feed.init();if(token!==this.routeToken)return;
+        if(focus)this.focusComposer();
         if(this.settings.value.preconnectRelays){
           this.preparedRelays??=new Set();
           const relays=this.repo.readRelays().filter(url=>!this.preparedRelays.has(url));

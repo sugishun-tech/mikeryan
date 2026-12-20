@@ -1,6 +1,6 @@
-import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.11';
-import { local } from '../core/storage.js?v=1.3.11';
-import { Emitter, lines, normalizeRelay, parseJSON, unique, isHex, parseMuteRule } from '../core/utils.js?v=1.3.11';
+import { DEFAULTS, LIMITS } from '../core/config.js?v=1.3.12';
+import { local } from '../core/storage.js?v=1.3.12';
+import { Emitter, lines, normalizeRelay, parseJSON, unique, isHex, parseMuteRule } from '../core/utils.js?v=1.3.12';
 const array = (v, fallback = []) => Array.isArray(v) ? v : fallback;
 function parseBatchSize(value) {
   if (typeof value === 'string' && /^\d+$/.test(value.trim())) value = Number(value);

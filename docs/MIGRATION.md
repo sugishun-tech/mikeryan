@@ -1,65 +1,51 @@
-# 更新と移行
+# Updating and publishing mikeryan
 
-更新履歴と各版の注意はルートの [CHANGELOG.md](../CHANGELOG.md) に集約します。
+See the [changelog](../CHANGELOG.md) for the complete release history and the [release report](RELEASE.md) for the local checks and deployment limits.
 
-## 現在版の配置
+## Update in place
 
-全体ZIPの `mikeryan/` 内を同じ配信位置へ配置する。入口・依存JS・CSS・SharedWorkerを1.3.11へまとめて更新し、開いている旧版のタブを閉じて再読み込みする。独自の `default.json` とブラウザー内の設定・ログイン・下書き・プロフィールは引き継ぐ。サイトデータの削除は不要。
+1. Keep the current origin and deployment path so the browser can find existing account settings, drafts, saved profiles and delivery records. Keep any custom `default.json` and leave the repository’s `.git/` directory intact.
+2. The source archive contains the repository files at its root. Replace the tracked tree, including `.nojekyll`, and review additions and removals before committing. Restore intentional local defaults. Do not add another `mikeryan/` directory under the existing site.
+3. Keep the existing Pages source. For branch-root hosting the repository root itself is runnable. For a deployment that consumes generated files, run `npm run build` and publish the **contents** of `dist/`. The build recreates that directory. It excludes tests, local tooling and historical raw evidence. Branch-root hosting can expose those repository files.
+4. Update HTML, CSS, JavaScript modules, worker and assets together. Close old tabs and reload at the original URL. Check the version under Account in Settings, then verify saved settings, manual read controls and profile display. The app has no service worker. Clearing site data would remove drafts and retry records.
 
-静的サイト版はZIP直下の `index.html` などを従来の配信先へ展開する。ソース一式から生成する場合は `npm run build` を実行し、`dist/` の中身を配信する。既存の `.git/` はそのまま残す。
+The browser cannot read the original store from a different origin or profile. Changing the deployment path also changes the application storage prefix. After an upgrade, explicitly read posts and public lists again. Use `プロフィールを更新` on a profile for fresh metadata. A retry of missing list details does not force a refresh of already saved profiles.
 
-### 1.3.11の変更
+## Changes for 1.3.12
 
-「設定 → リレー・通信」で次の2項目を変更できる。
+There is no data migration. Each new signature now checks the active extension key, which may add a local approval prompt. If the key differs, select the intended account in Settings and repeat the action. A retry uses the original signature. A stale or unreadable retry record can no longer authorize a send. Open Settings again to check the latest record before retrying.
 
-- 「手動のタイムライン取得を高速化」は初期値オン。「下」「上」「最新」の開始時に、同じリレーへの最初の最大4要求を最短200ミリ秒間隔で送る。連続取得では設定した間隔に戻る。リレーのレート制限にかかる場合はオフにする。
-- 「読み取りリレーに事前接続する」は初期値オフ。オンにすると、ホーム・グローバル・通知を開いたときに接続だけを開始する。接続先にはIPアドレスや接続時刻が伝わる。投稿を取得するのはボタンを押したときだけ。
+## Settings from earlier releases
 
-旧設定で要求間隔を1,200ミリ秒以外にしていた場合、`fastFeed` の明示指定がなければ高速化はオフになる。間隔が1,200ミリ秒の場合は手動で同じ値に設定していた場合もオンになる。常に設定間隔を守る場合は高速化をオフにして保存する。事前接続は `preconnectRelays` で指定できる。設定を変更しただけでは既存の接続は切断されない。読み取り先は変更しない。
+### 1.3.11
 
-取得件数・ミュート条件・投稿の読み込み操作は引き継ぐ。独自の `default.json` にこの2項目を追加する必要はない。
+In `設定 → リレー・通信`, `fastFeed` shortens the initial intervals of manual reads and `preconnectRelays` enables connection-only startup. See [relay timing and privacy](index.html) for their effects. A legacy configuration without `fastFeed` enables acceleration only at an ordinary interval of 1,200 ms, including when the user chose that value manually. To enforce the ordinary interval on every request, turn acceleration off and save. Preconnection defaults to off. Changing the switch alone leaves existing sockets open. Existing read destinations, page size and mutes carry over. Custom `default.json` files need neither new property.
 
-### 1.3.10の変更
+### 1.3.10
 
-上限は操作ボタンのすぐ下に表示される。「上限○件」から設定へ進み、「リレー・通信 → 1回の取得件数」で変更して保存できる。変更後の最初の読み込みから適用する。ブラウザーのサイトデータの消去は不要。
+Select the page limit below the controls or go to `設定 → リレー・通信 → 1回の取得件数`, change the count and save. The next read uses that value.
 
-- サイト別の設定がないとき、サイトの `default.json` に有効な取得件数があれば、同じオリジン全体で共有されていた `nostr_batch_size` より優先する。旧リレーとミュートの移行は維持する。
-- 1.3.7〜1.3.9で自動移行済みの場合、旧キーが残り、旧版の移行処理で生成されるJSONと現在の保存内容全体が一致し、件数がサイト指定と異なるときに限り、読み込み時に案内を出してサイトの件数を採用する。元の保存データは上書きしない。
-- 旧版で手動保存した内容が自動移行結果と完全に同じ場合は区別できない。別の件数を使いたい場合、設定画面で改めて保存するとその値を優先する。旧キーとの一致を確認できないサイト別の設定は維持する。
+- Without site-specific settings, a valid site `default.json` count takes precedence over the origin-wide `nostr_batch_size`. Legacy relay and mute migration continues.
+- Versions 1.3.7–1.3.9 could copy the old count automatically. The app uses the site count with a warning only if a legacy key still exists, the entire saved settings JSON matches the migration output and the site count differs. It leaves the original data on disk.
+- A manual save identical to the old migration output cannot be distinguished from an automatic copy. Save your preferred count again to establish priority. Settings lacking a proven match retain their counts.
 
-### 過去の1.3.9の変更
+### 1.3.7–1.3.9
 
-3つのボタンが同じ処理で読み込む。通常フィードでは「上」「最新」も表示できる投稿を先に出し、残りを元の順序に挿入する。認証が必要な例外は確認後に反映する。通信間隔・取得件数・ミュート・保存形式の変更はない。新規ファイル `js/feed/range.js` も一緒に配信する。
+Version 1.3.7 accepts integer `batchSize` values from 1 to 200, defaulting to 30. An invalid stored count falls back to 30 in this tab while retaining the other settings. New saves and imports reject invalid values. Public-key mutes take precedence over NIP-05 exceptions.
 
-### 過去の1.3.8の変更
+In 1.3.8 Down can show known authors first, then insert remaining posts in timestamp and ID order. Verification can reveal more rows. If a required profile read fails and the position rolls back, use Down again. Version 1.3.9 extends progressive display to Up and Latest through the shared path. Include `js/feed/range.js` when updating. These display changes preserved pacing, page size, mutes and storage formats.
 
-「下」で既知の投稿者の投稿が先に表示されることがある。残りは投稿者情報が届き次第、時刻・ID順で追加する。外部認証の完了後に表示対象が増えることもある。通信設定、取得件数、ミュート条件、保存形式は従来どおり。必要な投稿者情報の取得に失敗して位置を戻した場合、改めて「下」を押す。
+### 1.3.6
 
-### 過去の1.3.7の変更
+Older pending records skip explicitly refused destinations. Connection failures and missing acknowledgments allow manual retry of the identical signed event. Obsolete relay-wide cooldowns caused by unsupported kinds are dropped. Rate-limit cooldowns remain. The configured read count limits browsing while publishing targets all configured relays. Public NIP-65 lists remain independent of connection settings. No general read cache or storage namespace change was introduced.
 
-`batchSize` は1〜200の整数。以前の有効値はそのまま、未設定なら30件で動作する。ブラウザーに保存済みの件数だけが範囲外なら他の設定は保ち、このタブで30件を使う。新規保存・インポート時は不正な値を拒否する。公開鍵のミュートはNIP-05の認証済み例外より優先する。
+### 1.3.3 and 1.3.4
 
-### 過去の1.3.6の変更
+Version 1.3.3 removed the right-hand search form, retained mobile header search and changed the display name to `マイク・ライアン` at that time. Each post could expand one item down to depth two, counting the original as depth zero. Version 1.3.4 allowed repeated images, YouTube videos and X statuses across posts and changed icons, labels and the post button. It removed outgoing likes on ordinary posts, retaining incoming notifications. Old pending likes cannot be resent. The later notification-only reply action has separate records. These updates retained storage keys, directory names and data formats.
 
-一般の取得キャッシュは追加していない。保存形式と名前空間も維持する。既存の未完了送信に含まれる明示的な拒否先は再送対象から外す。接続エラーやACK未確認は、従来どおり同一署名イベントの手動再送候補になる。kind拒否で作られた旧版のリレー全体の長時間休止は解除し、レート制限用の休止は維持する。
+### Removing legacy X files from deployments older than 1.3.2
 
-読み取りは設定した読み取り台数の範囲で行い、書き込みは全設定リレーへ送る。NIP-65の公開リレー一覧は接続設定と自動同期しない。更新の詳細と再現テストは `CHANGELOG.md` と `docs/TEST_RESULTS.md` を参照。
-
-### 過去の1.3.4の変更
-
-画像・YouTube・Xの投稿間の重複表示を許可し、いいね送信を廃止しました。他者からのいいね通知は継続します。以前の未完了いいねは再送できません。アイコン・操作名・投稿ボタンを更新しました。設定や保存データの形式は変わらず、データ移行は不要です。
-
-### 過去の1.3.3の変更
-
-右側検索フォームとそのイベント処理を削除し、アプリ表示名を「マイク・ライアン」に変更しました。埋め込みは元投稿を深さ0として2段まで展開します。同じ階層に複数件を展開する変更ではありません。各投稿の直接の子は最大1件です。既存の保存キーやディレクトリ名は変更しないため、データ移行やサイトデータの削除は不要です。モバイルのヘッダー検索は維持します。
-
-配布ZIPには`.git/`を含めません。既存リポジトリの`.git/`や独自の`default.json`は保持してください。
-
-### 過去のX埋め込みを撤去した更新
-
-以下は旧版の手順。現行版は公式iframeによるX埋め込みに対応する。
-
-X/TwitterのURLは通常リンクのみになります。ミュート・画像表示・リレーなどの設定変更は不要です。上書きコピーだけでは旧ファイルが残るため、既存の配信先から次のファイルも削除してください。1.3.2のZIPには含まれていません。
+Version 1.3.2 temporarily showed X/Twitter URLs as plain links. Current builds support the official frame directly. Remove any obsolete files left behind by older overlays, including the directly accessible diagnostics page. Record these removals in Git where applicable. Keep `default.json` and browser site data.
 
 ```text
 assets/embeds/x.html
@@ -70,21 +56,15 @@ docs/x-embed-check.html
 docs/x-embed-check.css
 ```
 
-新しいアプリは旧ファイルが残っていても呼び出しませんが、旧確認ページを直接開けないよう削除してください。Git管理下なら削除分もコミットします。`default.json` とブラウザーのサイトデータは削除しません。
+### 1.0.x and the two predecessor projects
 
-同じオリジン・配信パスなら既存のプロフィール保存を再利用します。ブラウザーやパスを変えると元の保存領域にはアクセスできません。投稿と公開リストは取得ボタンで読み直し、プロフィールは本人の「プロフィールを更新」で明示更新します。補助情報の再取得ボタンは保存済みプロフィールの強制更新ではありません。
+Resolve pending sends in the old 1.0.x client first. Those writes may still be in the earlier general IndexedDB store. The new profile-only database neither imports nor removes that store. From 1.1.x onward ordinary pending events use localStorage.
 
-## 1.0系から
+The application retains migration support for same-origin `nostr_relays`, `nostr_mute_display_name_patterns`, `nostr_mute_content_patterns`, `nostr_muted_pubkeys`, `nostr_profile_viewer_relays` and `nostr_profile_viewer_last_login_pubkey`. A saved logout marker prevents restoration from the legacy login key. If the browser cannot save that marker, the app warns that a later visit may restore an account.
 
-全体版で更新してください。過去の一般キャッシュ用IndexedDBは新しいプロフィール専用DBとは別で、自動取込み・自動削除しません。1.0系の未達送信は旧DBに入っている場合があるため、残っている場合は旧版で処理してから更新してください。1.1系以降の未達送信は従来のlocalStorage形式です。
+## Deep links
 
-## 元の2プロジェクトから
-
-同じオリジンに残っている `nostr_relays`、`nostr_mute_display_name_patterns`、`nostr_mute_content_patterns`、`nostr_muted_pubkeys`、`nostr_profile_viewer_relays`、`nostr_profile_viewer_last_login_pubkey` の移行処理は維持しています。オリジンが変わる場合は旧保存領域へアクセスできません。取得件数は前述の1〜200件に対応。
-
-## URL
-
-同じ `index.html` で処理し、サーバー側のリライトは不要です。
+All routes load the same `index.html`. No server rewrites are necessary.
 
 ```text
 #/address/<naddr>
@@ -101,6 +81,4 @@ docs/x-embed-check.css
 #/thread/<event-id>
 ```
 
-## 埋め込みが表示されない場合
-
-default.jsonにあるhttps / nostr\:等の本文ミュートを維持しています。該当投稿を表示する場合だけ、設定で対象パターンを削除してください。画像表示設定も有効にします。本文が見えていてリンクだけになる場合は、各投稿の直接の子が1枠・最大深度2・接続先リレー・外部サービス/CSP制限を確認してください。埋め込みが失敗しても残ったリンクから開けます。外部HTMLの配信を阻止するCSPをホスティング側で追加している場合もリンク表示になります。
+See [troubleshooting](index.html#troubleshooting) if saved mute rules, external restrictions or unavailable relays hide posts or embeds.

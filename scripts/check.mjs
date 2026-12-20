@@ -21,3 +21,10 @@ if(!html.includes('Content-Security-Policy'))throw Error('Missing CSP');
 for(const name of ['README.md','LICENSE','default.json','.nojekyll','docs/index.html'])if(!fs.existsSync(path.join(root,name)))throw Error(`Missing ${name}`);
 JSON.parse(fs.readFileSync(path.join(root,'default.json'),'utf8'));
 console.log(`Checked syntax and relative imports in ${files.filter(p=>/\.(js|mjs)$/.test(p)).length} modules; entry assets, CSP, and required files OK.`);
+const {siteFiles}=await import('./site.mjs');
+const site=siteFiles();
+for (const file of files) {
+  const name=path.relative(root,file).split(path.sep).join('/');
+  if(name.startsWith('js/') && name.endsWith('.js') && !site.has(name))throw Error('Unreachable runtime module: '+name);
+}
+console.log(`Checked the release graph and public build list (${site.size} files).`);

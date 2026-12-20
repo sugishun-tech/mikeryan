@@ -1,50 +1,50 @@
-# 検証結果 · mikeryan 1.3.0
+# Test results · mikeryan 1.3.0
 
-実行日: 2026-09-30。対象: 配布する1.3.0ソース（受領したp.zip内の1.2.3を変更）。Node 22.16.0、Python 3.13.5、Chromium 144.0.7559.96。
+Run on 2026-09-30 using the distributed 1.3.0 source derived from 1.2.3 in the supplied p.zip. The environment used Node 22.16.0, Python 3.13.5 and Chromium 144.0.7559.96.
 
-## 実行結果
+## Test results
 
-| 試験 | 結果 |
+| Test | Result |
 | --- | --- |
-| npm run check | 39モジュールの構文・相対import・入口アセット・CSP記載検査が通過 |
-| npm test | **281件通過、失敗0、スキップ0、キャンセル0** |
-| 新規content.test.js | 上記281件に含む70件。別加算しない |
-| 保存・既存動作の画面試験 | 65項目通過 |
-| 投稿・一覧欠落の画面試験 | 34項目通過 |
-| 関係・相互表示の画面試験 | 30項目通過 |
-| 横断的な遅延・失敗・画面操作 | 47項目通過 |
-| 新規の本文・埋め込み画面試験 | **99項目通過** |
-| Chromium画面試験合計 | **275項目通過、未捕捉の親画面JavaScriptエラーなし** |
-| localhost実WebSocket | **9項目通過** |
-| npm run build | 静的サイト生成、入口・埋め込みアセットの配置検査が通過 |
-| 外部サービスの実表示、CSPの本番適用 | **未検証。合格件数に含めない** |
+| npm run check | Syntax and relative imports for 39 modules, entry assets and CSP declarations passed |
+| npm test | **281 passed, 0 failed, 0 skipped, 0 cancelled** |
+| New content.test.js | 70 included in the 281 above |
+| Persistence and existing UI behavior | 65 passed |
+| Missing posts and list entries | 34 passed |
+| Relationships and mutual follows | 30 passed |
+| Delays, failures and actions across views | 47 passed |
+| New content and embed UI checks | **99 passed** |
+| All Chromium UI suites | **275 passed, no uncaught JavaScript errors in the parent page** |
+| Localhost WebSockets | **9 passed** |
+| npm run build | Static build, entry point and embed asset placement passed |
+| Live external display and production CSP enforcement | **Untested and excluded from passes** |
 
-## 新規試験の範囲
+## New coverage
 
-NIP-21の5形式の復号・リンク・カード・取得失敗・複数・深度を確認。naddrのkind/author/d一致と最新版、neventの付加制約、noteとの同一ID共有、未知リレーヒントへ接続しないことを確認。
+NIP-21 checks covered decoding five forms, links, cards, failed retrieval, multiple references and depth. They verified kind/author/d matching and newest version for naddr, additional nevent constraints, sharing IDs with note and no connections to unknown relay hints.
 
-kind:6 / kind:16の署名済み原本JSON、空・不正・偽造JSON、タグからの取得、元投稿の不存在、再リポスト、循環、q引用と本当の返信の区別を確認。元JSONの存在だけを信頼しないことを検証。
+kind:6 / kind:16 tests covered signed original JSON, empty, malformed or forged JSON, tag-based retrieval, missing originals, repeated reposts, cycles and distinguishing q quotes from replies. Embedded JSON alone never established trust.
 
-JPEG/PNG/WebP/GIF等の判定、クエリ、NIP-92の拡張子なし画像・alt・dim、1画像制限、通常リンク保持、error、lazy、画面外、重複取得、320/390px表示を確認。
+Image checks covered JPEG/PNG/WebP/GIF and other formats, queries, extensionless NIP-92 images, alt and dim, the one-image limit, plain link retention, error, lazy loading, offscreen content, duplicate retrieval and 320/390px widths.
 
-Xでは本物の不透明オリジンsandbox内で製品x-frame.jsを動かし、親DOM・NIP-07に触れないことを確認。公式widgets自体は模擬。成功・拒否・空結果・スクリプトエラー・タイムアウト・偽送信元/トークン・高さ上限・最小幅を確認。
+Production x-frame.js ran in a real opaque-origin sandbox without access to the parent DOM or NIP-07. Simulated X widgets covered success, refusal, empty output, script errors, timeouts, forged senders or tokens, height caps and minimum width.
 
-YouTubeではURL判定・iframe属性・通常リンク・準備通知・取得エラー・タイムアウト・偽送信元/オリジン・CSP違反イベント・準備後エラー・手動閉じるを確認。プロバイダー通知は模擬であり、実YouTubeの互換ハンドシェイク成功や再生の確認ではない。
+YouTube checks covered URL recognition, iframe attributes, plain links, ready signals, retrieval errors, timeouts, forged senders and origins, CSP violation events, errors after readiness and manual close. Simulated provider messages left live handshake compatibility and playback unverified.
 
-混在する全種類で1枠を共有すること、埋め込み内の媒体を展開しないこと、破損した隣接投稿が正常カードを壊さないこと、長文リンクの128件ごとの置換、画面切替でのリソース解放、投稿・メディアの非永続化を確認。
+Mixed media shared one slot, nested media stayed collapsed and malformed neighboring posts left healthy cards intact. Tests also covered replacing links in batches of 128 in long posts, releasing resources on navigation and keeping posts and media out of persistent storage.
 
-## 試験アダプターと未検証部分
+## Adapters and exclusions
 
-画面試験は実DOMとネイティブES modulesを使うが、リレー、保存、URL履歴、NIP-07、SHA受渡しはアダプターを使う。新規試験の外部画像・X widgets・YouTubeメッセージもフィクスチャ。CSPは静的記載検査と違反イベントの注入で、実HTTP配信時の適用試験ではない。実行環境のブラウザーURLアクセス制限により、公衆サービスへのナビゲーション・実再生は実施できない。
+UI tests used the real DOM and native ES modules with adapters for relays, storage, URL history, NIP-07 and SHA handling. External images, X widgets and YouTube messages used fixtures. CSP checks covered static declarations and injected violation events only. URL restrictions prevented public navigation or playback and HTTP enforcement remained untested.
 
-YouTubeのpostMessage形式は公開IFrame JavaScript APIそのものではない。実サービスとの互換性は未確認であり、変更・通知失敗時は期限でリンクに戻る。X側のCSP、ログイン、地域、広告遮断、第三者Cookieの影響も未確認。公開リレー・実拡張・ネイティブIndexedDB/SharedWorker・タブ間ロックの本番統合、他ブラウザー、長期連続利用は未検証。
+YouTube's postMessage format differs from the published IFrame JavaScript API. Live compatibility remains unknown. If messages change or fail, a timeout restores the link. X restrictions from CSP, login, geography, ad blockers and third-party cookies remain untested, as do production integration with public relays, real extensions, native IndexedDB/SharedWorker and cross-tab locks, other browsers and extended use.
 
-localhostの9項目はNode標準WebSocketと製品の通信・暗号検証を、Pythonで起動した実ローカルリレーへ接続して確認した結果。公衆リレーやブラウザーの実WebSocketの検証ではない。
+The nine localhost checks connected Node's native WebSocket and production transport and verification to a real local Python relay. They excluded public relays and browser WebSockets.
 
-## 結果ファイル
+## Files
 
-[Node281件](./unit-tests.tap) · [新規70件](./content-tests.tap) · [保存65項目](./persistence-browser-results.json) · [欠落34項目](./completeness-browser-results.json) · [関係30項目](./relationships-browser-results.json) · [横断47項目](./audit-browser-results.json) · [埋め込み99項目](./content-browser-results.json) · [実通信9項目](./transport-results.json) · [再現方法](./TESTING.md)。
+[281 Node](./unit-tests.tap) · [70 new](./content-tests.tap) · [65 persistence](./persistence-browser-results.json) · [34 completeness](./completeness-browser-results.json) · [30 relationships](./relationships-browser-results.json) · [47 cross-feature](./audit-browser-results.json) · [99 embed](./content-browser-results.json) · [9 transport](./transport-results.json) · [Procedure](./TESTING.md)
 
-1.2.3の過去の検証結果と生ログは[履歴](../1.2.3/TEST_RESULTS.md)へ保存した。旧版での失敗比較やnode-coverage.tapは今回の新しい機能の網羅率・成功数ではない。全体網羅率100%や未知の不具合がないことは主張しない。
+The [1.2.3 archive](../1.2.3/TEST_RESULTS.md) retains earlier results and raw logs. Previous failure comparisons and node-coverage.tap only describe those runs. Neither 100% coverage nor the absence of undiscovered defects is claimed.
 
-default.json、js/feed/moderation.js、設定/保存形式を維持。初期のhttps/nostrミュートは変更しておらず、表示試験は該当する設定を明示して実行した。製品設定を勝手に弱めてはいない。UIには必要な埋め込み用CSSを追加したため、CSSが旧版とバイト同一という旧報告は1.3.0には適用されない。
+default.json, js/feed/moderation.js, settings and storage formats were unchanged. Tests explicitly adjusted relevant settings for display while retaining the default https/nostr mutes in production. New embed CSS means the earlier report of byte-identical CSS no longer applies to 1.3.0.

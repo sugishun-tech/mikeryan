@@ -1,72 +1,72 @@
-# 検証結果 · mikeryan 1.2.3
+# Test results · mikeryan 1.2.3
 
-実行日: 2026-09-29。対象は配布する1.2.3ソース。比較対象は受領した `mikeryan-1.2.2-fixed.zip` のソース。ユーザーが特定した接続先リレーの相違と、以下の注入試験で再現した不具合は区別しています。
+Run on 2026-09-29 against the distributed 1.2.3 source and the supplied `mikeryan-1.2.2-fixed.zip`. The user-reported relay selection discrepancy is separate from the failures reproduced by fault injection below.
 
-## 結果
+## Results
 
-| 試験 | 実行結果 |
+| Test | Outcome |
 | --- | --- |
-| `npm run check` | 35モジュールの構文・相対import、入口アセット、CSP記載・必須ファイルの検査が通過 |
-| `npm test` | **211件通過、失敗0、スキップ0、キャンセル0** |
-| 保存・既存動作の画面試験 | 65項目通過 |
-| 投稿・一覧欠落の画面試験 | 34項目通過 |
-| 関係・相互表示の画面試験 | 30項目通過 |
-| 横断的な遅延・失敗・画面操作の追加試験 | 47項目通過 |
-| Chromiumの画面試験合計 | **176項目通過、各スイートで未捕捉JavaScriptエラーなし** |
-| localhostの実WebSocket通信 | **9項目通過** |
-| `npm run build` | 静的サイト生成と生成先のファイル検査が通過 |
-| 実ブラウザーのHTTP・IndexedDB・SharedWorker統合 | **未通過。環境のURLアクセス制限で開始できず、合格件数から除外** |
+| `npm run check` | Passed syntax and relative imports for 35 modules, entry assets, CSP declarations and required files |
+| `npm test` | **211 passed, 0 failed, 0 skipped, 0 cancelled** |
+| Persistence and existing UI behavior | 65 passed |
+| Missing posts and list entries | 34 passed |
+| Relationships and mutual follows | 30 passed |
+| Additional delays, faults and UI actions across features | 47 passed |
+| All Chromium UI suites | **176 passed with no uncaught JavaScript errors** |
+| Localhost WebSocket transport | **9 passed** |
+| `npm run build` | Static build and output file checks passed |
+| Native browser HTTP, IndexedDB and SharedWorker | **Unpassed. URL restrictions blocked startup. Excluded from totals.** |
 
-Node 22.16.0、Python 3.13.5、Chromium 144.0.7559.96。npm依存パッケージなし。Pythonの画面試験はPlaywright、署名フィクスチャ作成はcryptography、localhost通信はwebsocketsを使用します。
+Node 22.16.0, Python 3.13.5 and Chromium 144.0.7559.96 with no npm dependencies. Python used Playwright for UI tests, cryptography for signed fixtures and websockets for localhost transport.
 
-## 旧版で失敗することも確認した回帰
+## Regressions confirmed on the prior release
 
-追加した `audit.test.js`（36件）、`network-client.test.js`（6件）、`router-history.test.js`（5件）の計47件を1.2.2へ適用すると、**39件失敗・8件通過**。同じテストは1.2.3ですべて通過します。[旧版のNode生ログ](./audit-before.tap) を同梱します。公開リレー接続・実署名拡張は使用していません。
+The 47 new tests in `audit.test.js` (36), `network-client.test.js` (6) and `router-history.test.js` (5) produced **39 failures and 8 passes** on 1.2.2. All passed on 1.2.3. See the [older Node log](./audit-before.tap). Tests used no public relay connections or real signing extensions.
 
-画面の追加試験は1.2.2で **14項目失敗・32項目通過**、1.2.3で **47項目通過**。旧版では新規アカウントの編集画面が開けず、その後の初回保存確認1項目へ到達しないため、実行項目数が異なります。その1項目を旧版の成功やスキップとして計数していません。[旧版の画面結果](./audit-browser-before.json) と [修正後の結果](./audit-browser-results.json) を参照してください。
+Additional UI checks yielded **14 failures and 32 passes** on 1.2.2 and **47 passes** on 1.2.3. The older version could not open the new account editor, so the first-save check was unreachable and counted as neither passed nor skipped. Compare [before](./audit-browser-before.json) and [after](./audit-browser-results.json).
 
-失敗39件・14項目は、同じ不具合に対する複数の入力や確認を含みます。「53個の独立した不具合」という意味ではありません。1.2.2の既存Node162件・画面129項目は修正前にも通過しており、既存テストだけでは今回の問題を検出できませんでした。
+Several of the 39 and 14 failures cover the same problem with different inputs or assertions. The counts do not imply 53 independent defects. All 162 existing Node and 129 existing UI checks already passed on 1.2.2 and missed these issues.
 
-## 観点別の確認範囲
+## Coverage by area
 
-| 観点 | 確認内容・主な入口 |
+| Area | Checks and main entry points |
 | --- | --- |
-| ログインと署名 | 遅延ログイン、ログアウト、同じ鍵への再ログイン、署名キュー内の内容変更、暗号検証中の切替、書き込み前のアカウント変更。`audit.test.js` |
-| 投稿・送信・下書き | 同時の部分送信、通信例外、同一イベントの再送競合、署名拒否、送信中の次の下書き、別アカウント画面への遅延完了。`audit.test.js` / `browser_audit.py` |
-| 最新リストとプロフィール | 受信済みの新しい状態の保持、未知タグ・未編集項目の保持、不正JSONの拒否、初回プロフィール作成、変更なし保存。`audit.test.js` / `relay-editor.test.js` / `browser_audit.py` |
-| 保存障害 | outboxの同時更新、別タブ相当の削除、容量不足時の古いディスク値、プロフィールの一時保持、移行設定の保存拒否。`audit.test.js` / `profile-cache.test.js` |
-| 投稿・通知のページ境界 | 同秒、複数リレー・著者・条件、上限、部分応答、カーソル維持、重複、上下・最新。`pagination.test.js` / `completeness.test.js` / `pagination-properties.test.js` |
-| フォロー・フォロワー・ミュート・相互表示 | 65人分の分割表示、主リストと補助情報の分離、署名された解除と未確認の区別、逆引き漏れ、複数リレー、全経路失敗時の更新と明示再試行。`relationships.test.js` / 画面3スイート |
-| スレッドと画面寿命 | 投稿IDバッチの古い世代、失敗と不存在の区別、親情報取得失敗で本文・返信下書きを保持、リンク・戻る・進む・再読み込み。`audit.test.js` / `router-history.test.js` / `browser_audit.py` |
-| 通信の失敗 | 古いsocketのclose、不正署名、EOSE、要求間隔、休止、SharedWorkerの送信失敗・停止・不正応答・手動フォールバック。`network.test.js` / `network-client.test.js` / `audit.test.js` |
-| 表示と設定 | 不正な設定JSONの拒否、通常画面での継続操作、未信頼HTMLの文字表示、320/390/768px、スクロール時の無通信、3ボタン・最大30件。画面試験 |
+| Login and signing | Pending login, logout, same-key login, payload changes in the signing queue, account switches during verification and before writes. `audit.test.js` |
+| Posts, delivery and drafts | Concurrent partial deliveries, transport exceptions, retry races for one event, denied signing, typing the next draft during delivery and late completion on another account's screen. `audit.test.js` / `browser_audit.py` |
+| Current lists and profiles | Retaining newer received state, unknown tags and unedited fields, rejecting invalid JSON, first profile creation and unchanged saves. `audit.test.js` / `relay-editor.test.js` / `browser_audit.py` |
+| Storage faults | Concurrent outbox updates, simulated deletion by another tab, stale disk values at quota exhaustion, temporary profile retention and denied writes of migrated settings. `audit.test.js` / `profile-cache.test.js` |
+| Post and notification boundaries | Same-second events, multiple relays, authors and filters, caps, partial responses, cursor retention, duplicates, Up, Down and Latest. `pagination.test.js` / `completeness.test.js` / `pagination-properties.test.js` |
+| Following, followers, mutes and mutual follows | Chunked display of 65 people, separate primary and auxiliary data, signed removal vs unknown status, reverse lookup gaps, multiple relays, refresh and explicit retry after all routes fail. `relationships.test.js` and three UI suites |
+| Threads and view lifetime | Stale post ID batches, failure vs absence, retaining text and reply drafts on parent lookup failure, links, Back, Forward and reload. `audit.test.js` / `router-history.test.js` / `browser_audit.py` |
+| Transport failures | Old socket closure, invalid signatures, EOSE, pacing, pauses, SharedWorker send failures, shutdowns, malformed responses and manual fallback. `network.test.js` / `network-client.test.js` / `audit.test.js` |
+| Display and settings | Invalid settings JSON rejection, normal operation afterward, untrusted HTML as text, 320/390/768px, silent scrolling and three buttons with up to 30 items. UI suites |
 
-生成データのページング試験は、**100個の固定seedそれぞれに対し下方向と上方向**を実行します。同秒集中、複数著者、欠落・重複なし、終了、最大30件、上方向の最も近い投稿を確認します。これは2個のNodeテスト内部の反復であり、200件を211件へ別途加算していません。任意のリレー動作に対する形式証明ではありません。
+Generated pagination exercised **both directions with 100 fixed seeds each**. It checked dense same-second groups, multiple authors, no gaps or duplicates, termination, the 30-item cap and the nearest newer posts. These 200 iterations belong to two of the 211 Node tests. They provide no formal proof for arbitrary relay behavior.
 
-## 実通信とテストアダプターの区別
+## Real transport and adapters
 
-`transport_integration.py` は、その実行だけで作るlocalhostのPythonリレーへ **Node標準のWebSocket** で接続し、製品のRelayPool・RelayConnection・暗号検証を使います。分割フレーム、重複イベント、EOSE/CLOSE、投稿OK、NIP-42、EOSE前の実切断、自動再接続しないことを確認しました。署名鍵は公開テスト用です。[実通信の結果](./transport-results.json)。公開リレーやブラウザーのWebSocketを検証した結果ではありません。
+`transport_integration.py` uses **Node's native WebSocket** against a temporary localhost Python relay with production RelayPool, RelayConnection and cryptographic verification. Checks covered fragmented frames, duplicates, EOSE/CLOSE, post OK, NIP-42, actual disconnection before EOSE and no automatic reconnection. The signing keys were public fixtures. [Transport results](./transport-results.json) exclude browsers and public relays.
 
-Chromium176項目は実DOM・ネイティブES modulesを使いますが、WebSocket、localStorage、URL履歴、NIP-07、SHA計算にはアダプターを使います。署名済みフィクスチャに対する製品の検証処理を通します。保存試験は `MIKERYAN_TEST_FAST=1`、ほかの画面試験も模擬要求の待ち間隔を無効化しています。製品の間隔は変更しておらず、実際のキュー間隔・制限はNodeの別試験で確認します。
+The 176 Chromium checks used the real DOM and native ES modules with adapters for WebSocket, localStorage, URL history, NIP-07 and SHA calculations. Signed fixtures passed through production verification. Persistence used `MIKERYAN_TEST_FAST=1` and other UI tests also disabled simulated request delays. Separate Node tests checked unchanged production queue intervals and limits.
 
-SharedWorkerの故障注入はNodeのMessagePort代替、IndexedDBは最小APIフィクスチャです。実ブラウザーの共有ワーカー・保存許可・タブ間Web Locksの組合せは未検証です。ブラウザーの履歴確認も履歴APIのアダプターであり、ネイティブ履歴の統合確認は未完了です。
+SharedWorker fault injection used a Node MessagePort substitute and IndexedDB used a minimal API fixture. Integration of native shared workers, storage permissions and cross-tab Web Locks remained unverified. History used an API adapter, leaving native history integration untested.
 
-`browser_smoke.py` を1.2.3でも実行しましたが、`Page.goto` が `net::ERR_BLOCKED_BY_ADMINISTRATOR` となり、ローカルHTTPページを開けませんでした。[失敗ログ](./native-browser.log)。制限を迂回せず、未通過として記録しています。CSPは静的な記載検査のみで、実HTTP環境での適用確認ではありません。
+On 1.2.3, `Page.goto` returned `net::ERR_BLOCKED_BY_ADMINISTRATOR` in `browser_smoke.py`, preventing local HTTP navigation. The test respected the restriction and remained unpassed. See the [failure log](./native-browser.log). Only the static CSP declaration was checked. Enforcement over HTTP remained unverified.
 
-## 生ログと再現
+## Raw logs and reproduction
 
-- [Node全211件の生ログ](./unit-tests.tap)
-- [保存画面65項目](./persistence-browser-results.json)
-- [欠落回帰34項目](./completeness-browser-results.json)
-- [関係表示30項目](./relationships-browser-results.json)
-- [追加画面47項目](./audit-browser-results.json)
-- [localhost実通信9項目](./transport-results.json)
-- [実行手順](./TESTING.md)
+- [All 211 Node checks](./unit-tests.tap)
+- [65 persistence checks](./persistence-browser-results.json)
+- [34 completeness regressions](./completeness-browser-results.json)
+- [30 relationship checks](./relationships-browser-results.json)
+- [47 additional UI checks](./audit-browser-results.json)
+- [9 localhost transport checks](./transport-results.json)
+- [Procedure](./TESTING.md)
 
-Nodeの `--experimental-test-coverage` でも211件が通過しました。[その生出力](./node-coverage.tap) は参考用です。URLクエリ付きのモジュール読込みを含むNode標準の集計で、未読込みのUIモジュールやChromium試験を合算した全体網羅率ではありません。網羅率100%や「未検出の不具合がない」とは主張しません。
+All 211 tests also passed with Node's `--experimental-test-coverage`. The [raw output](./node-coverage.tap) includes modules with URL queries and omits unloaded UI modules and Chromium runs. It provides no basis for claiming 100% coverage or freedom from undiscovered defects.
 
-`default.json` と `js/feed/moderation.js` とCSS3ファイルは1.2.2とバイト単位で同一です。`default.json` のSHA-256は `7ae5593ca4698c5bc23ce2ef41942c2361e5a7d04b5aa54a058f9441e51fd14f`。設定・接続先・読み取りリレー数の変更によってテストを通したものではありません。
+`default.json`, `js/feed/moderation.js` and three CSS files match 1.2.2 byte for byte. The SHA-256 of `default.json` is `7ae5593ca4698c5bc23ce2ef41942c2361e5a7d04b5aa54a058f9441e51fd14f`. Settings, destinations and the read relay count remained unchanged.
 
-公衆リレーの保持期間・索引・認証制約、実NIP-07拡張、実アカウント、GitHub Pagesの本番配信、他ブラウザー、実端末、長期連続利用は未検証です。全Nostrのデータが入手できることも保証しません。
+Untested areas include public relay retention, indexing and authentication, real NIP-07 extensions and accounts, production GitHub Pages, other browsers, physical devices and prolonged use. Access to all Nostr data remains uncertain.
 
-更新履歴はルートの `CHANGELOG.md` のみです。`relationships-before.tap` は1.2.1での過去試験、`TRAFFIC.md` / `persistence-traffic-results.json` は1.1.1対1.2.0の過去の通信計測であり、今回の成果や削減率としては数えていません。
+Only the root `CHANGELOG.md` holds release history. `relationships-before.tap` records 1.2.1 tests and `TRAFFIC.md` / `persistence-traffic-results.json` compare 1.1.1 with 1.2.0. This run excludes those earlier results and savings.

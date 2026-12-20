@@ -1,0 +1,184 @@
+{
+  "conditions": {
+    "date": "2026-12-20T03:57:35.335Z",
+    "node": "v24.24.0",
+    "transport": "Production RelayPool and RelayConnection over in-process scripted JSON sockets; no public network or relay publishing.",
+    "timeoutMs": 150,
+    "productionTimeoutChanged": false,
+    "timing": "150 ms fixture query timeout only. One unreported warmup and independent samples; zero request gap. Timings exclude unrelated UI/browser/TLS/network work.",
+    "verifier": "Both query variants use original baseline verifyEvent; duplicate-handling comparison excludes independent crypto improvements.",
+    "duplicates": "30 identical genuinely signed EVENT frames in one subscription. A second explicit identical query must verify again; no fetched-event cache.",
+    "fanout": "Three independent relay targets, two accepted and one unsupported refusal; every target must receive EVENT before the first delayed OK.",
+    "limits": "Synthetic measurements demonstrate protocol completion, verification count and fanout; they do not predict public-network latency."
+  },
+  "rows": [
+    {
+      "label": "original",
+      "version": "1.3.11",
+      "scenario": "notice-refusal",
+      "samples": 7,
+      "medianMs": 2.345,
+      "minMs": 1.255,
+      "maxMs": 4.367,
+      "result": {
+        "requests": 2,
+        "publishes": 0,
+        "refusedRelayREQs": 1,
+        "verifications": 1,
+        "complete": true,
+        "errors": 0,
+        "ignored": 1,
+        "accepted": null,
+        "sendsBeforeFirstAck": null,
+        "storedKeys": 0
+      }
+    },
+    {
+      "label": "original",
+      "version": "1.3.11",
+      "scenario": "closed-refusal",
+      "samples": 7,
+      "medianMs": 1.557,
+      "minMs": 1.018,
+      "maxMs": 3.632,
+      "result": {
+        "requests": 2,
+        "publishes": 0,
+        "refusedRelayREQs": 1,
+        "verifications": 1,
+        "complete": true,
+        "errors": 0,
+        "ignored": 1,
+        "accepted": null,
+        "sendsBeforeFirstAck": null,
+        "storedKeys": 0
+      }
+    },
+    {
+      "label": "original",
+      "version": "1.3.11",
+      "scenario": "duplicate-verification",
+      "samples": 7,
+      "medianMs": 1.619,
+      "minMs": 1.17,
+      "maxMs": 2.467,
+      "result": {
+        "requests": 2,
+        "publishes": 0,
+        "refusedRelayREQs": 0,
+        "verifications": 1,
+        "complete": true,
+        "errors": 0,
+        "ignored": 0,
+        "accepted": null,
+        "sendsBeforeFirstAck": null,
+        "storedKeys": 0
+      }
+    },
+    {
+      "label": "original",
+      "version": "1.3.11",
+      "scenario": "publish-fanout",
+      "samples": 7,
+      "medianMs": 3.813,
+      "minMs": 3.541,
+      "maxMs": 7.108,
+      "result": {
+        "requests": 0,
+        "publishes": 3,
+        "refusedRelayREQs": 0,
+        "verifications": 0,
+        "complete": null,
+        "errors": null,
+        "ignored": 1,
+        "accepted": 2,
+        "sendsBeforeFirstAck": 3,
+        "storedKeys": 0
+      }
+    },
+    {
+      "label": "revised",
+      "version": "1.3.12",
+      "scenario": "notice-refusal",
+      "samples": 7,
+      "medianMs": 2.041,
+      "minMs": 1.477,
+      "maxMs": 4.632,
+      "result": {
+        "requests": 2,
+        "publishes": 0,
+        "refusedRelayREQs": 1,
+        "verifications": 1,
+        "complete": true,
+        "errors": 0,
+        "ignored": 1,
+        "accepted": null,
+        "sendsBeforeFirstAck": null,
+        "storedKeys": 0
+      }
+    },
+    {
+      "label": "revised",
+      "version": "1.3.12",
+      "scenario": "closed-refusal",
+      "samples": 7,
+      "medianMs": 2.067,
+      "minMs": 1.624,
+      "maxMs": 2.976,
+      "result": {
+        "requests": 2,
+        "publishes": 0,
+        "refusedRelayREQs": 1,
+        "verifications": 1,
+        "complete": true,
+        "errors": 0,
+        "ignored": 1,
+        "accepted": null,
+        "sendsBeforeFirstAck": null,
+        "storedKeys": 0
+      }
+    },
+    {
+      "label": "revised",
+      "version": "1.3.12",
+      "scenario": "duplicate-verification",
+      "samples": 7,
+      "medianMs": 2.307,
+      "minMs": 1.454,
+      "maxMs": 5.042,
+      "result": {
+        "requests": 2,
+        "publishes": 0,
+        "refusedRelayREQs": 0,
+        "verifications": 1,
+        "complete": true,
+        "errors": 0,
+        "ignored": 0,
+        "accepted": null,
+        "sendsBeforeFirstAck": null,
+        "storedKeys": 0
+      }
+    },
+    {
+      "label": "revised",
+      "version": "1.3.12",
+      "scenario": "publish-fanout",
+      "samples": 7,
+      "medianMs": 5.144,
+      "minMs": 3.951,
+      "maxMs": 7.804,
+      "result": {
+        "requests": 0,
+        "publishes": 3,
+        "refusedRelayREQs": 0,
+        "verifications": 0,
+        "complete": null,
+        "errors": null,
+        "ignored": 1,
+        "accepted": 2,
+        "sendsBeforeFirstAck": 3,
+        "storedKeys": 0
+      }
+    }
+  ]
+}

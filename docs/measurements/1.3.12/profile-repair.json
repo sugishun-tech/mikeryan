@@ -1,0 +1,80 @@
+{
+  "node": "v24.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "comparisons": 348,
+  "inputs": "First 30 profiles in traffic.json or deterministic 0..199 keys. Empty, complete, duplicate and mixed-kind comparisons for 1..259 keys in steps of three. No random seed.",
+  "timing": "Warm missingProfileFilters calls only, all authors present. Total milliseconds per sample. Original and revised alternate first position. No network, rendering or signature checks.",
+  "samples": 7,
+  "warmupCallsPerVersionAndSize": 1000,
+  "rows": [
+    {
+      "version": "1.3.11",
+      "authors": 30,
+      "filters": 1,
+      "calls": 10000,
+      "repairs": 0,
+      "ms": [
+        109.287,
+        90.402,
+        78.337,
+        76.863,
+        85.746,
+        89.585,
+        95.286
+      ],
+      "medianMs": 89.585
+    },
+    {
+      "version": "1.3.12",
+      "authors": 30,
+      "filters": 1,
+      "calls": 10000,
+      "repairs": 0,
+      "ms": [
+        78.405,
+        64.131,
+        66.53,
+        59.312,
+        65.733,
+        72.614,
+        78.828
+      ],
+      "medianMs": 66.53
+    },
+    {
+      "version": "1.3.11",
+      "authors": 200,
+      "filters": 2,
+      "calls": 1000,
+      "repairs": 0,
+      "ms": [
+        301.744,
+        191.736,
+        225.499,
+        220.612,
+        225.565,
+        233.575,
+        220.59
+      ],
+      "medianMs": 225.499
+    },
+    {
+      "version": "1.3.12",
+      "authors": 200,
+      "filters": 2,
+      "calls": 1000,
+      "repairs": 0,
+      "ms": [
+        48.263,
+        50.598,
+        53.645,
+        51.152,
+        54.315,
+        59.352,
+        59.908
+      ],
+      "medianMs": 53.645
+    }
+  ]
+}

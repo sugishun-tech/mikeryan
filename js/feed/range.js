@@ -1,5 +1,5 @@
-import { LIMITS } from '../core/config.js?v=1.3.11';
-import { compareEvents, stableJSON } from '../core/utils.js?v=1.3.11';
+import { LIMITS } from '../core/config.js?v=1.3.12';
+import { compareEvents, stableJSON } from '../core/utils.js?v=1.3.12';
 
 const bounded = n => Math.min(LIMITS.maxPageLimit, n);
 
@@ -34,7 +34,7 @@ export class PageRange {
       this.withBoundary = size + boundary.count;
       this.low = anchor.created_at;
       this.checked = this.low - 1;
-      this.ceiling = now;
+      this.ceiling = this.stopAt = now;
       this.pieces = [];
       this.base = bounded(boundary.count + Math.max(32, Math.ceil(1.5 * size)));
       this.limit = now === this.low && !this.closed ? bounded(Math.max(size,boundary.count+1)) : this.base;
@@ -74,7 +74,7 @@ export class PageRange {
       return events.slice(0,end);
     }
 
-    const mayFinish = this.high === this.now || attempt+1 === this.budget ||
+    const mayFinish = this.high === this.stopAt || attempt+1 === this.budget ||
       this.pieces.some(p=>p.from<=this.high+1 && p.to>this.high);
     const incomplete = sources.filter(s=>{
       if (s.exhausted) return false;
@@ -92,6 +92,14 @@ export class PageRange {
       return s.count>=this.size && (this.high===this.low || (mayFinish && s.count<this.withBoundary));
     });
     if (incomplete.length) {
+      // A repeated clipped prefix with older history cannot be repaired
+      // by sending that same second again. Finish only the nearer interval.
+      const capped = incomplete.filter(s=>s.blocked && s.oldest?.created_at>this.low);
+      if (capped.length) {
+        this.high = this.stopAt = Math.min(...capped.map(s=>s.oldest.created_at-1));
+        this.previous = null;
+        return null;
+      }
       // A peer or author group need not contain the known anchor. A
       // crowded boundary second also needs proof from the earlier side.
       const checkEarlier = this.closed && this.high===this.low;
@@ -108,13 +116,14 @@ export class PageRange {
     // click. Their ID ranges cannot overlap the current result.
     let rows = events;
     for (const piece of this.pieces.sort((a,b)=>a.from-b.from)) {
-      if (piece.from > this.checked+1) break;
+      if (piece.from > this.checked+1 || piece.to > this.stopAt) break;
       if (piece.to > this.checked) {
         rows = piece.events.filter(e=>e.created_at>this.checked).concat(rows);
         this.checked = piece.to;
       }
     }
     this.done = this.checked >= this.now;
+    this.blocked = !this.done && this.checked === this.stopAt;
     return rows;
   }
   // Only needed when a newest-first response starts too far ahead.
@@ -155,7 +164,7 @@ export class PageRange {
   advance(page,priorCount,events) {
     if (this.newer) {
       const next = this.pieces.find(p=>p.from>this.checked+1);
-      const end = next ? next.from-1 : this.now;
+      const end = next ? Math.min(next.from-1,this.stopAt) : this.stopAt;
       const target = page.length>priorCount && this.checked>this.low
         ? this.low+Math.ceil((this.checked-this.low)*this.size*1.75/page.length) : end;
       this.high = Math.min(end,this.ceiling>this.checked?this.ceiling:end,target);
@@ -176,7 +185,12 @@ export class PageRange {
   continuation() {
     if (!this.anchor) return null;
     const state={anchor:this.anchor.id,limit:this.limit};
+    if (this.blocked) return {...state,blocked:true,at:this.now};
     if (!this.newer) return state;
-    return {...state,low:this.low,high:this.high,...(this.blocked?{blocked:true,at:this.now}:{resume:true})};
+    // Rechecking only the anchor would discard the adjoining piece, then
+    // expand back to now and repeat the same empty search on every click.
+    // Save its upper bound as a hint. Never carry rows across operations.
+    const adjacent=this.high===this.low && this.pieces.find(p=>p.from===this.low+1);
+    return {...state,low:this.low,high:adjacent?.to??this.high,resume:true};
   }
 }

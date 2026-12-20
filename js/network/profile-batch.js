@@ -1,5 +1,5 @@
-import { LIMITS } from '../core/config.js?v=1.3.11';
-import { canonicalFilters, chunks, isHex, unique } from '../core/utils.js?v=1.3.11';
+import { LIMITS } from '../core/config.js?v=1.3.12';
+import { canonicalFilters, chunks, isHex, unique } from '../core/utils.js?v=1.3.12';
 
 /** Only unbounded-in-time, one-latest-per-author kind:0 reads may be combined.
  * Never combine ordinary event filters: their limit applies to the whole filter.
@@ -30,16 +30,22 @@ export function compactProfileFilters(filters) {
  * An entirely empty EOSE has no evidence of truncation and needs no repair.
  */
 export function missingProfileFilters(filters, events) {
+  if (!events.length) return [];
   const repairs = [];
+  // One index per relay reply. The loop below already limits repairs to
+  // authors of each original profile filter, including across 100-key chunks.
+  let found;
   for (const filter of filters) {
     if (!isProfileBatch(filter) || filter.authors.length < 2) continue;
-    const found = new Set(events.filter(e => e.kind === 0 && filter.authors.includes(e.pubkey)).map(e => e.pubkey));
-    if (!found.size && !events.length) continue;
+    if (!found) {
+      found = new Set();
+      for (const event of events) if (event.kind === 0) found.add(event.pubkey);
+    }
     for (const author of filter.authors) {
       if (!found.has(author)) repairs.push({kinds: [0], authors: [author], limit: 1});
     }
   }
-  return canonicalFilters(repairs);
+  return repairs.length ? canonicalFilters(repairs) : [];
 }
 
 /** Missing exact latest-state filters cannot be treated as empty lists when
@@ -63,7 +69,7 @@ export function missingReplacementFilters(filters, events, {excludeProfiles = fa
       repairs.push({kinds:[kind],authors:[author],limit:1});
     }
   }
-  return canonicalFilters(repairs);
+  return repairs.length ? canonicalFilters(repairs) : [];
 }
 
 /** Kind 3/10000/10002 also have one latest event per author. Keep kinds

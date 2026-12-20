@@ -222,3 +222,207 @@ test('A matching ID on another relay cannot reuse verification of different fiel
   }
   assert.equal(checks,12);
 });
+
+// Keep Date and timeout callbacks on one deterministic clock. setImmediate
+// drains the real promise queue without advancing simulated relay time.
+function clock(t) {
+  const origin = 2_000_000_000_000, timers = new Map();
+  let elapsed = 0, sequence = 0;
+  t.mock.method(Date, 'now', () => origin + elapsed);
+  t.mock.method(globalThis, 'setTimeout', (fn, delay) => {
+    timers.set(++sequence, {fn, due: elapsed + delay});
+    return sequence;
+  });
+  t.mock.method(globalThis, 'clearTimeout', id => timers.delete(id));
+  return {timers, elapsed: () => elapsed, async advance(ms) {
+    const end = elapsed + ms;
+    while (timers.size) {
+      const [id, timer] = [...timers].sort((a, b) => a[1].due - b[1].due)[0];
+      if (timer.due > end) break;
+      timers.delete(id); elapsed = timer.due; timer.fn(); await tick();
+    }
+    elapsed = end;
+  }};
+}
+
+test('Concurrent manual clicks share one fast budget, then resume ordinary pacing and idle out', async t => {
+  const c = clock(t), times = [];
+  const h = wire(t, (socket, message) => {
+    if (message[0] === 'REQ') { times.push(c.elapsed()); reply(socket, message, []); }
+  });
+  const read = until => h.pool.query({relays:[good], gap:1200, page:true, fastFeed:true,
+    filters:[{kinds:[1], until, limit:30}]});
+  const jobs = [1, 1, 2, 3, 4, 5, 6, 7].map(read);
+  await tick(); await c.advance(3600);
+  assert.deepEqual(times, [0, 200, 400, 600, 1200, 2400, 3600]);
+  assert.ok((await Promise.all(jobs)).every(result => result.complete));
+  assert.equal(h.pool.coalesced, 1); assert.equal(h.sockets.length, 1);
+  assert.equal(h.pool.stats().relays[0].closes, 7);
+  await c.advance(120000);
+  assert.equal(h.sockets[0].readyState, 3); assert.equal(c.timers.size, 0);
+});
+
+test('A padded rate-limit notice protects queued requests and later explicit clicks until expiry', async t => {
+  const c = clock(t);
+  let sent = 0;
+  const h = wire(t, (socket, message) => {
+    if (message[0] !== 'REQ') return;
+    if (!sent++) socket.emit(['NOTICE', '  rate-limited: wait  ']);
+    else reply(socket, message, []);
+  });
+  const read = limit => h.pool.query({relays:[bad], filters:[{kinds:[1], limit}], gap:0});
+  const results = await Promise.all([read(1), read(2)]);
+  assert.equal(sent, 1); assert.ok(results.every(result => !result.complete && /^rate-limited:/.test(result.ignored[0].reason)));
+  const remaining = h.pool.connections.get(bad).health.until - Date.now();
+  assert.ok(remaining >= 60000 && remaining < 62500);
+  await c.advance(remaining - 1); assert.equal((await read(1)).complete, false); assert.equal(sent, 1);
+  await c.advance(1); assert.equal(sent, 1);
+  assert.equal((await read(1)).complete, true); assert.equal(sent, 2);
+});
+
+test('Closing during a pacing delay releases queued reads and leaves no idle or send timer', async t => {
+  const c = clock(t);
+  const h = wire(t, (socket, message) => { if (message[0] === 'REQ') reply(socket, message, []); });
+  const connection = h.pool.connection(good, 10000);
+  await connection.query(query.filters);
+  const jobs = Promise.allSettled([connection.query(query.filters), connection.query(query.filters)]);
+  await tick(); connection.close(); await tick();
+  assert.equal(c.timers.size, 0); assert.equal(connection.queued, 0);
+  assert.ok((await jobs).every(row => row.status === 'rejected'));
+  assert.equal(h.sockets.length, 1); assert.equal(connection.stats.requests, 1);
+});
+
+test('Closing after EOSE while checks are pending cannot restart a page repair', async t => {
+  let release, settled = false;
+  const h = wire(t, (socket, message) => { if (message[0] === 'REQ') reply(socket, message); },
+    {verify: () => new Promise(resolve => { release = resolve; })});
+  const job = h.pool.query({...query, relays:[good], page:true}).then(r => { settled = true; return r; });
+  await tick(); assert.equal(typeof release, 'function');
+  h.pool.close(); await tick();
+  const stopped = settled;
+  release(true); await tick();
+  assert.equal(stopped, true); assert.equal(h.sockets.length, 1);
+  const result = await job;
+  assert.equal(result.complete, false); assert.deepEqual(result.events, []); assert.deepEqual(result.sources, []);
+  assert.equal(h.pool.stats().relays[0].events, 0);
+});
+
+test('Inspecting a challenge without signing never strands a socket or reconnects a stale one', async t => {
+  const c = clock(t);
+  const h = wire(t, () => assert.fail('No REQ or AUTH expected'));
+  await h.pool.preconnect({relays:[good], gap:0});
+  h.sockets[0].emit(['AUTH', 'test']);
+  assert.equal((await h.pool.authInfo({relay:good})).challenge, 'test');
+  await c.advance(120000);
+  assert.equal(h.sockets[0].readyState, 3);
+  assert.equal((await h.pool.authInfo({relay:good})).challenge, null);
+  assert.equal(h.sockets.length, 1); assert.equal(c.timers.size, 0);
+});
+
+test('Queued AUTH cannot present a stale challenge or bypass a relay cooldown', async t => {
+  const h = wire(t, (socket, message) => { if (message[0] === 'AUTH') socket.emit(['OK', message[1].id, true, '']); });
+  await h.pool.preconnect({relays:[good], gap:0});
+  const connection = h.pool.connections.get(good);
+  const auth = {id:note.id, tags:[['relay',good], ['challenge','first']]};
+  h.sockets[0].emit(['AUTH', 'first']);
+  const waiting = connection.publish(auth, true);
+  h.sockets[0].emit(['AUTH', 'second']);
+  await assert.rejects(waiting, /認証/);
+  await connection.penalize('rate-limited: wait', true);
+  await assert.rejects(connection.publish({...auth, tags:[['relay',good], ['challenge','second']]}, true), /休止/);
+  assert.equal(h.messages.length, 0); assert.equal(h.sockets.length, 1);
+});
+
+test('Local transport publishes the verified event and relay snapshot even if the caller edits both', async t => {
+  const h = wire(t, (socket, message) => {
+    if (message[0] === 'EVENT') socket.emit(['OK', message[1].id, true, '']);
+  });
+  const event = structuredClone(note), relays = [good];
+  const job = h.pool.publish({event, relays, gap:0});
+  event.content += '!'; event.tags.push(['client','edited']); relays[0] = bad;
+  assert.equal((await job).accepted, 1);
+  assert.deepEqual(h.messages, [{relay:good, message:['EVENT', note]}]);
+});
+
+test('Closing before publication verification finishes prevents late socket creation', async t => {
+  const h = wire(t, () => assert.fail('Cancelled publish sent a frame'));
+  const job = h.pool.publish({relays:[good], event:note, gap:0});
+  h.pool.close();
+  await assert.rejects(job, /送信を中止/);
+  assert.equal(h.sockets.length, 0); assert.equal(h.pool.inflight.size, 0);
+});
+
+test('Opening a replacement socket never inherits an old pending challenge', async t => {
+  const h = wire(t, () => assert.fail('No frames expected'), {deferClose:true});
+  await h.pool.preconnect({relays:[good], gap:0});
+  h.sockets[0].emit(['AUTH', 'old']);
+  h.sockets[0].close();
+  await h.pool.preconnect({relays:[good], gap:0});
+  assert.equal(h.sockets.length, 2);
+  assert.equal((await h.pool.authInfo({relay:good})).challenge, null);
+  h.sockets[1].emit(['AUTH', 'new']);
+  h.sockets[0].onclose();
+  assert.equal((await h.pool.authInfo({relay:good})).challenge, 'new');
+});
+
+test('A rate limit received during preconnect prevents later REQ and AUTH prompts without an automatic retry', async t => {
+  const c = clock(t);
+  const h = wire(t, (socket, message) => { if (message[0] === 'REQ') reply(socket, message, []); });
+  await h.pool.preconnect({relays:[bad], gap:0});
+  h.sockets[0].emit(['AUTH','challenge']);
+  h.sockets[0].emit(['NOTICE','rate-limited: handshake quota']);
+  const result = await h.pool.query({...query, relays:[bad]});
+  assert.equal(result.complete, false); assert.match(result.ignored[0].reason, /^rate-limited:/);
+  await assert.rejects(h.pool.authInfo({relay:bad}), /休止/);
+  await c.advance(120000);
+  assert.equal(h.messages.length, 0); assert.equal(h.sockets.length, 1); assert.equal(c.timers.size, 0);
+});
+
+test('A rate limit between two fast requests cancels the delayed send', async t => {
+  const c = clock(t);
+  const h = wire(t, (socket, message) => { if (message[0] === 'REQ') reply(socket, message, []); });
+  const read = limit => h.pool.query({relays:[bad], filters:[{kinds:[1], limit}], gap:1200, page:true, fastFeed:true});
+  await read(1);
+  const next = read(2);
+  await tick();
+  h.sockets[0].emit(['NOTICE', 'rate-limited: slow down']);
+  await c.advance(200);
+  assert.equal((await next).complete, false);
+  assert.equal(h.pool.stats().relays[0].requests, 1);
+});
+
+test('A paused destination that never saw this event stays available for manual retry', async t => {
+  const c = clock(t);
+  const h = wire(t, (socket, message) => {
+    if (message[0] === 'EVENT') socket.emit(['OK', message[1].id, socket.url === good,
+      socket.url === good ? '' : ' rate-limited: write denied ']);
+  });
+  const paused = h.pool.connection(bad, 0);
+  await paused.ready;
+  await paused.penalize('rate-limited: previous read', true);
+  const first = await h.pool.publish({relays:[bad, good], event:note, gap:0});
+  assert.equal(first.accepted, 1);
+  const skipped = first.results.find(result => result.relay === bad);
+  assert.equal(skipped.retryable, true); assert.equal(skipped.ignored, undefined);
+  assert.equal(paused.stats.publishes, 0);
+  await c.advance(paused.health.until - Date.now());
+  assert.equal(paused.stats.publishes, 0);
+  const retry = await h.pool.publish({relays:[bad], event:note, gap:0});
+  assert.equal(paused.stats.publishes, 1);
+  assert.equal(retry.results[0].retryable, false); assert.equal(retry.results[0].ignored, true);
+  assert.equal(h.pool.connections.get(good).stats.publishes, 1);
+});
+
+test('A late successful verification cannot erase a new cooldown announced after EOSE', async t => {
+  let release;
+  const h = wire(t, (socket, message) => { if (message[0] === 'REQ') reply(socket, message); },
+    {verify: () => new Promise(resolve => { release = resolve; })});
+  const job = h.pool.query({...query, relays:[bad]});
+  await tick();
+  h.sockets[0].emit(['NOTICE','rate-limited: pause after EOSE']);
+  release(true);
+  assert.deepEqual((await job).events, [note]);
+  assert.ok(h.pool.connections.get(bad).health.until > Date.now());
+  assert.equal((await h.pool.query({...query, relays:[bad]})).complete, false);
+  assert.equal(h.pool.connections.get(bad).stats.requests, 1);
+});

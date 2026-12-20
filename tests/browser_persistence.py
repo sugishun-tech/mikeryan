@@ -87,7 +87,7 @@ async def main():
    n=len(await reqs());h=await http();await nav(f'#/profile/{bob}/{tab}',f'button:text-is("{label}を取得")')
    ok(f'{label} tab does not automatically fetch any data',len(await reqs())==n and await http()==h)
   unknown='f'*64;n=len(await reqs());await nav(f'#/profile/{unknown}/posts','.profile-tabs')
-  ok('Uncached profile navigation also waits for explicit acquisition',len(await reqs())==n and '未取得のプロフィール' in await page.locator('.profile-info').inner_text())
+  ok('Uncached profile navigation also waits for explicit acquisition',len(await reqs())==n and await page.locator('.profile-info .display-name').inner_text()==unknown[:8]+'…'+unknown[-4:] and await page.locator('.timeline>.post').count()==0)
   await nav(f'#/profile/{bob}/posts','.profile-tabs');await read('最新')
   post_ids=await page.locator('.timeline>.post').evaluate_all('(rows)=>rows.map(e=>e.dataset.eventId)')
   original=next(e for e in data['events'] if e['kind']==0 and e['pubkey']==bob)
@@ -111,7 +111,10 @@ async def main():
   ok('Profile persisted through complete page replacement',await page.locator('.profile-info .display-name').inner_text()=='保存更新テスト' and not await reqs())
   n=len(await reqs());h=await http();await read('最新')
   sent=(await reqs())[n:]
-  ok('Restored profile page fetches posts and a bounded short-page probe, without likes or cached metadata',len(sent)==2 and not any(f.get('kinds')==[0] for m in sent for f in m[2:]) and await http()==h)
+  ok('Restored profile checks the viewer mute list once',sent[0][2:]==[dict(authors=[alice],kinds=[10000],limit=1)])
+  ok('Profile reads only posts and bounded short-page probes, without likes or cached metadata',
+     len(sent)==4 and all(len(m)==3 and set(m[2]['kinds'])=={1,6,16} and m[2]['authors']==[bob] for m in sent[1:])
+     and sent[-1][2]['limit']==1 and await http()==h)
   for view in ('home','notifications','global'):
    n=len(await reqs());h=await http();await nav('#/'+view,'.feed-toolbar')
    ok(f'{view} navigation does not load posts or account lists',len(await reqs())==n and await http()==h and await page.locator('.timeline>.post').count()==0)
@@ -149,7 +152,7 @@ async def main():
   published=await page.evaluate('__messages.filter(m=>m[0]==="EVENT").at(-1)[1]')
   ok('Adding a public relay performs one fresh latest read before publishing',len(await reqs())==n+1)
   ok('Published relay event preserves existing modes, unknown tags and content',published['kind']==10002 and ['x','keep-this'] in published['tags'] and all(t in published['tags'] for t in current['tags']) and published['content']=='preserved-content')
-  ok('New public relay has selected write-only mode and mikeryan client tag',['r','wss://added.example.com/','write'] in published['tags'] and ['client','mikeryan'] in published['tags'])
+  ok('New public relay has selected write-only mode and the application client tag',['r','wss://added.example.com/','write'] in published['tags'] and ['client','舞久雷庵'] in published['tags'])
   ok('Adding a public relay does not modify settings or connect to that URL',await page.evaluate('JSON.stringify(__app.settings.value.relays)')==config and await page.evaluate('__sockets.every(s=>s.url==="ws://127.0.0.1:9876/")'))
   nsign=sign_calls;await page.get_by_label('新しい公開リレー',exact=True).fill('wss://ADDED.example.com/')
   await page.get_by_role('button',name='公開リレーに追加',exact=True).click();await page.wait_for_function('!document.querySelector(".public-relay-form button").disabled')

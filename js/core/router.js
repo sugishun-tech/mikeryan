@@ -1,6 +1,6 @@
-import { nostrReference, referenceHref } from '../content/references.js?v=1.3.11';
-import { profileKey, decodeKey } from './nip19.js?v=1.3.11';
-import { isHex } from './utils.js?v=1.3.11';
+import { nostrReference, referenceHref } from '../content/references.js?v=1.3.12';
+import { profileKey, decodeKey } from './nip19.js?v=1.3.12';
+import { isHex } from './utils.js?v=1.3.12';
 const tabs=new Set(['posts','following','followers','mutes','relays']);
 export const profileHref=(key,tab='posts')=>`#/profile/${key}/${tab}`;
 export const threadHref=id=>`#/thread/${id}`;
@@ -41,5 +41,13 @@ export class Router {
   start(){this.trackHistory();window.addEventListener('hashchange',()=>{this.trackHistory();void this.apply();});return this.apply();}
   async apply(){try{this.route=parseRoute(location.hash,location.search);}catch{this.route={view:'global'};}return this.onRoute(this.route);}
   go(hash){if(location.hash===hash)return;location.hash=hash;}
+  replace(hash){
+    // Resolve aliases such as #/me inside the existing history entry. A second
+    // entry would trap Back in a loop through the same redirect.
+    const marker={session:this.historySession,index:this.historyDepth,hash};
+    try { history.replaceState({...history.state,[HISTORY_KEY]:marker},'',hash); }
+    catch { location.replace(hash);return; }
+    return this.apply();
+  }
   back(){if(this.historyDepth>0)history.back();else this.go('#/global');}
 }

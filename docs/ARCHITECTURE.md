@@ -1,165 +1,133 @@
-# 設計 · 1.3.11
+# Architecture
 
-## 画面アクセスと読み取りの分離
+## Navigation and read scope
 
-初期設定では、画面を開くだけでリレーに接続しない。ホーム、グローバル、通知で `preconnectRelays` がオンなら、画面を開いたときに選択中の読み取り先だけへWebSocket接続を開始する。1文書で各URLにつき1回まで。接続済み・接続中・処理中・休止中のリレーは除く。開始時にはREQもAUTHも送らない。接続確立を待たずに操作でき、接続中の手動取得は同じ接続を使う。通常の待機終了時間は120秒。タイマーによる再接続はない。
+`App.start` loads settings and saved account data, creates the network client, repository and views, then starts the hash router. History entries retain a session marker, depth and hash so Back also handles normal anchors. Resolving `#/me` replaces the current history entry to avoid a redirect loop.
 
-ログイン済みのホームでは、初回の操作で `Social.loadAccount({feed:true})` がフォロー先と公開ミュートをまとめて確認する。グローバルと通知はフォローリストを必要としない。読み取り先が複数なら先に公開ミュートを確認する。1台なら初回ページに本人のkind:10000の条件を加え、結果を投稿から切り分ける。片方の条件が空なら、その条件を単独で照会する。拒否・切断・署名エラー・アカウント変更時は未確認のページを確定しない。公開ミュートは投稿数や時刻に含まれない。ミュートされた投稿自体は件数と時刻に含む。
+Opening a view creates no relay connection by default. With `preconnectRelays` enabled, Home, Global and Notifications can prepare each selected read URL once per document. The pool skips busy, open, connecting or suspended relays. No REQ or AUTH is sent. A manual read can reuse the handshake. Idle sockets close after 120 seconds without a reconnect timer.
 
-自分のプロフィールが必要なときは、ページの投稿者と一緒に読み込む。画面を切り替えると公開リストを破棄する。スレッドの取得と書き込み前の状態確認は従来どおり明示操作で行う。
+- The first signed-in Home read calls `Social.loadAccount({feed:true})` for follows and public mutes together. Global and Notifications do not need follows.
+- With several read relays, the app checks public mutes before reading the page. With one, Global and Notifications can request the account's kind:10000 alongside posts. An empty component is checked separately. The list never enters post counts or timestamps. Muted posts still count. A failed required check, invalid signature or account change prevents commitment of an unverified page.
+- The owner’s profile can share a read with page authors. `Identity` observes visibility only to fill in saved profiles. Separate browser requests can load images. Threads and pre-write checks require explicit actions.
+- `beginView` drops non-profile state, including account lists. `Repository.events` and `EventPager.events` hold current-view data. Event-ID batches capture the generation and destinations so late results cannot populate another screen. Thread content and first follower pages are prepared before replacing visible data. A total failure leaves the reader able to retry.
 
-`Identity` の可視化Observerはディスクから表示を補うだけで、リレーやNIP-05へ問い合わせません。ブラウザー自身による画像URLの読み込みは別です。
+## From a click to a confirmed page
 
-## プロフィール専用ストア
+All directions call `FeedView.read(direction)` → `EventPager.load(direction)` → `EventPager.fetchPage()`. The pager maintains the fetched edges in `js/feed/pagination.js`. The view in `js/feed/view.js` handles profiles, notification checks, moderation, incremental display and reading position. `PageRange` in `js/feed/range.js` determines filters and continuous coverage for each operation.
 
-`ProfileCache` はkind:0以外を拒否します。DB名は配信パス付きの `mikeryan:v1:<path>:profiles`、ストア名は `profiles`、主キーは公開鍵です。設定ページの保存と名前空間・APIを分けています。
+`Settings.currentBatchSize()` checks the path-specific saved count on each click without importing another tab’s relay or mute settings. The pager freezes `batchSize` (1–200, default 30) before any asynchronous work. Duplicate IDs count once. Sorting uses descending timestamps and ascending IDs for ties. Hidden items consume page slots before moderation. Local authored posts remain outside the boundary index in `localIds` until a contiguous relay read confirms them. Scroll position only affects layout.
 
-レコードは `{version:1, pubkey, event, savedAt, verification}` です。元の署名済みイベントを保存し、ディスクから読んだイベントは内容・公開鍵・kind・イベントID・署名を検証します。検証結果はイベントID・公開鍵・識別子の3つに結び付けます。他人や別の版に紐付いた認証結果を流用しません。破損したレコードは再利用せず、次の明示取得で修復します。
+### Direction and bounds
 
-TTL、バックグラウンド更新、接続先変更時の失効はありません。`cachedProfiles` が全プロフィール利用箇所の入口で、`profileRecords` は最大2000人の高速参照です。高速参照から落ちても永続データは削除せず、必要時にディスクへ戻ります。ログアウトでも公開メタデータは残ります。
+- Latest starts at the current second and asks for one extra event to detect a cut within a second. Only a successful read replaces the list. If the first page ends within its newest second, Down can retrieve the remaining larger IDs.
+- Down includes the oldest known second and skips IDs already fetched. For each unfinished relay/filter pair, `commonFloor` finds the newest of the reported oldest boundaries. The pager accepts only the prefix covered by every source.
+- Up first asks from the newest fetched second through now. If the reply contains only the newest end of the interval, the next upper bound uses observed density as an estimate. Only source coverage can establish completeness. Within one click the range can join verified, adjacent whole-second intervals and accept up to the page size nearest the anchor. Empty replies never move the post timestamp to now.
+- NIP-01 `since` and `until` are inclusive. Reaching just the first known ID at the anchor second can miss a late ID between known events. Up checks through the last known ID and can isolate the anchor second even for a page-sized response such as one anchor and 29 new posts. Once the newest second has been fully read, late IDs on either side can qualify.
 
-通常の `replacementRead(0)` はディスクを先に見ます。既知ならREQはありません。初取得は `rememberProfiles` が正常なkind:0を保存します。未知の複数人は1フィルタへまとめます。古い版が画面へ偶然流れ込んでも更新せず、`fresh:true` が成功したときに限り明示対象を更新します。未知の人の正常な部分応答は保存できますが、欠落・不正応答の負キャッシュは作りません。
+Each click allows up to ten range queries for Up and six for Down or Latest. Individual filter limits stop at 1,600. Multiple relays, filters and repair probes can raise actual REQ counts. A repeated capped prefix or unresolved boundary stops with a warning. When a blocked continuation is retained, the same anchor and second cannot immediately restart the probe loop. NIP-01 offers no total count or exclusive ID cursor. Silent caps limited to the final second can remain undetectable.
 
-明示更新時はトランザクション内で現在値と比較して新しい版だけを保存します。同じ時刻ならNIP-01のID順に従います。別タブの古い書き込みが新しい値を上書きするのを抑制します。IndexedDBが利用できない場合のlocalStorageフォールバックには同じトランザクション保証はありません。現在表示中の別タブへ自動更新通知は送りません。
+### Relay coverage and short responses
 
-保存失敗時はUIへ警告し、現在取得したデータで表示を続行します。成功していないディスク書き込みを成功として計数しません。ブラウザーがストレージを提供しない場合はメモリのみになります。
+For `page:true`, `RelayPool.query` separates filters for posts, notifications and follower candidates. Each relay/filter contributes a `sources` record. The pool waits for the slower sources and can reuse a single source's already sorted, unique result. Transport failure prevents committing even a nonempty Latest. Explicit refusal removes that source from the current operation if another source succeeds. Universal refusal differs from a complete empty page.
 
-同時に届いた別々の公開鍵の読み書きは、同じモードなら最大200人分を1回のIndexedDBトランザクションにまとめる。追加の待ち時間は設けない。同じ公開鍵への連続書き込みや読み書きの切り替えではトランザクションを分け、順序を保つ。保存の成功はコミット後に判定する。
+For short results, `js/network/page.js` can send up to two boundary repair REQs per filter. A multi-second downward response revisits the last second, allowing for the missing count and the already received prefix of that second. If it makes no progress, a one-event probe checks for older history. A single-second downward result reverses this order. An upward result confined to a second above the lower bound may come from a relay lacking the anchor. The repair can overlap below `since` to distinguish a capped reply from a short interval. An older probe is evidence only. Inserting it into the page could skip unseen same-second events.
+
+### Rendering and rollback
+
+`beginRead` keeps the previous list. Direct inserts during the read are tracked separately so a delayed Latest or failed read cannot erase an authored post. `commitRead` applies the accepted changes. `rollbackRead` restores the prior state if required profile reads or rendering preparation fail. A disposed view stops work and suppresses errors from the old route.
+
+Non-notification feeds look up saved author profiles in parallel. If more profiles are needed, known eligible rows can appear while other rows and unchecked reply previews wait. Controls become usable before NIP-05 finishes. Verification results apply per author, with updates grouped by animation frame and deferred during another pending read. The app rechecks existing cards when profile IDs, verification, settings or mutes change. Otherwise it evaluates only additions, locates insertion points by binary search and inserts adjacent runs without moving existing cards.
+
+`FeedView.showStatus` compares fetched IDs with rendered IDs. `Moderation.hiddenReason` counts the first matching reason per event. Public-key mutes come from settings and public p tags in the account's kind:10000. They override NIP-05 exemptions, as do name or body rules ending in `[[@]]`. Eligible verified profiles may bypass ordinary name, content and incomplete-profile filters. Notifications still honor key mutes while skipping those other filters. Profile posts and threads check public mutes on explicit signed-in reads. Parent previews also apply display rules.
+
+A visible first card below the controls needs no scroll correction. Further down, the view preserves a visible card’s position as new rows enter. `新着へ` jumps to the newest visible addition locally. A later verification result can affect visibility without changing the fetched count.
+
+## Requests and connections
+
+`batchQuery` normally groups metadata for 60 ms. A complete group of outstanding profile lookups for a manual page can flush immediately. Known authors require no profile request. The pool coalesces identical in-flight requests and discards finished results. Same-version tabs can share connections through SharedWorker. SharedWorker retains cooldowns in memory only until shutdown. A tab-local pool can save them through localStorage. Worker or messaging failures reject outstanding work. Only later explicit operations use the tab-local fallback. Publication of uncertain outcome never repeats automatically.
+
+The normal gap is 1,200 ms per relay. With `fastFeed` enabled, manual pages and required profile or list lookups can borrow up to three intervals. With immediate responses at the default gap, send times in milliseconds are 0, 200, 400, 600, 1,200, 2,400 and 3,600. Repeated clicks and intervening ordinary requests cannot reset the allowance. Writes, authentication and ordinary queries keep regular pacing. Rate limits suspend requests even when announced during preconnection or a queued delay. Authentication must match the challenge on the same open socket.
+
+EOSE, timeout or termination sends CLOSE when possible. A server CLOSED needs no second close. Closing a pool cancels queued delays and pending verification waits, clears in-flight entries and prevents stale completions from deleting newer work. Old sockets cannot end requests on replacement connections. No periodic polling runs.
+
+A recognized kind or permission refusal ends the relay's part of the operation as `ignored`. Remaining repair requests and queued verification stop for that relay. A later explicit operation can ask again. Follower discovery keeps a refused path finished until refresh. Required pre-write and duplicate checks cannot treat a rate-limited relay as proof of absence.
+
+Latest kind:0, 3, 10000 and 10002 lookups group up to 100 authors per kind. Only unbounded latest-state filters qualify. On partial profile replies, the client indexes returned authors on each relay and groups missing-author filters in sets of 20. It can isolate unresolved individual filters once. Public lists get individual checks even after an empty combined reply. A completely empty profile reply does not trigger this repair loop. Refusal or timeout stops work on the affected relay.
+
+For a page or metadata batch, `verifyForPage` can share up to 1,600 verification results across relays and repairs within one query. It checks shape and filter first. A repeated ID alone is insufficient. Sharing requires equal serialized events including signatures and extra fields. Different copies get separate checks. Invalid results are discarded. Each source retains its own coverage. The public-data BIP-340 verifier reuses only fixed-generator tables and never processes private keys. Later explicit reads reverify signatures.
+
+## Profile store
+
+`ProfileCache` accepts only kind:0. The database `mikeryan:v1:<path>:profiles` includes the deployment path. Its `profiles` store uses the public key as primary key. Settings have a separate namespace and API.
+
+Each record is `{version:1, pubkey, event, savedAt, verification}`. It retains the original signed event. On disk reads the client checks content, public key, kind, event ID and signature. A verification result belongs to a specific event ID, public key and identifier. It cannot transfer across authors or revisions. The next explicit read can repair an unusable record.
+
+Profiles have no TTL, background refresh or invalidation on relay changes. All consumers use `cachedProfiles`. The `profileRecords` map keeps up to 2,000 authors in memory. Eviction leaves the persistent record available for a later disk read. Public metadata survives logout.
+
+Ordinary `replacementRead(0)` checks disk first. Known authors need no REQ. Unknown authors share a filter and `rememberProfiles` saves valid kind:0 results. Only a successful explicit `fresh:true` request updates a known profile. Incidental older records cannot replace it. Valid partial results for unknown authors can persist. Missing or invalid results create no negative cache entry.
+
+An explicit refresh compares the stored and incoming records inside a transaction and saves only a newer revision. Ties use NIP-01 ID order. This protects against stale writes by another tab. The localStorage fallback lacks IndexedDB transaction guarantees, and open tabs receive no automatic refresh notification.
+
+If storage fails, the UI warns and continues with the data it received. Only successful writes count toward disk persistence. Without browser storage, data remains in memory.
+
+Up to 200 concurrent accesses for distinct authors in the same mode can share one IndexedDB transaction without a batching timer. A repeated key or mode change opens a new transaction to preserve ordering. Writes resolve on commit.
 
 ## NIP-05
 
-NIP-05の確認結果は投稿者ごとに反映する。別のドメインの遅延で認証済み例外を待たせない。表示の更新はフレーム単位でまとめ、次の取得と重なった場合は取得処理の終了まで保留する。
+When enabled, verification runs on the first profile fetch. The record stores the outcome (match, mismatch or unavailable) and timestamp. The badge identifies the saved result. `プロフィールを更新` reruns verification after a successful kind:0 refresh. Neither the full HTTP document nor NIP-05 relay information enters a general cache. Searching by NIP-05 explicitly resolves a public key separately from rendering saved metadata.
 
+## Public relay edits
 
-プロフィール初取得時に設定が有効なら検証し、成功・不一致・検証不能の結果と日時を同じプロフィールレコードへ保存します。次回の表示はその結果を使います。「プロフィールを更新」はkind:0の取得成功後にNIP-05も新しく検証します。認証マークには保存時点の結果である旨を表示します。HTTP応答文書全体やNIP-05のリレー情報を一般キャッシュへ保存しません。
+The client prefers NIP-65 kind:10002 and reads legacy relay JSON from kind:3 only after a successful lookup establishes that kind:10002 is absent. A signed empty kind:10002 list takes precedence over legacy data.
 
-NIP-05による公開鍵検索はユーザーが検索を実行したときの名前解決です。保存済みメタデータの表示とは別操作です。
+`Social.changeRelay` permits only the owner to edit. Under the write lock it rechecks all configured relays, then applies an addition or removal to the latest tags. It preserves unknown tags, content, other URLs and read/write flags. Adding a duplicate or removing an absent URL requires no signature. Changes use the NIP-07 and outbox path.
 
-## 保存しないもの
+Public profile relays are independent of `Settings.value.relays`. Neither an edit nor an NIP-65 hint adds a connection automatically.
 
-`Repository.events`、`EventPager.events`、フォロー・ミュート・公開リレーの置換可能イベントは現在画面に限った状態。`beginView` は自分のリストも含めてkind:0以外をクリアする。投稿・ページ・リストの完了した読み取り結果を別画面へ復元しない。一般Storageの保存対象はoutbox、health、本人が作成したリアクション返礼の送信台帳に限定する。
+## Relationship evidence
 
-設定、ログイン公開鍵、下書き、未達の署名済み送信、リレー休止情報は従来のAPIを使う。未達送信に自分のkind:10002等が含まれることはあるが、これは再送待ちの書き込みであり読み取りキャッシュではない。`reaction-replies:<pubkey>` は本人が作成した署名済みイベント、返礼対象となった受信リアクションの署名付き原本、送信結果を記録する。受信リアクションの原本は再送対象を検証するための証跡に限定し、一般の投稿・リアクション取得キャッシュには使わない。この台帳には期限を設けず、送信済み対象と応答不明のイベントを再読み込み後も識別する。リレーから取得した既存いいねの照合結果はメモリだけに保持する。
+The follow and public mute lists treat primary data and decoration as separate operations. `FollowerDirectory` in `js/social/followers.js` maintains one `EventPager` and cursor per read relay. A failed relay retains its position while other relays can supply signed candidates. `js/network/page.js` preserves signed events as partial results if a boundary check fails. A follower list represents people, so these partial candidates can still support relationship checks.
 
-## 公開リレーの差分更新
+A second route directly queries up to 30 known contacts from the owner's kind:3 to supplement reverse-index results. Candidates from multiple relays or direct reads merge by public key. A click displays up to 30 queued people without requesting more while the queue suffices.
 
-NIP-65のkind:10002を優先します。存在しないことを成功応答で確認した場合だけ旧kind:3のrelay JSONを読みます。空のkind:10002は正当な空リストとして扱い、古いリストを復活させません。
+`Social.followingBack` isolates individual queries with `Promise.allSettled`. It compares signed reverse evidence, direct results and the newest kind:3 in the view by timestamp and ID. For compatibility it returns a Set with `contacts`, `unknown`, `incomplete` and `complete`. Positive evidence can coexist with incomplete recent checks. An empty response cannot supersede signed evidence. A newer signed list that omits a contact can supersede an earlier positive relationship.
 
-`Social.changeRelay` は本人だけを許可し、書き込みロック内で全設定リレーから最新状態を再確認します。UIが保持していた一覧を丸ごと上書きせず、追加・削除の差分を最新のタグへ適用します。未知タグ、content、他URL、read/write指定を保持します。重複追加・すでにないURLの削除では署名しません。署名と送信は既存のNIP-07/outbox経路を使います。
+A manual button rechecks up to 30 uncertain candidates at a time. Later signed unfollows apply to queued and displayed people. `App` invokes `Identity.updateFollows` on every kind:3 replacement, including other people's events. Navigation discards this state. The client never persists these lists, polls for changes, adds relays or follows NIP-65 hints automatically.
 
-このリストは公開プロフィール情報であり、`Settings.value.relays` とは連動させません。追加URLへの自動接続やNIP-65からの接続先推測も行いません。
+## Signing and delivery
 
-## ページングと通信
+Session captures the public key and generation and copies the requested template before entering its signing queue. Restoring the account provides no signing permission. Each new signature checks the current extension key before disclosing the draft. The client copies the signed fields, checks author, kind, timestamp, content and tags against the request and verifies the event ID and signature. Account switches cancel unsigned work. Once a send has started, acknowledgments still belong to the original account. Social captures the account and relay settings before preflight reads and checks them again before delivery. List and profile edits merge changes into the latest signed state, taking account of newer data in the view.
 
-「下」「上」「最新」はすべて `FeedView.read(direction)` → `EventPager.load(direction)` → `EventPager.fetchPage()` を通る。変更箇所は次のように分けている。
+While an identical post is pending, resubmission from a reopened composer shares the original operation. The composer ignores send actions during IME composition. A confirmed send clears only the matching draft. A storage failure leaves unsaved text available in the current tab across navigation. Reloading can lose that text.
 
-- `js/feed/pagination.js` の `fetchPage` がリレー照会の反復、既知IDの除外、取得件数、未完了時の扱い、取得位置の確定を一括管理する。通常の押下時は、追加時に更新した両端の時刻・IDと同秒の件数を参照する。
-- `js/feed/range.js` の `PageRange` は時間範囲と件数を決め、各応答からどの範囲まで連続して確認できたかを返す。「下」「最新」は新しい順に進む。「上」は新しい順の応答が取得済みの最新秒に届くまで範囲を絞る。「最新」は起点なしで成功時に一覧を入れ替える。
-- `js/feed/view.js` の `read` はプロフィール取得、先行表示、通知の照合、スクロール維持を扱う。通常は追加分だけを保留する。`beginRead` で読み込み前の一覧への参照を保持し、`commitRead` で反映する。失敗した場合は `rollbackRead` で元の状態を復旧する。
+The outbox records the signed event before transport. For ordinary writes and retries, a Web Lock per event covers transmission through saving the result. A second tab cannot start a concurrent send for that ID. Without Web Locks, duplicate suppression only covers the current tab. Separate storage locks serialize edits to the outbox. Each configured relay gets the same event in parallel, irrespective of the read count. Only confirmations for the selected destinations count. One acceptance establishes success there. Explicit refusals are final for that event. Missing or malformed outcomes remain uncertain. When all refuse, the draft or edited value stays available. Explicit `retryable:true` transport failures outrank reason prefixes. Legacy refusal strings remain excluded from retry.
 
-取得位置は `EventPager.events` のうち、取得済みのイベント全体で決める。ミュートを含むID集合で重複を排除し、時刻の降順、同秒はIDの昇順で並べる。画面だけに先行追加された自作投稿のIDは、リレーから連続して取得した範囲に含まれるまで境界の判定から外す。DOMはスクロール位置の維持にだけ使う。
+The general Storage API accepts only outbox, relay health and reaction reply records. A failed ordinary write can remain in tab memory with a warning. Normal reads respect other tabs' deletions. Explicit retries compare the selected event and delivery details with the stored record, verify the event and target unresolved relays only. Existing signed retries require no fresh signature.
 
-各ボタンの押下時点で `Settings.currentBatchSize()` がサイト別の保存件数の変更を確認する。別タブのリレー設定やミュート設定は取り込まない。`EventPager.fetchPage` は操作開始時に上限を固定し、ページの確定前に表示条件による除外を行わない。表示については `FeedView.showStatus` が今回の投稿IDと描画済みIDを照合する。非表示の内訳は `Moderation.hiddenReason` による最初の一致を1件ずつ数える。後でNIP-05が成功して表示対象が増えた場合も、取得したページの件数は同じ。
+### Notification reactions
 
-一覧の先頭カードが操作領域より下に見えていれば、そのカードへのスクロール補正は行わない。途中の場合、表示中のカードを固定して新着を挿入する。「新着へ」は追加分の中で最新の表示可能なカードの位置を使い、投稿の読み込みを行わない。
+Only explicit notification reads reconcile likes for eligible top-level kind:7 events among kinds 1, 6, 7 and 16 matching #p. The final p tag and ownership of the event identified by the final e tag determine eligibility. Ordinary feeds require no like-state query. `ReactionReplies` tracks `idle`, `checking`, `sending`, `liked`, `pending`, `rejected` and `error`. A pending send cannot create a new signature. Accepted likes turn red. All-refused replies remain unconfirmed and disabled.
 
-ページの追加上限は `batchSize` で1〜200、初期値30。リレーへの照会件数とは区別する。「最新」は同秒の途中で切れたか判断するため1件先まで問い合わせる。「下」は最古の取得秒を含め、既知のIDを除いて継続する。両方向とも複数のリレー・フィルターを個別に確認する。
+The separate `reaction-replies:<pubkey>` ledger retains the authored event, signed incoming reaction and outcomes without expiry. Existing likes fetched from relays remain in memory. [Security and privacy](SECURITY.md) describes cross-tab locking, NIP-25 tags, duplicate checks, retry limits and the distinction between stored evidence and a read cache.
 
-「上」は取得済みの最新秒から現在までを最初に調べる。新しい側に偏って途中が切れたときは、受信した投稿の時間幅と件数から次の上限時刻を見積もる。見積もりは照会の範囲にだけ使用し、取得を確定する際は各リレーの応答で連続性を確認する。途中の結果は同じボタン操作内に限り、秒単位で確認できた区間を連結して使う。全体のうち起点に近い方を最大 `batchSize` 件だけ取り込む。空の応答で投稿時刻を現在まで進めない。
+## Content and embeds
 
-「上」では、起点の秒で既知の最初のIDまで届いても、既知の末尾のIDまで届かなければ範囲を狭めて再確認する。起点を含むページ相当の件数で応答が切れた場合にも、同秒に遅着したIDを取りこぼさないように境界を調べる。このため既知1件と新着29件などでは追加照会が生じる。
+`js/content/references.js` parses URIs, URLs, imeta, q and repost tags without I/O. `contentPlan` selects one slot in body order. Only the first syntactic NIP-21 URI qualifies, even if invalid. With no body candidate it uses a q tag. The original text and ordinary links remain.
 
-NIP-01のsinceとuntilは境界秒を含む。初回の「最新」が同秒の途中で終わるときは、その続きの大きなIDを「下」に残す。すでに読み切った最新秒ではIDの大小を問わず遅着分を拾う。1操作の範囲照会は上10回、下・最新6回まで。1フィルターあたりlimitの最大は1600。補助照会や接続先の数を含めると実際のREQ数は増える。未解決の同秒の上限では警告を出し、時刻が進めば手動で再試行できる。切断や不完全な応答があれば途中まで集めたページを確定しない。
+`Posts.render` isolates failures per post. The root has depth zero. `Embeds.mount` allows one direct child at depth zero or one. A repost original consumes one level, with the wrapper author above its card. At depth two all further references remain links. Ancestor IDs reject cycles. npub and nprofile use `Identity.userRow`.
 
-公開鍵ミュートはローカル設定とログイン中の本人の公開kind:10000にあるpタグを参照する。認証済みの名前・本文・プロフィール不足の例外は維持し、末尾の `[[@]]` 付きパターンは例外より優先する。プロフィールの投稿タブとスレッドでも、ログイン中は明示取得時に公開ミュートを確認する。返信先プレビューには表示条件を適用する。
+`ContentResolver` shares up to 512 promises by view generation and configured relay scope. note and nevent share an ID lookup, with nevent author and kind constraints checked per caller. A signed wrapper cannot vouch for its embedded JSON. The client independently verifies the inner ID and signature. Failures are shared only during that read. The next explicit read can retry. Nothing persists. `Repository.address` resolves naddr with kind, author and #d and selects the newest match. Relay hints cannot replace configured destinations.
 
-投稿のREQ後、未知プロフィールだけをまとめて取得する。既知プロフィールはフィルタに入らず、全員既知ならプロフィール装飾用REQは不要。通常フィードではいいね状態を取得しない。通知画面のkinds:[1,6,7,16]・#pフィルターを維持し、明示的に取得した通知内の返礼対象だけ、自分の既存いいねをまとめて照合する。通知を開くこと、スクロールすること、リアクションを受信することだけでは送信しない。
+`js/ui/embeds.js` provides a 15-second deadline, fallback link and cleanup per embed. An explicit read resolves Nostr references when creating posts. Only images and external frames wait for visibility through IntersectionObserver. Images use `loading=lazy`. Identical media can initialize in each post independently. Display limits leave remote file size unrestricted.
 
-「下」「上」「最新」では、通知以外で段階表示を使う。先にページ内の投稿者の永続プロフィールを並行して確認する。未取得の投稿者が残ったときだけ、既知の投稿者で表示条件を満たす行を先に表示する。返信先の投稿者が未確認のプレビューも保留する。必要なプロフィール照会が失敗した場合、先に表示した行と取得位置を戻し、その間の自作投稿は残す。プロフィール取得後はNIP-05の応答前にボタンを有効に戻す。認証済み例外の適用とバッジを検証後に更新する。別の取得操作の途中で検証が終わった場合、未確定の一覧を出さず操作の終了後に再判定する。
+X status URLs use a platform.twitter.com frame with source and origin checks on size and render messages. Ordinary X pages remain links. Direct images such as pbs.twimg.com use the usual image path.
 
-既存行に関係する署名済みプロフィールのID・認証状態の変化、設定変更、公開ミュート変更を確認する。既存の判定が変わらない場合は追加分だけを判定する。挿入位置を二分探索し、連続した行は先頭・途中・末尾のそれぞれでまとめて挿入する。既存のカードは移動しない。
+The YouTube URL uses youtube-nocookie.com, an allowed host check and an 11-character ID. A bounded postMessage exchange receives onReady/onError without third-party JavaScript in the account document. It checks source and exact origin. A load event alone cannot establish readiness. Up to 20 browser messages at 500 ms intervals require no relay polling. This compatibility protocol differs from the public JavaScript API and may change. Without notifications a link replaces the frame after 15 seconds. Live service compatibility depends on provider behavior. The Referer carries only the origin. The client continues to watch onError after readiness, and readers can close the frame manually.
 
-`batchQuery` は通常60msの共通キューでメタデータ等をまとめる。3操作ともページ単位の未取得プロフィールの照会がすべてキューに入った場合はキューの待ち時間を省く。接続プールは進行中の同一要求だけを統合し、完了結果を再利用しない。SharedWorker利用可能時は同版のタブ間で接続を共有し、そうでなければ各タブのプールを使う。EOSE・タイムアウト・終了後にCLOSEし、サーバーからCLOSEDが届いた要求には重ねてCLOSEしない。定期ポーリングは行わない。
+Links use allowed protocols. Images require HTTPS. Arbitrary URLs cannot generate HTML or iframes. Long text uses replaceable windows of about 64,000 characters and 128 links without retaining old DOM or splitting ordinary URLs. q-tag links also stop at 128.
 
-同じ接続の通常の要求間隔は既定1,200ms。`fastFeed` がオンなら手動のページ照会・表示に必要なプロフィールとリストの照会に限って、最大3間隔分まで前倒しできる。応答が即時なら既定の送信時刻は開始から0、200、400、600、1,200、2,400、3,600msとなる。ボタンの連打や途中の通常要求で枠をリセットしない。送信は同じ接続で順次行い、書き込み・認証・通常の問い合わせに短縮は適用しない。休止中は高速化の有無にかかわらず接続と要求を止める。
+## References
 
-`RelayPool.query` のページ照会またはメタデータ一括照会の間だけ、署名検証を最大1,600件まで共有する。フィルターと形式の確認後に `verifyForPage` が同じIDのイベントを比較する。署名や追加フィールドを含むJSON全体の一致が条件。同じIDでも内容が異なる場合は個別に検証する。無効な結果は破棄し、照会終了後には再利用しない。取得範囲の判定はリレーごとに行う。単一の取得元ですでに重複除去・整列済みなら再整列を省く。
+Earlier project notes cite [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md) on 2026-12-12, [NIP-10](https://github.com/nostr-protocol/nips/blob/master/10.md) on 2026-11-30, [NIP-07](https://github.com/nostr-protocol/nips/blob/master/07.md) and [NIP-25](https://github.com/nostr-protocol/nips/blob/master/25.md) on 2026-11-11, [NIP-02](https://github.com/nostr-protocol/nips/blob/master/02.md) and [NIP-65](https://github.com/nostr-protocol/nips/blob/master/65.md) on 2026-09-29, and [NIP-05](https://github.com/nostr-protocol/nips/blob/master/05.md) on 2026-09-24. The app never fetches these documents at runtime.
 
-リレーのkind・権限等の拒否は `ignored` として終了し、対応する他リレーを待つ。拒否後の補完・フィルタ分割・同じボタン操作内の範囲探索では、そのリレーへ再送しない。署名検証待ちも打ち切る。除外情報は当該操作限りで、別kindや次の明示操作を禁止する一般キャッシュは持たない。フォロワー探索では一覧を更新するまで、その探索経路を終了状態として保持する。全リレー拒否は完全な空応答と区別する。
-
-接続障害・検証失敗などの実際のエラーは従来どおり扱う。レート制限の休止は維持し、期限前に待機・再送しない。更新前の必須リスト照合と返礼の重複確認では、レート制限で未確認のリレーを「存在しない」という証拠に使わない。
-
-最新kind:0 / 3 / 10000 / 10002は同種・最大100人にまとめます。プロフィール不足者はリレーごとに20フィルタずつ一段補完し、それでも不足する単独条件は一度だけ分離確認します。公開リスト不足者も一度ずつ分離確認します。複数条件・複数著者の応答がまとめて空の場合も公開リストは著者ごとに一度確認しますが、単独の正常な空プロフィール応答に無限再試行はしません。拒否・タイムアウトはそのリレーの処理を中断します。
-
-`page:true` の投稿・通知・フォロワー候補はフィルタを分離し、各リレー・フィルタの `sources` に確認範囲を記録します。`network/page.js` は短い応答に最大2回の補助REQを行う。「下」「最新」で複数の秒にまたがる応答の場合、最後の秒を含む範囲で不足件数とその秒の受信済み件数だけを要求する。進展がなければさらに古い1件を確認する。1秒分だけの応答では順を逆にし、古い秒の投稿があれば上限を広げて同じ秒を含めて再照会する。古い側を調べるための1件は、同秒の未取得分を飛ばす恐れがあるので表示には使わない。`commonFloor` は未完了ソースのうち最も新しい境界までだけを採用します。
-
-最新取得で通信失敗が残る場合は非空でもコミットしない。拒否されたソースは境界の根拠から外し、対応ソースが正常完了した場合は続行する。表示準備が失敗した場合も取得位置を戻す。名前不足を隠す設定が有効な場合、プロフィールの実際の通信失敗と「取得したが名前がない」を区別する。プロフィールが全取得先から拒否された場合は、その補助情報を省略して状況を表示し、同じ投稿ページの再試行を強制しない。
-
-フォロー・公開ミュートは主リストと装飾の成功条件を分離します。フォロワーは `social/followers.js` の `FollowerDirectory` が管理します。各読み取りリレー専用の `EventPager` とカーソルを持ち、失敗したリレーの位置を保ったまま、他リレーで受信した署名付き候補は表示できます。境界確認中に失敗した場合も `network/page.js` が先に受信した署名済みイベントをpartialとして保持します。フォロワーは時系列ページではなく人物集合なので、その候補も状態検証に利用できます。
-
-本人のkind:3から既知フォロー先を最大30人ずつ直接照会する第2の候補取得経路を併用します。逆引き索引だけに依存せず、直接確認できた相互関係を補います。既取得候補は公開鍵でまとめ、複数リレー・直接照会から来ても一人一行とします。表示待ちデータからは1操作最大30人だけを追加し、待ち行列を消化するだけの操作では追加取得しません。
-
-`Social.followingBack` は各人の照会を `Promise.allSettled` で分離します。逆引きで受信した証拠、直接照会の結果、現在画面の最新kind:3を同じ時刻・ID規則で比較します。返り値は互換性のためSetとし、`contacts` / `unknown` / `incomplete` / `complete` を付加します。証拠のある正の関係と、最新照会が完了していない状態は共存します。空応答を署名された空のリストと混同しません。新しい負の証拠は古い正の証拠より優先します。
-
-未確認の候補は明示ボタンで最大30人ずつ再確認し、状態不明を永久除外しません。表示待ち・表示済みの人物も画面内で受信した新しい署名付き解除に照合します。`App` は本人に限らずすべてのkind:3置換通知から `Identity.updateFollows` を呼び、既存バッジを更新します。これらは画面内に限った状態で、画面遷移時に捨てます。リレー追加・NIP-65による自動接続・定期取得・リストの永続化は行いません。
-
-NIP-01には結果総数の保証やIDカーソルがないため、宣言しない固定上限で末尾の同秒群だけを切られた場合など、応答から完全性を判別できないことがあります。選択外リレーのデータは探索しません。検出した未解決の上限は警告して止めます。
-
-## 非同期操作と失敗時の保持
-
-Sessionはログイン世代を持ち、署名内容を呼出時に複製します。署名待ち、拡張呼出し、検証後の各境界で公開鍵と世代を比較します。Socialの変更操作も読み取り開始前に同じ識別子を捕捉し、署名前に再確認します。全設定リレーへの最新確認と、現在画面で受信した新しい署名付き状態の比較を両立します。
-
-投稿完了は、送信時の下書きと一致する入力だけを消します。編集画面は差分項目だけを送ります。スレッドの必要情報、フォロワーの最初のページは表示の破棄前に準備し、全経路の失敗では古い画面を保持して明示再試行します。投稿IDのバッチも画面世代と接続先を固定し、別画面へ遅れた結果を持ち越しません。
-
-署名済み送信は通信前にoutboxへ登録します。保存更新を直列化し、Web Locksが使える場合は同一保存先をタブ間でも排他にします。同じイベントの進行中の再送をまとめます。保存に失敗した値は現在タブのメモリに保持し、成功したと表示しません。通常の保存読み取りでは他タブの削除を尊重します。
-
-送信は設定した全リレーへ並行して同一イベントを渡す。読み取り台数による制限はない。1台以上の受理があれば成功となり、拒否先は未達の再送リストへ残さない。全拒否では署名済みイベントを成功結果として返さず、入力・編集内容を維持する。`retryable:true` の明示的な通信失敗は理由文の接頭辞より優先し、旧形式の理由文しかない拒否記録も再送対象から除く。
-
-読み込み中に追加された自作投稿は既存のスナップショットへ反映し、その操作中だけID集合で追跡する。古い最新応答や失敗時の巻き戻しで自作投稿を消さず、一覧の準備中に未確定の取得結果を表示しない。操作中の追跡用集合は終了時に破棄する。リレー取得が追い付くまで別途 `localIds` で先行表示中のIDを判別する。
-
-BIP-340の公開署名検証ではsecp256k1のGLV分解と窓付きNAFを使い、固定生成点に由来する表だけを再利用する。秘密鍵の処理には使わず、イベントや公開鍵別の検証結果を保存しない。同じ購読内では検証済みIDを既存の結果Mapで識別し、重複フレームの検証を省く。次の明示読み込みでは再検証する。
-
-SharedWorkerの停止・送信例外では待ち要求を失敗として終了し、その後の明示操作だけをタブ内プールへ渡します。処理済みか不明な出版要求を自動で再実行しません。古いWebSocketの終了通知は、新しい接続の要求を終了しません。ブラウザー履歴は現在エントリーのstateへ深さとハッシュを保持し、通常のアンカー遷移も戻る対象にします。
-
-## 仕様参照
-
-NIP-01は2026-12-12、NIP-10は2026-11-30に公式文書を確認。NIP-07 / 25は2026-11-11、NIP-02 / 65は既存資料で2026-09-29、NIP-05は2026-09-24参照。実行時にこれらの文書を取得することはない。
-
-- NIP-01: https://github.com/nostr-protocol/nips/blob/master/01.md
-- NIP-02: https://github.com/nostr-protocol/nips/blob/master/02.md
-- NIP-05: https://github.com/nostr-protocol/nips/blob/master/05.md
-- NIP-07: https://github.com/nostr-protocol/nips/blob/master/07.md
-- NIP-25: https://github.com/nostr-protocol/nips/blob/master/25.md
-- NIP-65: https://github.com/nostr-protocol/nips/blob/master/65.md
-
-
-## 各投稿1枠・最大2段の埋め込み
-
-`content/references.js` はI/Oをせず、URI・URL・imeta・q・リポストタグを解析する。`contentPlan` が投稿全体の1枠を選び、本文順を優先する。NIP-21では最初の構文上のURIだけを候補にする。不正な最初のURIを飛ばして次のNIP-21をリッチ表示しない。本文に候補がなければqタグを使用する。元の文字列とすべての通常リンクを残す。
-
-`Posts.render` に投稿単位の例外境界を置く。親投稿のdepthを`Embeds.mount`へ渡し、子投稿は同じレンダラーへdepth+1を渡す。元投稿はdepth:0で、`CONTENT_LIMITS.maxDepth`は2。depth:0/1の各投稿は直接の子を1枠だけ展開でき、depth:2では参照・画像・動画・再リポストをそれ以上展開しない。リポスト原本も1段を消費し、`contentPlan`の共通制限に従う。祖先ID集合で循環も拒否する。リポストUIはラッパーの投稿者をヘッダーに表示し、原本の既存カードとその操作を再利用する。npub/nprofileはIdentity.userRowを使用する。
-
-`ContentResolver` は画面世代・設定リレー範囲をキーに最大512個のPromiseを共有する。noteとneventで同じIDを二重取得せず、neventのauthor/kind制約は呼び出しごとに照合する。原本JSONはラッパーが署名済みでも信用せず、内側イベントのIDと署名を検証する。取得できなかった結果は当該読み込み内だけ共有し、次の明示読み込みでは再試行できる。永続保存はしない。naddrはkind・author・#dを指定してRepository.addressで取得し、一致する最新版を選ぶ。リレーヒントは保存設定の代わりに使わない。
-
-`ui/embeds.js` は埋め込みごとに15秒の期限、リンク、失敗状態、後片付けを持つ。Nostr参照の取得はユーザーの明示読み込みで投稿を作る時点に含め、スクロールからリレー取得を開始しない。画像・外部フレームだけIntersectionObserverで可視領域付近まで初期化を遅延する。画像自体にもloading=lazyを指定。同じ画像URL・YouTube ID・X投稿IDが別の投稿にあっても、各投稿で初期化する。外部画像のファイルサイズを制限するものではなく、描画サイズと初期化数を制限する。
-
-X/Twitterの投稿URLはplatform.twitter.comの公式iframeで表示する。一投稿の直接の埋め込み1枠を消費し、source・originを確認したサイズ変更と描画通知を受け取る。通常のXページはリンクのまま。pbs.twimg.com等の直接画像URLは一般の画像として扱う。
-
-YouTubeは許可されたホストと11文字のIDからyoutube-nocookie.comのURLを構築する。外部JavaScriptをアカウント画面へ入れず、有限のpostMessage互換ハンドシェイクでonReady/onErrorを受ける。sourceと正確なoriginを検証し、loadイベントだけを成功の証拠にしない。500ms間隔・最大20回のメッセージ送信はブラウザー内通知であり、リレーへのポーリングではない。ただし、このメッセージ形式は公開JavaScript APIそのものではないため、プロバイダー変更や通知が得られない環境では15秒でリンクに戻る。実サービスでの互換性は今回の実行環境では未検証。Refererはoriginだけを送る。準備後もonErrorを監視し、手動で閉じることもできる。
-
-URLリンクは許可プロトコルのみ、画像はHTTPSのみ。任意URLからHTMLやiframeを作らない。長い本文は1ウィンドウ約64,000文字・128リンクで置き換え表示し、続きを押しても前ウィンドウのDOMを蓄積しない。通常のURLをウィンドウ境界で切らない。qタグのリンクも最大128件。
-
-参照仕様: [NIP-21](https://github.com/nostr-protocol/nips/blob/master/21.md)、[NIP-19](https://github.com/nostr-protocol/nips/blob/master/19.md)、[NIP-18](https://github.com/nostr-protocol/nips/blob/master/18.md)、[NIP-92](https://github.com/nostr-protocol/nips/blob/master/92.md)、[YouTube公式のプレイヤー仕様・エラー](https://developers.google.com/youtube/iframe_api_reference)。
-
-
-## 通知リアクションへのいいね
-
-`ReactionReplies` が通知の返礼を管理する。操作対象は、通知一覧の最上位に表示された他人のkind:7で、最後のpタグがログイン中の公開鍵を指すもの。通常投稿、返信、リポスト、スレッド、埋め込み、自分のリアクションにはボタンを付けない。通知の#p検索は途中のタグにも一致するため、取得条件だけで自分宛てと判断しない。送信直前には最後のeタグが参照する元イベントを取得し、その作者が自分であることも確認する。
-
-送信内容はNIP-25のkind:7、contentは`+`。eタグは受信したリアクション自身のID、pタグはその作者、kタグは`7`とする。e/p/kはそれぞれ1個とし、元投稿のタグを継承しない。リレーヒントは設定済み接続先の範囲で扱い、タグに書かれた未設定リレーへ自動接続しない。署名は既存のNIP-07経路を使う。Socialの汎用publish・sendSigned・retryによるkind:7送信は引き続き拒否する。
-
-状態は`idle`、`checking`、`sending`、`liked`、`pending`、`rejected`、`error`を区別する。全拒否の`rejected`は未送信のまま操作を無効にし、拒否先への再署名・再送を行わない。受理済みの自作いいね、またはリレーで確認できた自分のいいねは赤いハートになり、再送信操作を無効にする。確認中や送信中のボタンも無効にする。`pending`は送信結果が未確定の状態であり、新しいいいねの作成には進まない。
-
-新規送信前には、同じアカウントのWeb Locksを取得し、台帳と全設定リレーを再確認する。リレー照合はkind:7・author=自分・#e=単一の受信リアクションID、上限100件。返ったイベントの最後のeタグとcontentを検査し、`+`または空文字の既存いいねを識別する。一部失敗、未完了、上限到達の場合は未送信と断定せず、新規署名・送信を止める。Web Locksを利用できない環境でも新規送信を止める。
-
-署名済みイベントと対象の台帳を永続保存してから通信する。保存できない場合は送信しない。タイムアウトや一部リレーの失敗を、新しく署名し直す理由にしない。設定の「未完了の送信」は専用台帳の未完了分も表示し、明示的な再送では同じイベントID・署名のまま未達リレーだけへ送る。旧版で作成された通常投稿へのkind:7は再送対象にしない。台帳はリレー間の大域的な重複排除ではなく、この保存領域で行った操作の再実行を抑えるための記録となる。
+Content references include [NIP-21](https://github.com/nostr-protocol/nips/blob/master/21.md), [NIP-19](https://github.com/nostr-protocol/nips/blob/master/19.md), [NIP-18](https://github.com/nostr-protocol/nips/blob/master/18.md), [NIP-92](https://github.com/nostr-protocol/nips/blob/master/92.md) and [YouTube player behavior and errors](https://developers.google.com/youtube/iframe_api_reference).

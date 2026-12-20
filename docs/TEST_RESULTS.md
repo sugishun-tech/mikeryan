@@ -1,67 +1,69 @@
-# 舞久雷庵 1.3.11 の検証記録
+# Archived test results for 舞久雷庵 1.3.11
 
-2026年12月12日。比較対象は1.3.10。時間はボタンを押してから再び操作できるまでのミリ秒。表示対象はこの時点でDOMに追加済み。画面の描画完了、画像や外部サイトの読み込み完了までの時間は含まない。
+See the [current release report](RELEASE.md) for the new version. The data files named below are in the source archive under `docs/`.
 
-## Firefoxでの初回取得
+The 2026-12-12 run compared 1.3.10 and 1.3.11. Unless stated otherwise, times are milliseconds from clicking to enabled controls. All eligible rows had entered the DOM by then. The times exclude final painting, image downloads and external site loads.
 
-Firefox 153で同じ署名済みテストデータを返すローカルWebSocketを使用。3回の中央値。各条件を1つずつ実行し、版の順番を交互にした。要求間隔の設定は両版とも1,200ms。1.3.11は手動取得の高速化オン、事前接続オフ。画像とNIP-05は無効。画面を開いた時点でリレーへの接続と要求がないことも確認した。
+## First read in Firefox
 
-| グローバル、プロフィール未保存 | 1.3.10 | 1.3.11 |
-|---|---:|---:|
-| 未ログイン、最初の「下」 | 1,337 | 287 |
-| 未ログイン、すぐにもう一度「下」 | 2,357 | 356 |
-| 未ログイン、最初の「最新」 | 1,319 | 294 |
-| 未ログイン、「最新」直後の「下」 | 2,384 | 352 |
-| ログイン状態を復元、最初の「下」 | 2,557 | 268 |
-| ログイン状態を復元、すぐにもう一度「下」 | 2,362 | 355 |
-| ログイン状態を復元、最初の「最新」 | 2,605 | 284 |
-| ログイン状態を復元、「最新」直後の「下」 | 2,391 | 331 |
+Firefox 153 used a local WebSocket serving identical signed fixtures. Each value is the median of three serial trials alternating version order. Both versions had a 1,200 ms request gap. Version 1.3.11 enabled manual acceleration and disabled preconnection. Images and NIP-05 were off. Opening the view produced no relay connection or request.
 
-各ページは10人各3件の合計30件。次のページは5人が既知、5人が新規。未ログイン時はローカルの条件で6件、テスト用公開鍵の復元時は公開ミュートも含め9件が非表示。操作ごとに30件のIDを照合し、表示対象外の投稿が先行表示にも混ざらないことを確認した。未ログインで「最新」直後の「下」を押した場合、最初の表示対象がDOMに追加されるまでの時間は1,215msから196msになった。
+| Global, no saved profiles | 1.3.10 | 1.3.11 |
+| --- | ---: | ---: |
+| Anonymous, first Down | 1,337 | 287 |
+| Anonymous, immediate second Down | 2,357 | 356 |
+| Anonymous, first Latest | 1,319 | 294 |
+| Anonymous, Down immediately after Latest | 2,384 | 352 |
+| Restored account, first Down | 2,557 | 268 |
+| Restored account, immediate second Down | 2,362 | 355 |
+| Restored account, first Latest | 2,605 | 284 |
+| Restored account, Down immediately after Latest | 2,391 | 331 |
 
-保存済みプロフィールを同じブラウザーの別タブで使った場合、プロフィールのREQは両版とも0回。未ログインで最初の「下」は235msから184ms、最初の「最新」は144msから177msで、安定した短縮は確認できなかった。ログイン状態を復元した最初の「下」は1,486msから132msになった。各試行の要求内容と時間は [cold-benchmark.json](cold-benchmark.json) に記録した。
+Each page contained three posts from each of ten authors. Five authors on the next page were known and five new. Local filters hid six posts for anonymous readers. Restoring the test public key brought the hidden count to nine with public mutes. The test checked all 30 IDs per click and excluded hidden posts from progressive display. For anonymous Down after Latest, time to first eligible DOM insertion fell from 1,215 ms to 196 ms.
 
-## 公開リレーでの読み取り
+Reusing saved profiles in another tab of the same browser produced zero profile REQs in both versions. For anonymous readers first Down changed from 235 ms to 184 ms and first Latest from 144 ms to 177 ms, with no consistent improvement. First Down for a restored account fell from 1,486 ms to 132 ms. `cold-benchmark.json` records requests and timings by trial.
 
-Firefox 153からローカルの試験用WebSocketを経由し、yabu.meとrelay-jp.nostr.wirednet.jpの公開WSSに接続した。未ログインで画像とNIP-05を無効化し、外部へは読み取りのREQとCLOSEだけを送った。試験環境のFirefoxからyabu.meへの直接接続は失敗した。以下は中継を通した各条件1回の観測値で、直接接続の速度は未確認。
+## Historical public relay observations
 
-両版の比較ではリレーごとに同じ過去の時刻を上限にし、別途取得した基準データの先頭60件と照合した。各回とも重複を除いて30件を確定。表示対象のIDも両版で一致した。各クリックは投稿とプロフィールの計2要求だった。
+In this earlier test Firefox 153 connected through a local WebSocket intermediary to the public WSS endpoints at yabu.me and relay-jp.nostr.wirednet.jp. Anonymous reads with images and NIP-05 off sent only REQ and CLOSE externally. Direct Firefox access to yabu.me failed in that environment. Each row reflects one observation through the intermediary. Direct connection speeds remained unknown.
 
-| 外部接続確立済み | 1.3.10 | 1.3.11 | 取得 | 表示 |
-|---|---:|---:|---:|---:|
-| yabu.me 初回の「下」 | 1,435 | 601 | 30 | 18 |
-| yabu.me 続けて「下」 | 2,333 | 574 | 30 | 15 |
-| relay-jp 初回の「下」 | 1,908 | 1,309 | 30 | 22 |
-| relay-jp 続けて「下」 | 2,377 | 1,358 | 30 | 25 |
+The comparison fixed a historical upper bound per relay and checked the first 60 separately obtained reference events. Each click committed 30 unique events. Both versions displayed identical eligible IDs. Each click made two requests, for posts and profiles.
 
-別の時刻で外部WSSの接続開始を初回クリック後に遅らせると、接続だけで5,052〜6,266msかかった。この条件の初回合計はyabu.meが5,583msから6,071ms、relay-jpが6,497msから7,538ms。中継がローカル接続を受け付けた後に外部接続を始めるため、要求間隔の待機と外部接続時間が重なる。外部接続を含む合計の短縮は確認できなかった。
+| External connection already open | 1.3.10 | 1.3.11 | Fetched | Visible |
+| --- | ---: | ---: | ---: | ---: |
+| yabu.me, first Down | 1,435 | 601 | 30 | 18 |
+| yabu.me, second Down | 2,333 | 574 | 30 | 15 |
+| relay-jp, first Down | 1,908 | 1,309 | 30 | 22 |
+| relay-jp, second Down | 2,377 | 1,358 | 30 | 25 |
 
-さらに1.3.11で事前接続を有効化し、別の時刻で外部接続が完了してから「下」を押した。yabu.meは事前準備5,078msとクリック後511ms、relay-jpは事前準備5,665msとクリック後1,337ms。操作前のクライアントのREQは0件。接続が済む前に押せば残りの接続時間がかかる。実測記録は [live-relays.json](live-relays.json) にまとめた。本文と利用者の公開鍵は記録に含めていない。
+A separate run delayed the external WSS connection until after the first click. Connecting alone took 5,052–6,266 ms. First-read totals changed from 5,583 to 6,071 ms at yabu.me and from 6,497 to 7,538 ms at relay-jp. The intermediary started the external connection after accepting the local connection, overlapping request pacing with connection time. These measurements showed no reduction in total time including connection.
 
-## 事前接続とプロフィール
+In another run with preconnection enabled on 1.3.11, the reader clicked Down after the external connection completed. Preparation and post-click times were 5,078 and 511 ms at yabu.me, and 5,665 and 1,337 ms at relay-jp. The client sent zero REQs before the click. An earlier click would incur the remaining connection time. `live-relays.json` excludes post bodies and users' public keys.
 
-ローカルリレーの接続確立に500msの遅延を加え、設定を画面から保存して再読み込みした。高速化オンで事前接続をオフからオンにすると、初回「下」はFirefoxで842msから271ms、Chromiumで791msから242msになった。各1回。事前接続は操作前の待機時間を利用する。接続数はどの場合も1本。高速化オフではREQ間隔が設定値以上になることも確認した。[事前接続試験](preconnect.txt)
+## Preconnection and profiles
 
-30人の署名済みプロフィールを同時に保存した場合、IndexedDBの書き込みトランザクションは30回から1回になった。2回の準備後、交互に7回計測した中央値はFirefoxで22msから7ms、Chromiumで15.6msから3.7ms。署名を再検証する読み出しはそれぞれ35msから37ms、35.5msから32.1msで、ブラウザーをまたいだ一貫した改善はない。[計測データ](profile-benchmark.json)
+The local relay delayed connection by 500 ms. The test saved preferences through the UI and reloaded. With acceleration on, enabling preconnection changed first Down from 842 to 271 ms in Firefox and 791 to 242 ms in Chromium. Each condition ran once with one connection. Preconnection used time before the click. With acceleration off, REQ spacing met the configured interval. See `preconnect.txt`.
 
-## 「上」「下」「最新」の共通処理
+Saving 30 signed profiles concurrently reduced IndexedDB write transactions from 30 to one. After two warmups, seven alternating trials yielded medians of 22 → 7 ms in Firefox and 15.6 → 3.7 ms in Chromium. Reads with signature rechecks changed from 35 to 37 ms and 35.5 to 32.1 ms respectively, with no consistent cross-browser improvement. See `profile-benchmark.json`.
 
-Node.js 24.24.0で30件のうち20人が既知、10人が初見の条件。署名検証・ミュート判定は本体、リレーとDOMは試験用。各5回の中央値。NIP-05の応答1件に400msの遅延を入れた。次の操作は認証完了前に可能。
+## Common timeline operations
 
-| 操作 | 1台 旧版 | 1台 修正版 | 2台 旧版 | 2台 修正版 |
-|---|---:|---:|---:|---:|
-| 上 | 1,216 | 222 | 1,229 | 214 |
-| 下 | 1,213 | 220 | 1,231 | 214 |
-| 最新 | 1,214 | 229 | 1,224 | 212 |
+The Node.js 24.24.0 test used 20 known and ten unknown authors for 30 posts. Signature verification and moderation used production code, with simulated relays and DOM. Each result is the median of five trials. One NIP-05 response had a 400 ms delay. The next action could begin before verification finished.
 
-[1台](timeline-benchmark-results.json)・[2台](timeline-benchmark-pair.json)とも、全員が既知で1回の通信で済むときには一貫した短縮はない。プロフィールを除く[上の6条件](feed-benchmark-results.json)と[下の13条件](down-benchmark-results.json)では、両版の要求数、受信数、確定IDが一致した。
+| Action | One relay, 1.3.10 | One relay, 1.3.11 | Two relays, 1.3.10 | Two relays, 1.3.11 |
+| --- | ---: | ---: | ---: | ---: |
+| Up | 1,216 | 222 | 1,229 | 214 |
+| Down | 1,213 | 220 | 1,231 | 214 |
+| Latest | 1,214 | 229 | 1,224 | 212 |
 
-## 回帰試験
+Neither `timeline-benchmark-results.json` nor `timeline-benchmark-pair.json` showed a consistent improvement when all authors were known and a single request sufficed. The six Up cases in `feed-benchmark-results.json` and 13 Down cases in `down-benchmark-results.json` excluded profiles. Requests, received counts and committed IDs matched between versions.
 
-- [Node.jsの自動テスト](unit-tests.tap) は549件合格。公開ミュートの片側応答・署名不正・拒否・アカウント切替、接続準備中のクリック、レート制限、複数タブの保存競合、NIP-05応答順序を含む。
-- [実WebSocket通信](transport-results.json) はローカル3台で20項目、[Node.jsの操作試験](feed-loopback-results.txt) は16項目合格。
-- [Firefox 153](feed-firefox.txt) と [Chromium 143](feed-chromium.txt) で各19項目、旧設定80件とサイト指定30件が共存するケースで各5項目、幅360pxの [Firefox](feed-firefox-narrow.txt) と [Chromium](feed-chromium-narrow.txt) でも各5項目合格。設定画面からの事前接続・高速化の切り替えは両ブラウザーで各3条件を確認した。
-- ログイン状態のFirefoxで[ホーム・通知・公開ミュート未登録のグローバル](first-read-routes.txt)を追加確認した。各画面でプロフィール保存前後に「下」を2回ずつ押し、各回30件のIDと表示対象を照合した。記録は順に画面、保存状態、クリック数、取得数、表示数、各REQのkindを表す。
-- 新着80件の「上」は取得30・30・20件、表示10・0・10件。すべて非表示のページも取得位置が進み、次の操作で続きが出る。同秒の投稿はイベントIDで区別する。
+## Regression results
 
-手順は [テスト方法](TESTING.md)、旧版の記録は [1.3.10の検証結果](history/1.3.10/TEST_RESULTS.md) に掲載。リレー側の不完全な応答や同秒の上限、回線の遅延は残りうる。実アカウントの署名、公開リレーへの書き込み、配信先への反映は行っていない。
+- `unit-tests.tap` recorded 549 Node passes, including one-sided public mute responses, invalid signatures, account changes, refusals, clicks during preconnection, rate limits, cross-tab writes and NIP-05 completion order.
+- `transport-results.json` recorded 20 checks with three localhost WebSocket servers. `feed-loopback-results.txt` recorded 16 Node interaction checks.
+- Firefox 153 and Chromium 143 each passed 19 feed checks, five legacy 80 versus site 30 checks and five additional checks at 360 px. See `feed-firefox.txt`, `feed-chromium.txt`, `feed-firefox-narrow.txt` and `feed-chromium-narrow.txt`. Both browsers also covered three preconnection and acceleration settings.
+- In signed-in Firefox, `first-read-routes.txt` covers Home, Notifications and Global with no public mute list. Each view made two Down reads before and after profile persistence. Each read checked 30 IDs and visible rows. Fields give view, storage state, click number, fetched count, displayed count and event kinds per REQ.
+- For 80 incoming posts, Up fetched 30, 30 and 20 while displaying 10, 0 and 10. The hidden page advanced correctly. IDs distinguished posts in the same second.
+
+See [test methods](TESTING.md) and the archived `docs/history/1.3.10/TEST_RESULTS.md`. Incomplete responses, caps within a second and network delays remain possible. The historical run did not sign with a real account, write to public relays or deploy the site.

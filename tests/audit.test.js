@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import { Session } from '../js/auth/session.js';
 import { Social, pubkeys } from '../js/social/service.js';
 import { Storage, local } from '../js/core/storage.js';
+import { settingsView } from '../js/settings/view.js';
+import { installDOM } from './helpers/dom-fixture.js';
 import { Settings, validateSettings } from '../js/settings/store.js';
 import { Repository } from '../js/core/repository.js';
 import { ProfileCache } from '../js/profiles/cache.js';
@@ -174,4 +176,105 @@ test('Rejected signing is not stored as an unsigned outbox item and the next wri
 });
 for(const content of ['{broken','null','[]','42'])test(`Profile editing rejects malformed latest JSON instead of erasing fields: ${content}`,async()=>{
  const h=socialHarness({read:async()=>({...metadata,content})});await assert.rejects(h.social.editProfile({name:'new name'}),/JSON|プロフィール/);assert.equal(h.signed.length,0);
+});
+
+test('Logout takes precedence over stale site and legacy keys, including on a reused session',async t=>{
+ const values=browser(t);values.set('nostr_profile_viewer_last_login_pubkey',alice);
+ const s=new Session();assert.equal(s.restore(),alice);s.logout();
+ local.set('pubkey',bob);
+ assert.equal(new Session().restore(),null);
+ window.nostr={getPublicKey:async()=>bob,signEvent:async()=>{}};
+ await s.login();assert.equal(local.get('logged-out'),null);
+ local.set('logged-out','1');assert.equal(s.restore(),null);assert.equal(s.connected,false);
+});
+test('A changed extension key never receives the next draft, even after a successful login',async t=>{
+ browser(t);let active=alice,signs=0;
+ window.nostr={getPublicKey:async()=>active,signEvent:async()=>{signs++;return note;}};
+ const s=new Session();await s.login();active=bob;
+ await assert.rejects(s.sign(note),/アカウント/);
+ assert.equal(signs,0);assert.equal(s.connected,false);
+});
+test('A pending account switch cannot prompt for a new signature on the old account',async t=>{
+ browser(t);const pending=deferred();let signs=0;
+ window.nostr={getPublicKey:async()=>alice,signEvent:async()=>{signs++;return note;}};
+ const s=new Session();await s.login();window.nostr.getPublicKey=()=>pending.promise;
+ const change=s.login();const write=s.sign(note).catch(error=>error);
+ await tick();pending.resolve(bob);await change;
+ assert.match((await write).message,/アカウント/);assert.equal(signs,0);
+});
+test('The verified event is independent of the extension object and excludes unsigned fields',async t=>{
+ browser(t);const answer={...structuredClone(note),extensionMetadata:'private'};
+ window.nostr={getPublicKey:async()=>alice,signEvent:async()=>answer};
+ const s=new Session();await s.login();const sent=await s.sign(note);
+ answer.content='modified';answer.tags.push(['p',bob]);
+ assert.deepEqual(sent,note);
+});
+test('Two views submitting the same pending draft share one signature and delivery',async()=>{
+ const gate=deferred(),h=socialHarness();let signatures=0,sends=0;
+ h.session.sign=async template=>{signatures++;await gate.promise;return {...note,...template};};
+ h.network.publish=async({relays})=>{sends++;return {results:relays.map(relay=>({relay,accepted:true}))};};
+ const a=h.social.post('draft'), b=h.social.post('draft');gate.resolve();
+ assert.deepEqual(await a,await b);assert.equal(signatures,1);assert.equal(sends,1);
+ await h.social.post('draft');assert.equal(signatures,2,'a later explicit submission is independent');
+});
+test('A relay added while a signer prompt is open cannot receive that draft',async()=>{
+ const h=socialHarness(),gate=deferred();let sends=0;
+ h.session.sign=()=>gate.promise;h.network.publish=async()=>{sends++;};
+ const job=h.social.post('draft');h.social.settings.value.relays.push('wss://new.example/');gate.resolve(note);
+ await assert.rejects(job,/リレー/);assert.equal(sends,0);assert.equal(h.values.size,0);
+});
+test('An incomplete worker report cannot invent a successful delivery at another destination',async()=>{
+ const h=socialHarness({publish:async()=>({results:[{relay:'wss://unrelated.example/',accepted:true},{relay:'wss://a.example/',accepted:'false'}]})});
+ await assert.rejects(h.social.sendSigned(note),/受理を確認できません/);
+ const [row]=await h.storage.get(`outbox:${alice}`);
+ assert.deepEqual(row.results.map(r=>r.relay),h.social.settings.value.relays);
+ assert.equal(row.results.some(r=>r.accepted),false);
+});
+test('Retry validates the stored event and the selection before transport',async()=>{
+ let sends=0;const h=socialHarness({publish:async()=>{sends++;}});
+ for(const [stored,selection] of [[{...note,sig:'0'.repeat(128)},note],[note,{...note,content:'different'}]]){
+   await h.storage.set(`outbox:${alice}`,[{event:stored,time:1,results:[{relay:'wss://a.example/',accepted:false}]}]);
+   await assert.rejects(h.social.retry(selection),/検証|一致/);
+ }
+ assert.equal(sends,0);assert.equal(h.signed.length,0);
+});
+
+test('A pending relay challenge cannot ask a different account for approval',async t=>{
+ const {document,findAll,flush}=installDOM(t),h=socialHarness(),source=deferred();
+ const app={settings:{value:DEFAULTS},session:h.session,social:h.social,storage:h.storage,
+   network:{stats:async()=>({relays:[{relay:'wss://a.example/',authRequired:true}]}),authInfo:()=>source.promise}};
+ let approvals=0;
+ const old=Object.getOwnPropertyDescriptor(globalThis,'confirm');
+ Object.defineProperty(globalThis,'confirm',{configurable:true,value:()=>{approvals++;return true;}});
+ t.after(()=>old?Object.defineProperty(globalThis,'confirm',old):delete globalThis.confirm);
+ document.getElementById=()=>null;t.mock.method(globalThis,'setTimeout',()=>0);
+ await settingsView(app,document.body);
+ const [auth]=findAll(document.body,n=>n.tagName==='BUTTON'&&n.textContent==='このリレーを認証');
+ auth.click();h.session.pubkey=bob;h.session.epoch++;source.resolve({challenge:'test'});await flush();
+ assert.equal(approvals,0);assert.equal(h.signed.length,0);
+});
+test('One corrupt pending record does not hide valid retries or disrupt settings',async t=>{
+ const {document,findAll}=installDOM(t),h=socialHarness();
+ await h.storage.set(`outbox:${alice}`,[null,{event:note,time:1,results:[{relay:'wss://a.example/',accepted:false,reason:'timeout'}]}]);
+ await settingsView({settings:{value:DEFAULTS},session:h.session,social:h.social,storage:h.storage,
+   network:{stats:async()=>({relays:[]})}},document.body);
+ assert.equal(findAll(document.body,n=>n.tagName==='BUTTON'&&n.textContent==='未達リレーへ再送').length,1);
+ assert.match(document.body.textContent,/送信記録/);
+});
+test('Same-turn retries share the lookup and verification as well as the send',async()=>{
+ const h=socialHarness();let reads=0;
+ const gate=deferred();h.storage.get=()=>{reads++;return gate.promise;};
+ const jobs=[h.social.retry(note),h.social.retry(note)];gate.resolve([]);
+ await Promise.all(jobs);assert.equal(reads,1);
+});
+test('A failed login save cannot remove a previous logout marker and revive a legacy account',async t=>{
+ const values=browser(t);values.set('nostr_profile_viewer_last_login_pubkey',alice);
+ const s=new Session();s.logout();
+ localStorage.setItem=()=>{throw Error('quota');};
+ window.nostr={getPublicKey:async()=>bob,signEvent:async()=>{}};
+ await s.login();assert.equal(s.pubkey,bob);
+ assert.equal(new Session().restore(),null);
+ local.remove('logged-out');
+ assert.equal(s.logout(),false,'the UI must warn if logout persistence failed');
+ assert.equal(s.pubkey,null);assert.equal(s.connected,false);
 });

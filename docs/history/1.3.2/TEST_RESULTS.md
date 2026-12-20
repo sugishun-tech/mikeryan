@@ -1,44 +1,44 @@
-# 検証結果 · mikeryan 1.3.2
+# Test results · mikeryan 1.3.2
 
-実行日: 2026-09-30。対象は前回配布した1.3.1からX埋め込みだけを撤去した1.3.2です。
+Run on 2026-09-30. Version 1.3.2 removed only X embedding from the previously distributed 1.3.1.
 
-## 実行結果
+## Test results
 
-| 検査 | 結果 |
+| Check | Result |
 | --- | --- |
-| Node `npm test` | 310件通過、失敗0、スキップ0 |
-| Chromium `tests/browser_content.py` | 118項目通過、失敗0 |
-| 構文・相対参照 `npm run check` | 38モジュール、入口アセット、CSP・必要ファイルの検査通過 |
-| 静的配布 `npm run build` | dist/作成成功。X専用実装・フレーム・確認ページは含まない |
-| 1.3.1との差分検査 | JSの動作変更はreferences.jsとembeds.jsだけ。他の既存JSは版番号の更新のみ |
-| 設定の保持 | default.jsonは1.3.1とバイト単位で一致 |
+| Node `npm test` | 310 passed, 0 failed, 0 skipped |
+| Chromium `tests/browser_content.py` | 118 passed, 0 failed |
+| Syntax and relative references with `npm run check` | 38 modules, entry assets, CSP and required files passed |
+| Static distribution with `npm run build` | Generated dist/ without X-specific code, frames or diagnostics |
+| Comparison with 1.3.1 | Only references.js and embeds.js changed JS behavior. Other retained JS files had version updates only |
+| Settings | default.json matched 1.3.1 byte for byte |
 
-Node 22.16.0、Chromium 144.0.7559.96で実行しました。上記以外の既存ブラウザー試験や過去のX表示試験の件数は加算していません。
+The run used Node 22.16.0 and Chromium 144.0.7559.96. Totals exclude other browser suites and earlier X rendering tests.
 
-## Xの撤去について確認したこと
+## Checks after removing X embeds
 
-x.com / twitter.comと既存のwww・mobile形式、status・photo・video・クエリ付きURL、複数リンクは通常リンクのままです。元URLを保持し、新しいタブで開く属性とnoopener / noreferrerも維持します。Xリンクだけの投稿では埋め込みコンテナ、読み込み表示、iframe、埋め込みジョブ、X用スクリプトを作成しません。
+x.com / twitter.com links remain plain links, including www and mobile variants, status, photo, video, query strings and multiple links. They preserve the original URL, new-tab behavior and noopener / noreferrer. Posts with only X links create no embed container, loading indicator, iframe, embed job or X script.
 
-Xリンクは1投稿1件の埋め込み枠を消費しません。先頭にXリンクがある場合でも、後続の画像・YouTube・Nostrイベント・プロフィール・naddr・q引用がそれぞれの既存ルールで表示されます。ネスト時はリンクのみです。imetaのMIME情報でXページURLを画像に変えることも防ぎます。一方、pbs.twimg.comなどの直接画像URLとNIP-92画像表示は維持しています。
+X links leave the post's one embed slot available. Even after an initial X link, images, YouTube, Nostr events, profiles, naddr and q quotes follow their usual rules. Nested X links stay plain. imeta MIME hints cannot turn X page URLs into images. Direct images such as those on pbs.twimg.com and NIP-92 images remain supported.
 
-専用のスクリプト、iframe HTML/CSS、診断ページ、旧X用試験を削除しました。親ページのCSPから旧ローカルフレーム用のself許可を外し、YouTubeの既存オリジンは維持しています。入口HTML・CSS参照・JSインポート・SharedWorkerの版は1.3.2です。
+The release removed X-specific scripts, iframe HTML/CSS, diagnostics and old X tests. Parent CSP dropped the self permission for the former local frame and retained the existing YouTube origin. Entry HTML, CSS references, JS imports and SharedWorker used 1.3.2.
 
-280px、390px、1200pxの画面幅でX通常リンクの表示を確認し、保存したデスクトップ・モバイルの画面も目視しました。
+Plain X links were checked at 280px, 390px and 1200px widths. Saved desktop and mobile screenshots also received visual review.
 
-## 残した機能の回帰確認
+## Retained features
 
-NIP-21のnote・nevent・npub・nprofile・naddr、画像の遅延読み込みと寸法制限・imeta、YouTubeの3形式、kind:6/16のリポスト、q引用を既存の本文試験で確認しました。取得失敗、複数リンク、ネスト、混在、重複抑制、長文DOM制限、ページ破棄時の後片付けも含みます。Nodeの既存スイートも含めて全件実行しています。
+Existing content tests covered NIP-21 note, nevent, npub, nprofile and naddr, image lazy loading, dimensions and imeta, three YouTube forms, kind:6/16 reposts and q quotes. They included failures, multiple links, nesting, mixed content, deduplication, DOM limits on long posts and cleanup on page disposal. All existing Node suites ran.
 
-ミュート・表示設定・リレー・ログイン・プロフィールキャッシュ・データ保存形式は変更していません。ブラウザー試験だけは一時的にミュートを無効にして本文を検査します。配布する設定やユーザーの保存データは変更しません。
+Mutes, display settings, relays, login, the profile cache and storage formats stayed unchanged. Only the browser fixture temporarily disabled mutes to inspect content. Distributed settings and saved user data remained intact.
 
-## 検証の範囲
+## Scope
 
-ブラウザー試験は実DOMとネイティブES modulesを使いますが、通信・保存・ナビゲーション・署名拡張・SHA計算・画像取得・YouTube通知にはテストアダプターを使います。X用フレームやwidgetsの模擬実装は使っていません。外部リクエストはテストハーネスで遮断しています。
+Browser tests used the real DOM and native ES modules with adapters for networking, persistence, navigation, the signing extension, SHA calculations, image retrieval and YouTube notifications. There were no mock X frames or widgets. The harness blocked external requests.
 
-YouTubeの実再生、公衆リレー、実アカウント、実サイト配信時のCSP適用・キャッシュ更新までは検証していません。既存の別ブラウザースイートと実WebSocketスイートも今回の変更では再実行していません。削除したXの実表示成功を確認する試験ではありません。
+Real YouTube playback, public relays, real accounts, deployed CSP enforcement and cache updates remained untested. Other browser and native WebSocket suites did not rerun. The removed X renderer was outside the scope.
 
-## 記録
+## Records
 
-[Node全310件](./unit-tests.tap)、[本文118項目](./content-browser-results.json)、[差分・設定保持](./removal-check.json)、[再現手順](./TESTING.md)を同梱しています。本文のみのNodeログはcontent-tests.tapです。tests/output/には今回のスクリーンショットもあります。その他の旧版ログ、カバレッジ・通信計測、history/は過去記録であり、今回の実行結果ではありません。
+[310 Node tests](./unit-tests.tap) · [118 content checks](./content-browser-results.json) · [Changes and preserved settings](../../removal-check.json) · [Procedure](./TESTING.md). The content-only Node log is content-tests.tap. The run wrote screenshots to tests/output/. Other logs, coverage, traffic measurements and history/ describe earlier releases.
 
-旧配信先へ上書きする場合は [更新方法](./MIGRATION.md) に記載した旧X専用ファイルも削除してください。新しいアプリは旧ファイルを呼び出しませんが、旧確認ページを直接開けないようにします。独自のdefault.jsonとサイトデータは保持し、更新後に強制再読み込みしてください。
+For an overlay, also delete the old X-specific files in the [migration instructions](../../MIGRATION.md) to prevent direct access to the old diagnostic page even though the new app no longer calls those files. Keep custom default.json and site data. Force a reload after upgrading.

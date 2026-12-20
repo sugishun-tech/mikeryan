@@ -1,7 +1,7 @@
-import { el, avatar, icon, button, busy } from './dom.js?v=1.3.11';
-import { profileHref } from '../core/router.js?v=1.3.11';
-import { isHex, shortKey } from '../core/utils.js?v=1.3.11';
-import { pubkeys } from '../social/service.js?v=1.3.11';
+import { el, avatar, icon, button, busy } from './dom.js?v=1.3.12';
+import { profileHref } from '../core/router.js?v=1.3.12';
+import { isHex, shortKey } from '../core/utils.js?v=1.3.12';
+import { pubkeys } from '../social/service.js?v=1.3.12';
 /** The same identity renderer is used by posts, notifications and profile lists. */
 export class Identity {
   constructor(app){this.app=app;this.observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){const node=entry.target;this.observer.unobserve(node);node._hydrate?.();}},{rootMargin:'120px'});}
@@ -46,10 +46,15 @@ export class Identity {
   paintFollow(b,pubkey){const following=this.app.social.following.has(pubkey);b.textContent=!this.app.social.followingKnown?'フォローを切替':following?'フォロー中':'フォロー';b.classList.toggle('following',following);b.setAttribute('aria-pressed',String(following));b.disabled=this.app.social.pending.has(`follow:${pubkey}`);b.title=!this.app.social.followingKnown?'最新のフォロー状態を確認し、フォロー／解除を切り替える':following?'クリックしてフォローを解除':'フォローする';}
   updateFollows(){
     for(const b of document.querySelectorAll('[data-follow]'))this.paintFollow(b,b.dataset.follow);
+    // Every row on a profile shares the same forward list. Build its index
+    // once per refresh and let the next signed replacement take effect at once.
+    const forwardLists=new Map();
     for(const badge of document.querySelectorAll('[data-mutual]')){
       const {owner,mutual:key}=badge.dataset;
       const a=this.app.repo.replacements.get(`3:${owner}`),b=this.app.repo.replacements.get(`3:${key}`);
-      const forward=a?pubkeys(a).includes(key):null, reverse=b?pubkeys(b).includes(owner):null;
+      if(a && !forwardLists.has(a))forwardLists.set(a,new Set(pubkeys(a)));
+      const forward=a?forwardLists.get(a).has(key):null;
+      const reverse=b?b.tags.some(tag=>tag[0]==='p' && tag[1]===owner):null;
       const mutual=forward===false||reverse===false?false:forward===true&&reverse===true?true:null;
       badge.textContent=mutual===null?'相互未確認':'相互フォロー';badge.hidden=mutual===false;
     }

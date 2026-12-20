@@ -38,3 +38,17 @@ test('Unavailable SharedWorker falls back without opening unsolicited relay sock
  const previous=globalThis.SharedWorker;globalThis.SharedWorker=undefined;t.after(()=>{if(previous===undefined)delete globalThis.SharedWorker;else globalThis.SharedWorker=previous;});
  const client=new NetworkClient();await client.ready;assert.equal(client.mode,'per-tab');assert.equal(client.localPool.connections.size,0);client.localPool.close();
 });
+
+test('Startup captures a write before the worker handshake yields to caller edits', async t => {
+ const workers=fakeWorker(t),client=new NetworkClient(),worker=workers[0];
+ t.after(()=>{client.fallback(new Error('test cleanup'));client.localPool?.close();});
+ const payload={event:{tags:[['client','original']]},relays:['wss://one.example/']};
+ const job=client.publish(payload);
+ payload.event.tags[0][1]='edited'; payload.relays[0]='wss://two.example/';
+ await client.ready;
+ const sent=worker.sent.at(-1);
+ assert.equal(sent.method,'publish');
+ worker.port.onmessage({data:{id:sent.id,result:{accepted:1}}});
+ await job;
+ assert.deepEqual(sent.payload,{event:{tags:[['client','original']]},relays:['wss://one.example/']});
+});

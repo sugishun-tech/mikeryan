@@ -1,14 +1,14 @@
-import { relayTab } from './relays-view.js?v=1.3.11';
-import { editProfileDialog } from './editor.js?v=1.3.11';
+import { relayTab } from './relays-view.js?v=1.3.12';
+import { editProfileDialog } from './editor.js?v=1.3.12';
 export { editProfileDialog };
-import { FollowerDirectory } from '../social/followers.js?v=1.3.11';
-import { FeedView } from '../feed/view.js?v=1.3.11';
-import { pubkeys } from '../social/service.js?v=1.3.11';
-import { el, avatar, button, busy, empty, loading, richText, copy } from '../ui/dom.js?v=1.3.11';
-import { profileHref } from '../core/router.js?v=1.3.11';
-import { encodeKey } from '../core/nip19.js?v=1.3.11';
-import { validProfile } from './cache.js?v=1.3.11';
-import { safeURL, latest } from '../core/utils.js?v=1.3.11';
+import { FollowerDirectory } from '../social/followers.js?v=1.3.12';
+import { FeedView } from '../feed/view.js?v=1.3.12';
+import { pubkeys } from '../social/service.js?v=1.3.12';
+import { el, avatar, button, busy, empty, loading, richText, copy } from '../ui/dom.js?v=1.3.12';
+import { profileHref } from '../core/router.js?v=1.3.12';
+import { encodeKey } from '../core/nip19.js?v=1.3.12';
+import { validProfile } from './cache.js?v=1.3.12';
+import { safeURL, latest } from '../core/utils.js?v=1.3.12';
 export class ProfileView {
   constructor(app,route,host){this.app=app;this.route=route;this.host=host;this.owner=route.pubkey;this.offset=0;this.listOperation=null;this.listVersion=0;this.loadedUsers=new Set();this.list=el('div',{class:'profile-tab-content'});}
   async init(){

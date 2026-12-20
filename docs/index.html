@@ -1,15 +1,65 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>舞久雷庵 の使い方</title><link rel="stylesheet" href="./style.css?v=1.3.11"></head>
-<body><main><p><a href="../">アプリへ戻る</a></p><h1>舞久雷庵 1.3.11</h1>
-<h2>投稿を読み込む</h2>
-<p>アクセスやスクロールだけでは投稿を取得しない。初回はどのボタンでも最新分を読み込む。</p>
-<ul><li>上 — 非表示分を含む取得済みの最新投稿から、新しい方へ順に追加。</li><li>下 — 取得済みの最古の投稿から、古い方へ順に追加。</li><li>最新 — 現在から新しい順に取り直し、成功時に一覧を置き換える。</li></ul>
-<p>「設定 → リレー・通信 → 1回の取得件数」は1〜200件、初期値は30件。新着が75件なら初期設定の「上」3回で、起点に近い方から30件、30件、15件を取得する。ミュート分も件数に含む。公開鍵をミュートした相手はNIP-05認証済みでも非表示。</p>
-<p>通常のタイムラインでは「下」「上」「最新」のいずれでも、投稿者情報と表示条件を確認できた分を先に表示する。NIP-05の確認中も読み進められる。認証による表示条件の例外は確認成功後に反映する。</p>
-<p>「上限30件」なら、20件が非表示でも追加取得はせず、取得30件のうち10件を表示する。30件すべてが非表示でも取得位置は進む。「上限○件」から設定を変更できる。</p><p>「上」を押したとき、先頭付近なら新しい投稿が見える。途中を読んでいれば現在位置を保つ。「新着へ」を押すと今回の表示対象の先頭へ追加通信なしで移動する。</p>
-<h2>プロフィールの保存と更新</h2><p>取得したユーザー情報ではプロフィールを永続保存します。取得済みの人は投稿・通知・各一覧・プロフィールページで同じ保存データを使い、再読み込みやログアウト後も再利用します。新しい内容が必要な場合はその人の「プロフィールを更新」を押します。未知の人のページへ移動しただけでは取得しません。</p><p>NIP-05の結果も保存時点の情報を使います。認証マークには検証日時を表示します。プロフィール更新で再検証します。プロフィール画像はURLを保存し、画像ファイル本体を保存する機能はありません。</p>
-<h2>公開リレーを編集する</h2><p>自分のプロフィールのリレータブでは、取得した公開リレーの削除と、URL・用途を指定した追加ができます。変更時は最新の情報を取得し、署名して公開します。設定ページの接続先リレーは変更しません。他人の公開リレーは編集できません。</p>
-<h2>設定と保存</h2><p>投稿・フォロー・フォロワー・ミュート・公開リレー・一般の問い合わせ結果はキャッシュしません。通知から返したいいねは、重複送信を防ぐため送信記録と対象リアクションを保存します。接続先設定、ログイン公開鍵、下書き、未完了送信、リレー休止情報は従来どおり保存します。秘密鍵はNIP-07拡張機能が扱い、アプリへ保存しません。</p><p>初期状態は元の強い表示条件を引き継ぎます。既存の表示条件は自動変更しません。取得の未完了メッセージがある場合は、まず同じ取得ボタンで再試行してください。保存に失敗した旨が表示された場合は、サイトデータの保存許可と容量を確認してください。</p>
-<h2>リレーの拒否と投稿</h2><p>未対応kindや利用条件による拒否はそのリレーを飛ばし、対応する他の読み取りリレーで続けます。拒否先への自動再送や再送案内は行いません。投稿は読み取り台数にかかわらず、設定した全リレーへ同じ署名を1回ずつ送ります。全リレーが拒否した場合は下書きや編集内容を保持します。</p><h2>初回の待ち時間を短くする設定</h2><p>「設定 → リレー・通信」で次の2項目を変更できる。</p><ul><li>「手動のタイムライン取得を高速化」は初期値オン。「下」「上」「最新」の開始時に、同じリレーへの最初の最大4要求を最短200ミリ秒間隔で送る。連続取得では設定した間隔に戻る。リレーのレート制限にかかる場合はオフにする。</li><li>「読み取りリレーに事前接続する」は初期値オフ。オンにすると、ホーム・グローバル・通知を開いたときに接続だけを開始する。接続先にはIPアドレスや接続時刻が伝わる。投稿を取得するのはボタンを押したときだけ。</li></ul>
-<h2>同じ秒に投稿が集中した場合</h2><p>同じ秒の投稿をIDで区別し、すでに取得した投稿は重複表示しない。リレーの件数制限で境界を確定できないときは警告を表示する。続きを読むには時間を置いて同じボタンを押す。「最新」を押すと途中の未読部分を飛ばして最新分を表示する。</p><h2>取得が未完了の場合</h2><p>リレーの部分応答で一覧や現在位置を飛ばさず、再試行できる状態を保ちます。フォローと公開ミュートでは名前や相互状態の失敗でユーザー行を省きません。フォロワーはリレー別の検索と本人のフォロー先への直接照会を併用します。空・古い応答で受信済みのフォロー証拠を消しません。最新状態の確認ができなかった場合は警告を表示し、「未確認の候補を再確認」で再試行します。相互関係の証拠がない場合は「相互未確認」と区別します。選択したリレー以外のデータを自動取得するものではありません。</p><h2>画面と表示名</h2><p>アプリの表示名は「舞久雷庵」です。右側の検索バーは削除しました。モバイル画面のヘッダーにある検索ボタンは引き続き使えます。既存の設定・ログイン・下書き・プロフィールを引き継ぐため、内部の保存キーは維持しています。</p><h2>投稿の埋め込み</h2><p>NIP-21のnote・nevent・npub・nprofile・naddr、HTTPS画像とNIP-92、YouTubeのwatch・短縮URL・shortsを表示できます。kind:6・16のリポストはリポスト者と元の投稿、qタグは引用として表示します。</p><p>各投稿から直接展開する埋め込みは全種類合計で1枠、入れ子は最大2段です。本文で最初の対応候補を表示し、Nostr参照は最初のURIだけが候補になります。本文候補がなければ最初のq引用を使います。元投稿を深さ0として1段目・2段目まで展開し、3段目は通常リンクにします。リポストの元投稿も1段として数えます。失敗時はリンクを残します。同じ画像や動画が別の投稿に含まれていても、それぞれ表示します。初期設定のhttps / nostrミュートも維持しているため、該当投稿を表示する場合は設定でそのパターンを削除してください。</p><h2>X/Twitterのリンク</h2><p>Xの投稿URLは公式iframeで表示します。一投稿1枠・最大深度2に従い、同じURLを含む別投稿でも表示します。本文の通常リンクは残します。</p><h2>いいね通知と操作</h2><p>通知に届いたいいね・リアクションには、ハートを押していいねを返せます。送信済みのハートは赤くなります。通常の投稿・返信・リポストにはいいねできません。送信結果が未確認の場合は設定の「未完了の送信」から再送します。操作名を「下」「上」「最新」「ポスト」に短縮し、投稿の「リンクをコピー」を削除しました。</p><h2>今回の検証</h2><p>現在版の実行結果と未検証範囲は検証結果を参照してください。過去版の検証を今回の合格結果には数えません。</p><h2>技術資料</h2><p><a href="../CHANGELOG.md">変更履歴</a> · <a href="./TRAFFIC.md">過去の通信計測</a> · <a href="./ARCHITECTURE.md">設計</a> · <a href="./MIGRATION.md">更新方法</a> · <a href="./SECURITY.md">安全性</a> · <a href="./TESTING.md">テスト方法</a> · <a href="./TEST_RESULTS.md">検証結果</a></p>
-</main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>mikeryan user guide</title>
+  <link rel="stylesheet" href="./style.css?v=1.3.12">
+</head>
+<body>
+<main>
+  <p><a href="../">Back to the app</a> · <a href="./README.md">Documentation index</a></p>
+  <h1>Using mikeryan 1.3.12</h1>
+  <p>The app appears as <span lang="ja">舞久雷庵</span>. Check the installed version in <a href="../#/settings" lang="ja">設定</a>. You can read Global (<a href="../#/global" lang="ja">グローバル</a>) without an account. Sign in with a NIP-07 extension for Home, Notifications, your profile and writing. The extension keeps your private key. Restoring a saved public key only restores the account display.</p>
+
+  <h2>Read a page</h2>
+  <p>Opening a view or scrolling sends no request for posts. Any of the three buttons fetches the latest page on the first read. After that, the controls use the timestamps and IDs already fetched, including hidden posts.</p>
+  <ul>
+    <li><strong lang="ja">上</strong> (Up) adds newer posts, starting with those nearest the newest fetched post. With 75 new posts and the default limit, three clicks add 30, 30 and 15.</li>
+    <li><strong lang="ja">下</strong> (Down) adds older posts from the oldest fetched post.</li>
+    <li><strong lang="ja">最新</strong> (Latest) requests the newest page as of now and replaces the list on success. This can skip unread posts in between.</li>
+  </ul>
+  <p>Up shows new posts when you are near the top and preserves your reading position further down. Use <span lang="ja">新着へ</span> to jump to the newest visible addition without another request. On ordinary feeds, posts can appear as profiles become available. NIP-05 exceptions apply after verification.</p>
+  <p>The limit counts fetched posts. If 20 of 30 are hidden, the app displays 10 without fetching replacements. A completely hidden page still advances. Select <span lang="ja">上限30件</span> or open <a href="../#/settings" lang="ja">設定</a> → <span lang="ja">リレー・通信</span> → <span lang="ja">1回の取得件数</span> to set 1–200 posts per read.</p>
+
+  <h2>Profiles and lists</h2>
+  <p>Open an author to see the profile and list tabs. The search button is in the mobile header. Opening an unknown profile does not fetch it. Use <span lang="ja">プロフィールを更新</span> to fetch the latest profile and repeat NIP-05 verification if enabled. The badge shows when the check ran. Saved profiles and avatar URLs survive reload and logout. The app does not save image files.</p>
+  <p>Follow and public mute lists keep their rows even when names or mutual status are unavailable. The follower view combines searches on selected read relays with direct checks of known contacts. It cannot count followers across all of Nostr. Missing or older results do not cancel newer evidence. Use <span lang="ja">未確認の候補を再確認</span> for unresolved candidates. <span lang="ja">相互未確認</span> means the mutual relationship remains unverified.</p>
+  <p>On your own profile’s relay tab, add a public relay by URL and purpose, or remove a listed relay. The app rereads the public list before signing and publishing the change. This leaves the connection list in Settings untouched.</p>
+
+  <h2>Write and check delivery</h2>
+  <p>Choose <span lang="ja">ポスト</span> to post or <span lang="ja">返信</span> to reply. Finish IME composition before sending. The app checks the extension’s current public key before each new signature. Review any prompts before signing. Each configured destination receives the same signed event once per attempt, regardless of the read relay count. Acceptance by one relay establishes delivery there. Other relays may still be unresolved. If all refuse, the draft or edits remain.</p>
+  <p>In Notifications (<a href="../#/notifications" lang="ja">通知</a>), the heart on an eligible incoming reaction sends a like back to that reaction. A red heart means the like was confirmed. Ordinary posts, replies and reposts have no like action. A separate local record keeps the signed reaction, reply and outcome to prevent accidental repeats.</p>
+
+  <h2>Relay timing and privacy</h2>
+  <p>In <span lang="ja">設定 → リレー・通信</span>, relay order and the read count select the destinations used for browsing. Two switches control startup behavior.</p>
+  <ul>
+    <li><span lang="ja">手動のタイムライン取得を高速化</span> is on by default. Up to four initial requests to the same relay can go out as little as 200 ms apart. Continued reads return to normal pacing. Turn this off if you encounter rate limits.</li>
+    <li><span lang="ja">読み取りリレーに事前接続する</span> is off by default. When enabled, opening Home, Global or Notifications starts a connection to each selected read relay. Relays can observe your IP address and connection time. The app waits for a click before requesting posts.</li>
+  </ul>
+  <p>Settings, the account public key, drafts, pending sends and public profiles can persist locally. A shared worker keeps relay cooldowns only until it shuts down. A tab using its own connections can save them locally. The app keeps no general read cache of posts, queries, follow lists, followers, public mutes or public relay lists. See <a href="./SECURITY.md">security and privacy</a> for storage and external host details.</p>
+
+  <h2>Links and media</h2>
+  <p>The app recognizes NIP-21 note, nevent, npub, nprofile and naddr references, HTTPS images, NIP-92 metadata, YouTube watch, short and Shorts URLs, and X/Twitter status URLs. Reposts of kinds 6 and 16 show the reposting author and the original. A q tag can supply a quote.</p>
+  <p>Each post expands at most one item. The first supported body candidate takes priority, with only the first Nostr URI eligible. The first q quote is a fallback. A repost original counts as one level. Expansion stops after two levels below the top post. Further references and failed embeds stay available as links. Different posts can each show the same media. External frames and images can contact their hosts as you scroll.</p>
+
+  <h2 id="troubleshooting">Troubleshooting</h2>
+  <ul>
+    <li><strong>Posts are hidden.</strong> Inspect <span lang="ja">設定 → 表示・ミュート</span>. The shipped filters cover <code>https</code>, <code>nostr:</code>, <code>#</code>, text without kana and incomplete names. Remove only the unwanted rules and save. Public-key mutes still apply to verified profiles.</li>
+    <li><strong>Only a link appears.</strong> Check the image setting, nesting depth, relay availability and browser content restrictions. A host can block frames through its content security policy.</li>
+    <li><strong>A read is incomplete.</strong> After a timeout or unresolved same-second limit, wait and try the same direction. The app distinguishes posts by ID within each second. A relay that refuses a kind is skipped for that operation. Check <span lang="ja">リレー接続・エラー</span> in Settings for cooldowns.</li>
+    <li><strong>Delivery is uncertain.</strong> Open <span lang="ja">設定 → 未完了の送信</span>. Use <span lang="ja">未達リレーへ再送</span> to retry the original signed event at unresolved destinations. A timeout can occur even if a relay stored the event. Explicit refusals do not enter the retry list.</li>
+    <li><strong>Saving failed.</strong> If a draft cannot be saved, copy the text before reloading or closing the tab. Check browser site-data permissions and available space. Clearing site data also removes drafts, pending sends and local delivery records.</li>
+  </ul>
+
+  <h2>Technical documentation</h2>
+  <nav aria-label="Technical documentation">
+    <a href="./ARCHITECTURE.md">Architecture</a>
+    <a href="./MIGRATION.md">Update and deploy</a>
+    <a href="./TESTING.md">Tests</a>
+    <a href="./RELEASE.md">Current results and limits</a>
+    <a href="../CHANGELOG.md">Changelog</a>
+  </nav>
+</main>
+</body>
+</html>

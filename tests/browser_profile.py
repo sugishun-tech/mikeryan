@@ -5,7 +5,7 @@ Requires playwright and Chromium. No server, real account or relay is used.
 Relative imports are mapped to Blob URLs; only asset/import.meta URLs are
 adapted for the empty-document test origin. Module strict mode is unchanged.
 The actual ProfileView button, editor, CSS and browser form controls run here.
-Repository/social services are test doubles; browser_offline.py covers signing.
+Repository/social services are test doubles. browser_audit.py covers signing.
 """
 import asyncio
 import base64
@@ -55,15 +55,24 @@ SETUP = r'''async () => {
   const state = window.__state;
   const app = {
     session: {pubkey}, settings: {value: {loadImages: false}}, router: {route},
-    repo: {profile: async () => {state.reads++; return {...state.profile};}},
+    repo: {
+      cachedProfiles: async () => {state.reads++;},
+      peekProfile: () => ({...state.profile}),
+      knownProfile: key => key === pubkey
+    },
     identity: {mount: () => window.__dom.el('span', {}, state.profile.display_name)},
     social: {
-      relays: async () => [],
+      sessionContext: () => ({pubkey}),
+      sameSession: context => context.pubkey === app.session.pubkey,
+      checkSession: context => {
+        if (!app.social.sameSession(context)) throw Error('Unexpected account change');
+      },
       editProfile: async fields => {
         state.saves.push({...fields});
         if (state.mode === 'reject') throw Error('テスト用の署名拒否');
         if (state.mode === 'pending') await new Promise(resolve => {window.__finishSave = resolve;});
-        state.profile = {...fields};
+        state.profile = {...state.profile, ...fields};
+        return {kind: 0, pubkey, content: JSON.stringify(state.profile)};
       }
     },
     render: async current => {
@@ -114,7 +123,7 @@ async def main():
            and await dialog.locator('input').count() == 7
            and await dialog.locator('textarea').count() == 1
            and await dialog.get_attribute('open') is not None)
-        ok('Opening the editor does not call read/save services', await page.evaluate('__state.reads === 1 && __state.saves.length === 0'))
+        ok('Opening the cached profile editor causes no additional reads or saves', await page.evaluate('__state.reads === 1 && __state.saves.length === 0'))
         await page.evaluate('__profile.editProfileDialog(__app, __state.profile)')
         ok('Repeated opening reuses one modal', await dialog.count() == 1)
         await dialog.get_by_label('自己紹介', exact=True).fill('保存しない変更')
@@ -143,6 +152,8 @@ async def main():
         ok('Enter submits once and redraws the saved profile', await page.evaluate(r'''
           __state.saves.length === 2 && __state.renders === 2
           && __state.profile.display_name === '更新した表示名'
+          && Object.keys(__state.saves[1]).sort().join(',') === 'about,display_name'
+          && __state.profile.name === 'test'
           && __state.profile.about === '変更した自己紹介\n改行も維持'
         '''))
         await edit.click()

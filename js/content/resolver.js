@@ -1,7 +1,7 @@
-import { verifyEvent } from '../core/crypto.js?v=1.3.11';
-import { LIMITS } from '../core/config.js?v=1.3.11';
-import { isHex, stableJSON } from '../core/utils.js?v=1.3.11';
-import { CONTENT_LIMITS, matchesReference, referenceKey, repostReference } from './references.js?v=1.3.11';
+import { verifyEvent } from '../core/crypto.js?v=1.3.12';
+import { LIMITS } from '../core/config.js?v=1.3.12';
+import { isHex, stableJSON } from '../core/utils.js?v=1.3.12';
+import { CONTENT_LIMITS, matchesReference, referenceKey, repostReference } from './references.js?v=1.3.12';
 
 /** Bounded, view-local single flight. No event/media storage or relay discovery. */
 export class ContentResolver {

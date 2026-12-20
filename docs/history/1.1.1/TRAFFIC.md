@@ -1,70 +1,70 @@
-# 通信計測 · mikeryan 1.1.1
+# Traffic measurements · mikeryan 1.1.1
 
-## 比較対象と条件
+## Comparison and conditions
 
-添付されていた `mikeryan-1.1.0.zip` を別ディレクトリへ展開し、変更していない旧Repository・RelayPoolと、1.1.1の同じクラスを同じ条件で実行しました。元の `mynostr` の公開リレー利用を計測した結果ではありません。
+The supplied `mikeryan-1.1.0.zip` was extracted separately. Its unmodified Repository and RelayPool ran under the same conditions as the 1.1.1 classes. Live public-relay traffic from the original `mynostr` was outside the comparison.
 
-`tests/fixtures/traffic.json` の署名済み公開テストイベントを使用し、実装の `Repository → RelayPool → RelayConnection` を通して模擬WebSocketの実JSONフレームを数えています。本番のイベントID・BIP-340署名検証を有効にしています。リレー側は新しい順・フィルタごとの件数制限を実装しています。
+The harness used signed public test events from `tests/fixtures/traffic.json`, counted JSON frames on a simulated WebSocket through the actual `Repository → RelayPool → RelayConnection` path and enabled production event ID and BIP-340 signature verification. Relays applied newest-first ordering and per-filter limits.
 
-2リレーで同一の完全なデータを返し、ログインしたまま各30投稿のページを5回取得します。ログアウトなしの連続操作と、別に開始する匿名セッションを分けて計測します。ログイン済みの操作では各投稿に自分の正のリアクションを1件ずつ用意しています。リレー間のプロフィール差異・欠落・内部件数制限はこの典型ケースに含めず、別の単体テストで検証しています。速度ではなく件数・JSONバイトの比較なので、試験内の待機間隔は0です。
+Two relays returned identical complete data for five pages of 30 posts. The signed-in session ran continuously with one positive reaction from the viewer per post. A separate anonymous session ran independently. Unit tests covered differing relay profiles, omissions and internal caps. The harness set all waits to 0 to compare counts and JSON bytes independently of timing.
 
-## 1リレー当たりのREQ数
+## REQs per relay
 
-| 操作 | 1.1.0 | 1.1.1 | kind 0の取得対象人数（旧→新） |
+| Signed-in action | 1.1.0 | 1.1.1 | Authors queried for kind 0 (old → new) |
 | --- | ---: | ---: | ---: |
-| 初回：未知の30人、ログイン済み | 3 | 2 | 30→30 |
-| 次ページ：同じ30人・別の投稿、ログイン済み | 3 | 2 | 30→0 |
-| 次ページ：既知20人＋未知10人、ログイン済み | 3 | 2 | 30→10 |
-| 別画面から戻る：既知の30人、ログイン済み | 3 | 2 | 30→0 |
-| 同じページを再取得：既知の30人、ログイン継続 | 3 | 2 | 30→0 |
+| First page, 30 unknown authors | 3 | 2 | 30→30 |
+| Next page, different posts by the same 30 authors | 3 | 2 | 30→0 |
+| Next page, 20 known and 10 unknown authors | 3 | 2 | 30→10 |
+| Return from another view, 30 known authors | 3 | 2 | 30→0 |
+| Refetch the same page without logout, 30 known authors | 3 | 2 | 30→0 |
 
-別に開始した匿名セッションも計測しています。匿名の初回は1リレー当たり旧3REQ→新2REQ、同じ30人の次ページは旧3REQ→新1REQです。これは下のログイン済み5操作の合計には含めません。実UIでログアウトした場合はセッション目録を消すため、その直後は未知プロフィールとして再取得します。
+In the separate anonymous session, first-page REQs per relay fell from 3 to 2, then from 3 to 1 on the next page with the same 30 authors. Totals below exclude this run. Logging out in the UI clears the session index, so subsequent reads fetch those authors as unknown.
 
-初回はプロフィールの受信数自体を削りません。必要な30人の情報を保ったまま、30個のプロフィールフィルタと1個のいいねフィルタで分割されていた要求を、1個のプロフィールフィルタ＋1個のいいねフィルタへまとめています。既知の人が再登場するページではプロフィールの要求・受信を省きます。
+The first read still receives all 30 profiles. One profile filter and one likes filter replace the previous split requests with 30 profile filters and one likes filter. Later pages skip both requests and responses for known profiles.
 
-## 5操作・2リレーの合計
+## Totals for five actions across two relays
 
-| 指標 | 1.1.0 | 1.1.1 | 削減率 |
+| Metric | 1.1.0 | 1.1.1 | Reduction |
 | --- | ---: | ---: | ---: |
-| REQフレーム | 30 | 20 | 33.33% |
-| CLOSEフレーム | 30 | 20 | 33.33% |
-| フィルタ数 | 320 | 24 | 92.50% |
-| 送信JSONバイト（REQ/CLOSE） | 53,354 | 27,682 | 48.12% |
-| 受信JSONバイト（EVENT/EOSE） | 423,672 | 318,512 | 24.82% |
-| 受信イベント数（各リレーからの受信を合算） | 900 | 680 | 24.44% |
+| REQ frames | 30 | 20 | 33.33% |
+| CLOSE frames | 30 | 20 | 33.33% |
+| Filters | 320 | 24 | 92.50% |
+| Outgoing JSON bytes (REQ/CLOSE) | 53,354 | 27,682 | 48.12% |
+| Incoming JSON bytes (EVENT/EOSE) | 423,672 | 318,512 | 24.82% |
+| Events received across all relays | 900 | 680 | 24.44% |
 
-数値は `traffic-results.json` に機械可読形式で保存しています。送信するsubscription IDの文字数もJSONに含むため、操作順と回数も合わせています。接続数は両方2です。全REQに対応するCLOSEを確認しています。
+Machine-readable data is in `traffic-results.json`. Because subscription ID lengths affect JSON size, both versions used the same action order and count. Each opened two connections and sent a CLOSE for every REQ.
 
-## 数値に含まないもの
+## Exclusions
 
-TCP・TLS・WebSocketのフレーム/ハンドシェイク、NIP-05のHTTP検証、画像、アカウント初期取得、投稿・署名、公開リレーのCPU・ストレージI/O・実遅延は測定していません。フィルタ数が92.50%減ったことを、サーバーCPUが92.50%減った意味には読み替えられません。
+Measurements omit TCP, TLS and WebSocket framing and handshakes, NIP-05 HTTP checks, images, account initialization, posting, signing, public relay CPU, storage I/O and actual latency. A 92.50% filter reduction does not imply a 92.50% CPU reduction.
 
-「上に読み込む」の期間探索、同秒の境界拡張、投稿者条件の分割、リレーのプロフィール欠落・旧版混入・件数上限時には追加REQが必要です。正常なプロフィール応答が全部そろう通常ページでの2REQを、すべての操作の上限とは扱いません。ブロックされないことを保証する結果でもありません。
+More REQs may be needed for the Up (「上に読み込む」) time search, equal-second boundary expansion, author splitting, missing or stale profiles and relay caps. Two REQs on a normal page with complete profile responses provide neither a universal ceiling nor a guarantee against blocking.
 
-## 不足時の補完
+## Recovering missing profiles
 
-一部しかプロフィールを返さなかったリレーだけで、未取得の人を1人1フィルタ・limit 1で再照会します。一度の補完を20フィルタずつへ分割するため、30人中5人しか返らないリレーでは最初の1REQ＋補完2REQになる場合があります。いいねフィルタは再送しません。別のリレーで取得できていても、そのリレーの未取得分に新しいプロフィールがある可能性を残して扱います。
+Only relays returning partial data receive follow-up requests for missing authors, one filter per author with limit 1. Recovery groups up to 20 filters, so 5 results out of 30 can mean one initial REQ plus two more. It omits likes. Even if another relay returned a profile, the partial relay might have a newer one.
 
-完全な空応答のEOSEには補完を行いません。拒否・通信失敗後に補完はせず、補完途中の拒否でもそのリレーの残り要求を停止します。未取得・不正・不完全な応答は成功済みプロフィールとして再利用しないため、次の手動操作で再確認できます。任意の非準拠リレーから全件を復元できる保証ではありません。
+Empty EOSE, rejection and transport failures skip recovery. Rejection during recovery stops remaining requests on that relay. Missing, invalid or incomplete responses remain eligible for another manual check. Arbitrary noncompliant relays may still omit data.
 
-## 再現
+## Reproduction
 
 ```sh
 cd mikeryan
 npm test
-# 現行版のみ。署名検証も有効。
+# This release alone, with signature verification enabled.
 npm run benchmark
-# 以前のZIPを別の場所へ展開して比較。
+# Compare with the previous ZIP extracted elsewhere.
 node scripts/benchmark.mjs --baseline /path/to/mikeryan-1.1.0/mikeryan
-# 出力先を変更する場合。
+# Choose a different output path.
 node scripts/benchmark.mjs --baseline /path/to/mikeryan-1.1.0/mikeryan --output /tmp/traffic.json
 ```
 
-旧版は自動ダウンロードしません。既に渡した1.1.0 ZIPを使います。標準出力に操作ごとの表、`docs/traffic-results.json` に全計測値を出力します。
+The comparison requires the previously supplied 1.1.0 ZIP. There is no automatic download. The script prints a per-action table and saves full measurements in `docs/traffic-results.json`.
 
-## 仕様上の根拠
+## Specification references
 
-- NIP-01の置換可能イベントと複数authors・複数filter: https://github.com/nostr-protocol/nips/blob/master/01.md
-- NIP-11のリレー独自のmax_limit等: https://github.com/nostr-protocol/nips/blob/master/11.md
+- NIP-01 covers replaceable events, multiple authors and multiple filters. https://github.com/nostr-protocol/nips/blob/master/01.md
+- NIP-11 covers relay limits such as max_limit. https://github.com/nostr-protocol/nips/blob/master/11.md
 
-仕様は2026-09-24に参照。kind 0では最新の置換可能イベントを返す規約を利用しますが、リレー実装差のため補完も必要です。NIP-11を各操作前にHTTP取得する処理は追加していません。
+Specifications reviewed on 2026-09-24. The client relies on the latest replaceable kind 0 event but compensates for implementation differences. It adds no per-action NIP-11 HTTP lookup.

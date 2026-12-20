@@ -1,45 +1,45 @@
 # Test results · mikeryan 1.1.1
 
-実行日: 2026-09-24。以下は今回の実行結果です。公開リレーや実アカウントの試験結果ではありません。
+Run on 2026-09-24. The tests excluded public relays and real accounts.
 
-| 検証 | 結果 |
+| Check | Result |
 | --- | --- |
-| Node単体テスト | 80件通過、失敗・スキップ0 |
-| ネイティブESモジュールの読み込み・現在位置・プロフィール更新の画面テスト | 27項目通過 |
-| プロフィール編集のネイティブDOM回帰テスト | 14項目通過 |
-| その他機能のオフライン画面回帰テスト | 24項目通過 |
-| JS構文・相対参照・公開入口 | 29モジュールを確認 |
-| 静的サイト生成 | npm run buildで確認 |
-| 1.1.0対1.1.1の通信計測 | 同一の署名済みイベントを用いて実行。TRAFFIC.md参照 |
+| Node unit tests | 80 passed, 0 failures or skips |
+| Native ES modules, reading position and profile refresh | 27 UI checks passed |
+| Profile editing with the native DOM | 14 regression checks passed |
+| Other offline UI regressions | 24 checks passed |
+| JS syntax, relative references and public entry point | 29 modules checked |
+| Static build | Verified with npm run build |
+| Traffic comparison between 1.1.0 and 1.1.1 | Identical signed events in both runs. See TRAFFIC.md |
 
-画面検証はChromium、合計65項目です。1440px、390px、320pxを含みます。計測に使うイベントはテスト専用の公開鍵で署名したものです。実アカウントの操作や公開リレーへの投稿はしていません。
+The 65 Chromium checks included widths of 1440px, 390px and 320px. Fixtures used a public test key pair. No real account operations or public posts occurred.
 
-## 今回の重点検証
+## Focus areas
 
-30人の未知プロフィールを1フィルタにまとめてページ内のいいねと同じREQに入れること、次ページの既知ユーザーを再取得しないこと、既知20人と未知10人の混合ページ、別画面からの戻り、処理中の同じプロフィール問い合わせの統合を確認しました。一般の投稿や時刻・タグ条件付きフィルタの意味は変更しません。
+Tests covered 30 unknown profiles in one filter sharing a REQ with page likes, reuse of known authors on the next page, 20 known and 10 unknown authors, returning from another view, and coalescing matching in-flight profile queries. Ordinary post filters and filters with time or tag constraints retain their semantics.
 
-リレー別のサイレント件数制限、旧版混入、空のEOSE、プロフィール欠落、補完中のレート制限、全リレー確認の失敗、不正なプロフィールJSON、ログアウト中に完了する要求、読み取りリレーの変更を検証しています。不足者だけの補完で、他リレーの結果に隠れた新しいプロフィールも取得できる試験を含みます。補完時にいいねを再取得せず、拒否後にリトライを増殖させません。
+Cases included silent per-relay caps, stale versions mixed with current ones, empty EOSE, missing profiles, rate limits during recovery, failed confirmation across relays, invalid profile JSON, completions during logout and changes to read relays. Targeted recovery found newer profiles even when another relay supplied an older one. It did not refetch likes or multiply retries after refusal.
 
-プロフィールの手動更新ではセッションメモリを迂回します。ブラウザーの実ボタンを押し、新しいプロフィール情報を1回だけ問い合わせ、表示名が更新されることを確認しました。プロフィール編集・フォロー変更前の新規取得とエラー時の書き込み停止も維持しています。
+Manual refresh bypasses session memory. Clicking the browser button requested updated profile data once and changed the display name. Profile edits and follow changes still fetch fresh data first and stop writes on errors.
 
-既存の3ボタン、各30件、画面内の上下端基準、上方向の近い投稿、読んでいる位置の維持、スマートフォンの追従、右側通信カードと旧ボタンの非表示は回帰試験で確認しました。スクロールだけで投稿を追加取得しません。
+Regression tests covered three buttons with 30 items each, visible top and bottom boundaries, the nearest newer posts, reading position, mobile tracking, and hidden legacy buttons and right-hand traffic panel. Scrolling alone fetches no posts.
 
-## 保存と再取得
+## Storage and refetching
 
-正常なプロフィールだけはタブ内メモリで再利用します。ページ再読み込み・別タブ・ログアウト・アカウント変更・読み取りリレー変更や明示的更新の扱いを検証しています。保存先に投稿・ページ・問い合わせ・プロフィール・いいね・NIP-05文書を書き込みません。本文とページ内いいねの完了済み要求は再利用せず、新しくREQを送ります。公開鍵、設定、下書き、未達送信、リレー休止状態の保存は別扱いです。
+Only valid profiles are reused in tab memory. Cases covered reloads, other tabs, logout, account and read-relay changes, and explicit refresh. Posts, pages, queries, profiles, likes and NIP-05 documents never enter persistent storage. Completed requests for posts or page likes lead to fresh REQs on the next fetch. Public keys, settings, drafts, pending deliveries and relay pauses have separate persistence rules.
 
-## 計測の意味
+## Interpreting the measurements
 
-旧1.1.0ソースを変更せず、現行ソースと同じ模擬リレーに対して比較しました。ログイン済みの通常の30人・2リレー・5操作ではREQは30→20、送信JSONは53,354→27,682バイト、受信JSONは423,672→318,512バイトです。これはクライアントの要求・受信の計数であり、元のmynostrとの実環境比較やリレーのCPU実測ではありません。条件と追加要求が生じる例はTRAFFIC.mdに記載しています。
+Unmodified 1.1.0 and this release used the same simulated relays. For five signed-in actions with 30 authors and two relays, REQs fell from 30 to 20, outgoing JSON from 53,354 to 27,682 bytes, and incoming JSON from 423,672 to 318,512 bytes. These client-side counts say nothing about live mynostr traffic or relay CPU usage. TRAFFIC.md describes the conditions and cases requiring more requests.
 
-## 未検証の境界
+## Limits
 
-ネイティブモジュール画面テストはBlob URLを使い、通信・保存・URL遷移・ハッシュ計算の境界をテスト用に置き換えています。広い機能回帰ではモジュールをstrictなクロージャへ変換し、待機時間をテスト内だけ短縮しています。プロフィール編集試験は実DOMと実ボタンを使い、データサービスを置き換えています。Nodeの通信計測では本番のID/署名検証コードをそのまま使っています。
+The native module UI tests used Blob URLs and adapters for transport, storage, navigation and hashing. Broader regressions converted modules to strict closures and shortened waits in tests only. Profile editing used real DOM buttons with substitute data services. Node traffic measurements used production ID and signature verification.
 
-実URLのHTTP/WebSocket・SharedWorkerを通す `browser_smoke.py` も試しましたが、この環境のlocalhostへのブラウザーナビゲーションが `net::ERR_BLOCKED_BY_ADMINISTRATOR` で拒否され、完了していません。これは合格件数へ含めていません。
+The HTTP, WebSocket and SharedWorker test `browser_smoke.py` could not complete because the browser blocked localhost navigation with `net::ERR_BLOCKED_BY_ADMINISTRATOR`. It is excluded from the pass count.
 
-Firefox、実NIP-07拡張機能、実ブラウザー保存領域、SharedWorkerの実タブ間共有、公開リレー受け入れ、GitHub Pages本番配置は未検証です。これらを確認済みとは扱っていません。
+Firefox, a real NIP-07 extension, native browser storage, cross-tab SharedWorker sharing, public relay acceptance and production GitHub Pages deployment were unverified.
 
-## 結果ファイル
+## Files
 
-`unit-tests.tap`、`navigation-results.json`、`profile-editor-results.json`、`offline-browser-results.json`、`traffic-results.json` を同梱しています。実行方法はTESTING.mdを参照してください。
+The run included `unit-tests.tap`, `navigation-results.json`, `profile-editor-results.json`, `offline-browser-results.json` and `traffic-results.json`. The release described its procedure in TESTING.md.

@@ -1,0 +1,2873 @@
+{
+  "firefox": "153.0",
+  "samples": 3,
+  "jobs": 1,
+  "requestGapMs": 1200,
+  "conditions": "Medians. Global timeline, loopback WebSocket, signed test posts and genuine Firefox DOM. Cold page starts empty. Warm page starts with profiles persisted by the previous two reads in the same browser context, but no relay connection. First 30 have 10 authors, next 30 have 5 of those and 5 new ones. A local key mute and a body filter hide six per page. Restored accounts have another three hidden by public mutes. Images and NIP-05 disabled. openMs measures navigation to test readiness. navigationToFirstMs includes earlier clicks. requestGapMs is the general configured delay. Each release uses its default fastFeed setting (null if unsupported). intervalsMs gives relay-observed gaps to the preceding REQ. Other times are from each click to first new unmuted cards in DOM, all cards in DOM and the enabled buttons respectively, excluding viewport visibility and pixel painting. Requests list event kinds per REQ.",
+  "records": [
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": false,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 1,
+      "action": "older",
+      "openMs": 664,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 259,
+      "firstRows": 24,
+      "allMs": 259,
+      "readyMs": 259,
+      "navigationToFirstMs": 935,
+      "samples": [
+        {
+          "openMs": 1565,
+          "navigationToFirstMs": 1852,
+          "firstMs": 279,
+          "firstRows": 24,
+          "allMs": 279,
+          "readyMs": 282,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            199.1
+          ]
+        },
+        {
+          "openMs": 664,
+          "navigationToFirstMs": 935,
+          "firstMs": 259,
+          "firstRows": 24,
+          "allMs": 259,
+          "readyMs": 259,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            201.8
+          ]
+        },
+        {
+          "openMs": 589,
+          "navigationToFirstMs": 838,
+          "firstMs": 245,
+          "firstRows": 24,
+          "allMs": 245,
+          "readyMs": 245,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            200.5
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": false,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 664,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 197,
+      "firstRows": 9,
+      "allMs": 354,
+      "readyMs": 354,
+      "navigationToFirstMs": 1162,
+      "samples": [
+        {
+          "openMs": 1565,
+          "navigationToFirstMs": 2057,
+          "firstMs": 179,
+          "firstRows": 9,
+          "allMs": 346,
+          "readyMs": 346,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            197.0,
+            203.5
+          ]
+        },
+        {
+          "openMs": 664,
+          "navigationToFirstMs": 1162,
+          "firstMs": 201,
+          "firstRows": 9,
+          "allMs": 354,
+          "readyMs": 354,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            201.2,
+            201.4
+          ]
+        },
+        {
+          "openMs": 589,
+          "navigationToFirstMs": 1050,
+          "firstMs": 197,
+          "firstRows": 9,
+          "allMs": 373,
+          "readyMs": 373,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            199.7,
+            202.8
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": false,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 1,
+      "action": "older",
+      "openMs": 490,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 118,
+      "firstRows": 24,
+      "allMs": 118,
+      "readyMs": 118,
+      "navigationToFirstMs": 614,
+      "samples": [
+        {
+          "openMs": 366,
+          "navigationToFirstMs": 490,
+          "firstMs": 119,
+          "firstRows": 24,
+          "allMs": 119,
+          "readyMs": 120,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 579,
+          "navigationToFirstMs": 671,
+          "firstMs": 85,
+          "firstRows": 24,
+          "allMs": 85,
+          "readyMs": 85,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 490,
+          "navigationToFirstMs": 614,
+          "firstMs": 118,
+          "firstRows": 24,
+          "allMs": 118,
+          "readyMs": 118,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": false,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 490,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 158,
+      "firstRows": 24,
+      "allMs": 158,
+      "readyMs": 158,
+      "navigationToFirstMs": 778,
+      "samples": [
+        {
+          "openMs": 366,
+          "navigationToFirstMs": 667,
+          "firstMs": 158,
+          "firstRows": 24,
+          "allMs": 158,
+          "readyMs": 158,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            202.5
+          ]
+        },
+        {
+          "openMs": 579,
+          "navigationToFirstMs": 848,
+          "firstMs": 165,
+          "firstRows": 24,
+          "allMs": 165,
+          "readyMs": 165,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            201.0
+          ]
+        },
+        {
+          "openMs": 490,
+          "navigationToFirstMs": 778,
+          "firstMs": 147,
+          "firstRows": 24,
+          "allMs": 147,
+          "readyMs": 147,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            201.5
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": true,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 1,
+      "action": "older",
+      "openMs": 580,
+      "requests": [
+        [
+          1,
+          6,
+          16,
+          10000
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 262,
+      "firstRows": 21,
+      "allMs": 262,
+      "readyMs": 262,
+      "navigationToFirstMs": 845,
+      "samples": [
+        {
+          "openMs": 566,
+          "navigationToFirstMs": 833,
+          "firstMs": 262,
+          "firstRows": 21,
+          "allMs": 262,
+          "readyMs": 262,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            201.8
+          ]
+        },
+        {
+          "openMs": 580,
+          "navigationToFirstMs": 845,
+          "firstMs": 260,
+          "firstRows": 21,
+          "allMs": 260,
+          "readyMs": 261,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            201.7
+          ]
+        },
+        {
+          "openMs": 643,
+          "navigationToFirstMs": 946,
+          "firstMs": 290,
+          "firstRows": 21,
+          "allMs": 290,
+          "readyMs": 291,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            203.3
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": true,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 580,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 186,
+      "firstRows": 6,
+      "allMs": 371,
+      "readyMs": 372,
+      "navigationToFirstMs": 1055,
+      "samples": [
+        {
+          "openMs": 566,
+          "navigationToFirstMs": 1040,
+          "firstMs": 186,
+          "firstRows": 6,
+          "allMs": 371,
+          "readyMs": 372,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            199.6,
+            208.7
+          ]
+        },
+        {
+          "openMs": 580,
+          "navigationToFirstMs": 1055,
+          "firstMs": 197,
+          "firstRows": 6,
+          "allMs": 377,
+          "readyMs": 377,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            204.9,
+            199.8
+          ]
+        },
+        {
+          "openMs": 643,
+          "navigationToFirstMs": 1145,
+          "firstMs": 174,
+          "firstRows": 6,
+          "allMs": 345,
+          "readyMs": 345,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            199.7,
+            203.2
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": true,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 1,
+      "action": "older",
+      "openMs": 520,
+      "requests": [
+        [
+          1,
+          6,
+          16,
+          10000
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 102,
+      "firstRows": 21,
+      "allMs": 102,
+      "readyMs": 104,
+      "navigationToFirstMs": 632,
+      "samples": [
+        {
+          "openMs": 798,
+          "navigationToFirstMs": 933,
+          "firstMs": 129,
+          "firstRows": 21,
+          "allMs": 129,
+          "readyMs": 130,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 520,
+          "navigationToFirstMs": 632,
+          "firstMs": 101,
+          "firstRows": 21,
+          "allMs": 101,
+          "readyMs": 104,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 502,
+          "navigationToFirstMs": 610,
+          "firstMs": 102,
+          "firstRows": 21,
+          "allMs": 102,
+          "readyMs": 102,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": true,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 520,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 146,
+      "firstRows": 21,
+      "allMs": 146,
+      "readyMs": 146,
+      "navigationToFirstMs": 810,
+      "samples": [
+        {
+          "openMs": 798,
+          "navigationToFirstMs": 1083,
+          "firstMs": 135,
+          "firstRows": 21,
+          "allMs": 135,
+          "readyMs": 135,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            201.6
+          ]
+        },
+        {
+          "openMs": 520,
+          "navigationToFirstMs": 810,
+          "firstMs": 146,
+          "firstRows": 21,
+          "allMs": 146,
+          "readyMs": 146,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            201.1
+          ]
+        },
+        {
+          "openMs": 502,
+          "navigationToFirstMs": 809,
+          "firstMs": 174,
+          "firstRows": 21,
+          "allMs": 174,
+          "readyMs": 175,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            202.9
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": false,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 1,
+      "action": "older",
+      "openMs": 525,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 271,
+      "firstRows": 24,
+      "allMs": 271,
+      "readyMs": 272,
+      "navigationToFirstMs": 824,
+      "samples": [
+        {
+          "openMs": 512,
+          "navigationToFirstMs": 773,
+          "firstMs": 256,
+          "firstRows": 24,
+          "allMs": 256,
+          "readyMs": 256,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            209.1
+          ]
+        },
+        {
+          "openMs": 763,
+          "navigationToFirstMs": 1149,
+          "firstMs": 369,
+          "firstRows": 24,
+          "allMs": 369,
+          "readyMs": 370,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            199.3
+          ]
+        },
+        {
+          "openMs": 525,
+          "navigationToFirstMs": 824,
+          "firstMs": 271,
+          "firstRows": 24,
+          "allMs": 271,
+          "readyMs": 272,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            199.5
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": false,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 525,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 181,
+      "firstRows": 9,
+      "allMs": 351,
+      "readyMs": 352,
+      "navigationToFirstMs": 1035,
+      "samples": [
+        {
+          "openMs": 512,
+          "navigationToFirstMs": 970,
+          "firstMs": 181,
+          "firstRows": 9,
+          "allMs": 351,
+          "readyMs": 352,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            191.7,
+            200.6
+          ]
+        },
+        {
+          "openMs": 763,
+          "navigationToFirstMs": 1321,
+          "firstMs": 141,
+          "firstRows": 9,
+          "allMs": 322,
+          "readyMs": 322,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            210.4,
+            193.6
+          ]
+        },
+        {
+          "openMs": 525,
+          "navigationToFirstMs": 1035,
+          "firstMs": 186,
+          "firstRows": 9,
+          "allMs": 382,
+          "readyMs": 383,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            199.6,
+            201.0
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": false,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 1,
+      "action": "older",
+      "openMs": 395,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 134,
+      "firstRows": 24,
+      "allMs": 134,
+      "readyMs": 134,
+      "navigationToFirstMs": 536,
+      "samples": [
+        {
+          "openMs": 369,
+          "navigationToFirstMs": 463,
+          "firstMs": 85,
+          "firstRows": 24,
+          "allMs": 85,
+          "readyMs": 85,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 960,
+          "navigationToFirstMs": 1117,
+          "firstMs": 134,
+          "firstRows": 24,
+          "allMs": 134,
+          "readyMs": 134,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 395,
+          "navigationToFirstMs": 536,
+          "firstMs": 137,
+          "firstRows": 24,
+          "allMs": 137,
+          "readyMs": 137,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": false,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 395,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 160,
+      "firstRows": 24,
+      "allMs": 160,
+      "readyMs": 160,
+      "navigationToFirstMs": 682,
+      "samples": [
+        {
+          "openMs": 369,
+          "navigationToFirstMs": 659,
+          "firstMs": 160,
+          "firstRows": 24,
+          "allMs": 160,
+          "readyMs": 160,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            210.2
+          ]
+        },
+        {
+          "openMs": 960,
+          "navigationToFirstMs": 1312,
+          "firstMs": 172,
+          "firstRows": 24,
+          "allMs": 172,
+          "readyMs": 173,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            201.5
+          ]
+        },
+        {
+          "openMs": 395,
+          "navigationToFirstMs": 682,
+          "firstMs": 122,
+          "firstRows": 24,
+          "allMs": 122,
+          "readyMs": 122,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            201.8
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": true,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 1,
+      "action": "older",
+      "openMs": 683,
+      "requests": [
+        [
+          1,
+          6,
+          16,
+          10000
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 271,
+      "firstRows": 21,
+      "allMs": 271,
+      "readyMs": 271,
+      "navigationToFirstMs": 970,
+      "samples": [
+        {
+          "openMs": 683,
+          "navigationToFirstMs": 970,
+          "firstMs": 271,
+          "firstRows": 21,
+          "allMs": 271,
+          "readyMs": 271,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            201.9
+          ]
+        },
+        {
+          "openMs": 609,
+          "navigationToFirstMs": 885,
+          "firstMs": 271,
+          "firstRows": 21,
+          "allMs": 271,
+          "readyMs": 271,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            202.0
+          ]
+        },
+        {
+          "openMs": 1030,
+          "navigationToFirstMs": 1530,
+          "firstMs": 484,
+          "firstRows": 21,
+          "allMs": 484,
+          "readyMs": 484,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            206.0
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": true,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 683,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 178,
+      "firstRows": 6,
+      "allMs": 340,
+      "readyMs": 340,
+      "navigationToFirstMs": 1186,
+      "samples": [
+        {
+          "openMs": 683,
+          "navigationToFirstMs": 1186,
+          "firstMs": 197,
+          "firstRows": 6,
+          "allMs": 354,
+          "readyMs": 355,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            202.0,
+            202.4
+          ]
+        },
+        {
+          "openMs": 609,
+          "navigationToFirstMs": 1074,
+          "firstMs": 168,
+          "firstRows": 6,
+          "allMs": 340,
+          "readyMs": 340,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            201.0,
+            200.7
+          ]
+        },
+        {
+          "openMs": 1030,
+          "navigationToFirstMs": 1743,
+          "firstMs": 178,
+          "firstRows": 6,
+          "allMs": 235,
+          "readyMs": 235,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            279.0,
+            202.2
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": true,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 1,
+      "action": "older",
+      "openMs": 743,
+      "requests": [
+        [
+          1,
+          6,
+          16,
+          10000
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 131,
+      "firstRows": 21,
+      "allMs": 131,
+      "readyMs": 131,
+      "navigationToFirstMs": 900,
+      "samples": [
+        {
+          "openMs": 1404,
+          "navigationToFirstMs": 1576,
+          "firstMs": 164,
+          "firstRows": 21,
+          "allMs": 164,
+          "readyMs": 164,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 691,
+          "navigationToFirstMs": 821,
+          "firstMs": 123,
+          "firstRows": 21,
+          "allMs": 123,
+          "readyMs": 123,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 743,
+          "navigationToFirstMs": 900,
+          "firstMs": 131,
+          "firstRows": 21,
+          "allMs": 131,
+          "readyMs": 131,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": true,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "older-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 743,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 157,
+      "firstRows": 21,
+      "allMs": 157,
+      "readyMs": 157,
+      "navigationToFirstMs": 1081,
+      "samples": [
+        {
+          "openMs": 1404,
+          "navigationToFirstMs": 1728,
+          "firstMs": 121,
+          "firstRows": 21,
+          "allMs": 121,
+          "readyMs": 121,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            198.6
+          ]
+        },
+        {
+          "openMs": 691,
+          "navigationToFirstMs": 995,
+          "firstMs": 157,
+          "firstRows": 21,
+          "allMs": 157,
+          "readyMs": 157,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            201.7
+          ]
+        },
+        {
+          "openMs": 743,
+          "navigationToFirstMs": 1081,
+          "firstMs": 166,
+          "firstRows": 21,
+          "allMs": 166,
+          "readyMs": 166,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            201.2
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": false,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 1,
+      "action": "latest",
+      "openMs": 499,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 257,
+      "firstRows": 24,
+      "allMs": 257,
+      "readyMs": 260,
+      "navigationToFirstMs": 760,
+      "samples": [
+        {
+          "openMs": 1017,
+          "navigationToFirstMs": 1435,
+          "firstMs": 399,
+          "firstRows": 24,
+          "allMs": 399,
+          "readyMs": 403,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            224.9
+          ]
+        },
+        {
+          "openMs": 499,
+          "navigationToFirstMs": 760,
+          "firstMs": 257,
+          "firstRows": 24,
+          "allMs": 257,
+          "readyMs": 260,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            203.7
+          ]
+        },
+        {
+          "openMs": 450,
+          "navigationToFirstMs": 709,
+          "firstMs": 252,
+          "firstRows": 24,
+          "allMs": 252,
+          "readyMs": 252,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            199.3
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": false,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 499,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 171,
+      "firstRows": 9,
+      "allMs": 338,
+      "readyMs": 338,
+      "navigationToFirstMs": 965,
+      "samples": [
+        {
+          "openMs": 1017,
+          "navigationToFirstMs": 1598,
+          "firstMs": 141,
+          "firstRows": 9,
+          "allMs": 327,
+          "readyMs": 328,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            200.5,
+            203.8
+          ]
+        },
+        {
+          "openMs": 499,
+          "navigationToFirstMs": 965,
+          "firstMs": 171,
+          "firstRows": 9,
+          "allMs": 338,
+          "readyMs": 338,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            198.5,
+            200.8
+          ]
+        },
+        {
+          "openMs": 450,
+          "navigationToFirstMs": 910,
+          "firstMs": 193,
+          "firstRows": 9,
+          "allMs": 371,
+          "readyMs": 372,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            200.8,
+            201.0
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": false,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 1,
+      "action": "latest",
+      "openMs": 427,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 122,
+      "firstRows": 24,
+      "allMs": 122,
+      "readyMs": 123,
+      "navigationToFirstMs": 552,
+      "samples": [
+        {
+          "openMs": 771,
+          "navigationToFirstMs": 933,
+          "firstMs": 149,
+          "firstRows": 24,
+          "allMs": 149,
+          "readyMs": 150,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 345,
+          "navigationToFirstMs": 443,
+          "firstMs": 93,
+          "firstRows": 24,
+          "allMs": 93,
+          "readyMs": 93,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 427,
+          "navigationToFirstMs": 552,
+          "firstMs": 122,
+          "firstRows": 24,
+          "allMs": 122,
+          "readyMs": 123,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": false,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 427,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 158,
+      "firstRows": 24,
+      "allMs": 158,
+      "readyMs": 159,
+      "navigationToFirstMs": 719,
+      "samples": [
+        {
+          "openMs": 771,
+          "navigationToFirstMs": 1100,
+          "firstMs": 157,
+          "firstRows": 24,
+          "allMs": 157,
+          "readyMs": 158,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            201.5
+          ]
+        },
+        {
+          "openMs": 345,
+          "navigationToFirstMs": 641,
+          "firstMs": 188,
+          "firstRows": 24,
+          "allMs": 188,
+          "readyMs": 188,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            200.9
+          ]
+        },
+        {
+          "openMs": 427,
+          "navigationToFirstMs": 719,
+          "firstMs": 158,
+          "firstRows": 24,
+          "allMs": 158,
+          "readyMs": 159,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            201.1
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": true,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 1,
+      "action": "latest",
+      "openMs": 834,
+      "requests": [
+        [
+          1,
+          6,
+          16,
+          10000
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 300,
+      "firstRows": 21,
+      "allMs": 300,
+      "readyMs": 300,
+      "navigationToFirstMs": 1205,
+      "samples": [
+        {
+          "openMs": 443,
+          "navigationToFirstMs": 749,
+          "firstMs": 300,
+          "firstRows": 21,
+          "allMs": 300,
+          "readyMs": 300,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            202.7
+          ]
+        },
+        {
+          "openMs": 834,
+          "navigationToFirstMs": 1205,
+          "firstMs": 356,
+          "firstRows": 21,
+          "allMs": 356,
+          "readyMs": 357,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            201.6
+          ]
+        },
+        {
+          "openMs": 1185,
+          "navigationToFirstMs": 1464,
+          "firstMs": 273,
+          "firstRows": 21,
+          "allMs": 273,
+          "readyMs": 273,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            202.3
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": true,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 834,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 138,
+      "firstRows": 6,
+      "allMs": 324,
+      "readyMs": 325,
+      "navigationToFirstMs": 1339,
+      "samples": [
+        {
+          "openMs": 443,
+          "navigationToFirstMs": 911,
+          "firstMs": 138,
+          "firstRows": 6,
+          "allMs": 324,
+          "readyMs": 325,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            199.2,
+            200.6
+          ]
+        },
+        {
+          "openMs": 834,
+          "navigationToFirstMs": 1339,
+          "firstMs": 107,
+          "firstRows": 6,
+          "allMs": 268,
+          "readyMs": 268,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            200.5,
+            199.7
+          ]
+        },
+        {
+          "openMs": 1185,
+          "navigationToFirstMs": 1668,
+          "firstMs": 197,
+          "firstRows": 6,
+          "allMs": 353,
+          "readyMs": 354,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            199.2,
+            200.5
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": true,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 1,
+      "action": "latest",
+      "openMs": 509,
+      "requests": [
+        [
+          1,
+          6,
+          16,
+          10000
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 130,
+      "firstRows": 21,
+      "allMs": 130,
+      "readyMs": 131,
+      "navigationToFirstMs": 643,
+      "samples": [
+        {
+          "openMs": 452,
+          "navigationToFirstMs": 569,
+          "firstMs": 114,
+          "firstRows": 21,
+          "allMs": 114,
+          "readyMs": 115,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 624,
+          "navigationToFirstMs": 800,
+          "firstMs": 172,
+          "firstRows": 21,
+          "allMs": 172,
+          "readyMs": 172,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 509,
+          "navigationToFirstMs": 643,
+          "firstMs": 130,
+          "firstRows": 21,
+          "allMs": 130,
+          "readyMs": 131,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "label": "baseline",
+      "version": "1.3.11",
+      "account": true,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 509,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 166,
+      "firstRows": 21,
+      "allMs": 166,
+      "readyMs": 167,
+      "navigationToFirstMs": 933,
+      "samples": [
+        {
+          "openMs": 452,
+          "navigationToFirstMs": 745,
+          "firstMs": 166,
+          "firstRows": 21,
+          "allMs": 166,
+          "readyMs": 167,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            202.1
+          ]
+        },
+        {
+          "openMs": 624,
+          "navigationToFirstMs": 933,
+          "firstMs": 107,
+          "firstRows": 21,
+          "allMs": 107,
+          "readyMs": 108,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            201.8
+          ]
+        },
+        {
+          "openMs": 509,
+          "navigationToFirstMs": 1015,
+          "firstMs": 357,
+          "firstRows": 21,
+          "allMs": 357,
+          "readyMs": 358,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            355.6
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": false,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 1,
+      "action": "latest",
+      "openMs": 557,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 314,
+      "firstRows": 24,
+      "allMs": 314,
+      "readyMs": 314,
+      "navigationToFirstMs": 836,
+      "samples": [
+        {
+          "openMs": 557,
+          "navigationToFirstMs": 836,
+          "firstMs": 271,
+          "firstRows": 24,
+          "allMs": 271,
+          "readyMs": 272,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            201.0
+          ]
+        },
+        {
+          "openMs": 399,
+          "navigationToFirstMs": 722,
+          "firstMs": 314,
+          "firstRows": 24,
+          "allMs": 314,
+          "readyMs": 314,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            203.0
+          ]
+        },
+        {
+          "openMs": 1290,
+          "navigationToFirstMs": 1887,
+          "firstMs": 569,
+          "firstRows": 24,
+          "allMs": 569,
+          "readyMs": 572,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            329.6
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": false,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 557,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 178,
+      "firstRows": 9,
+      "allMs": 361,
+      "readyMs": 362,
+      "navigationToFirstMs": 1143,
+      "samples": [
+        {
+          "openMs": 557,
+          "navigationToFirstMs": 1025,
+          "firstMs": 178,
+          "firstRows": 9,
+          "allMs": 361,
+          "readyMs": 362,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            200.2,
+            201.6
+          ]
+        },
+        {
+          "openMs": 399,
+          "navigationToFirstMs": 1143,
+          "firstMs": 410,
+          "firstRows": 9,
+          "allMs": 599,
+          "readyMs": 600,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            206.0,
+            465.3
+          ]
+        },
+        {
+          "openMs": 1290,
+          "navigationToFirstMs": 2044,
+          "firstMs": 118,
+          "firstRows": 9,
+          "allMs": 290,
+          "readyMs": 297,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            243.2,
+            199.5
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": false,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 1,
+      "action": "latest",
+      "openMs": 701,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 164,
+      "firstRows": 24,
+      "allMs": 164,
+      "readyMs": 164,
+      "navigationToFirstMs": 877,
+      "samples": [
+        {
+          "openMs": 719,
+          "navigationToFirstMs": 1018,
+          "firstMs": 280,
+          "firstRows": 24,
+          "allMs": 280,
+          "readyMs": 280,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 701,
+          "navigationToFirstMs": 877,
+          "firstMs": 164,
+          "firstRows": 24,
+          "allMs": 164,
+          "readyMs": 164,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 511,
+          "navigationToFirstMs": 677,
+          "firstMs": 156,
+          "firstRows": 24,
+          "allMs": 156,
+          "readyMs": 157,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": false,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 701,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ]
+      ],
+      "added": 30,
+      "visible": 24,
+      "firstMs": 153,
+      "firstRows": 24,
+      "allMs": 153,
+      "readyMs": 153,
+      "navigationToFirstMs": 1045,
+      "samples": [
+        {
+          "openMs": 719,
+          "navigationToFirstMs": 1299,
+          "firstMs": 255,
+          "firstRows": 24,
+          "allMs": 255,
+          "readyMs": 255,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            288.7
+          ]
+        },
+        {
+          "openMs": 701,
+          "navigationToFirstMs": 1045,
+          "firstMs": 153,
+          "firstRows": 24,
+          "allMs": 153,
+          "readyMs": 153,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            205.9
+          ]
+        },
+        {
+          "openMs": 511,
+          "navigationToFirstMs": 817,
+          "firstMs": 132,
+          "firstRows": 24,
+          "allMs": 132,
+          "readyMs": 132,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            209.9
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": true,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 1,
+      "action": "latest",
+      "openMs": 628,
+      "requests": [
+        [
+          1,
+          6,
+          16,
+          10000
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 297,
+      "firstRows": 21,
+      "allMs": 297,
+      "readyMs": 297,
+      "navigationToFirstMs": 901,
+      "samples": [
+        {
+          "openMs": 628,
+          "navigationToFirstMs": 901,
+          "firstMs": 267,
+          "firstRows": 21,
+          "allMs": 267,
+          "readyMs": 269,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            198.8
+          ]
+        },
+        {
+          "openMs": 706,
+          "navigationToFirstMs": 1036,
+          "firstMs": 319,
+          "firstRows": 21,
+          "allMs": 319,
+          "readyMs": 320,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            200.5
+          ]
+        },
+        {
+          "openMs": 540,
+          "navigationToFirstMs": 841,
+          "firstMs": 297,
+          "firstRows": 21,
+          "allMs": 297,
+          "readyMs": 297,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            null,
+            206.5
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": true,
+      "profiles": "cold",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 628,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ],
+        [
+          0
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 165,
+      "firstRows": 6,
+      "allMs": 335,
+      "readyMs": 335,
+      "navigationToFirstMs": 1084,
+      "samples": [
+        {
+          "openMs": 628,
+          "navigationToFirstMs": 1084,
+          "firstMs": 169,
+          "firstRows": 6,
+          "allMs": 354,
+          "readyMs": 354,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            200.0,
+            202.5
+          ]
+        },
+        {
+          "openMs": 706,
+          "navigationToFirstMs": 1236,
+          "firstMs": 163,
+          "firstRows": 6,
+          "allMs": 309,
+          "readyMs": 309,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            201.6,
+            202.8
+          ]
+        },
+        {
+          "openMs": 540,
+          "navigationToFirstMs": 1018,
+          "firstMs": 165,
+          "firstRows": 6,
+          "allMs": 335,
+          "readyMs": 335,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ],
+            [
+              0
+            ]
+          ],
+          "intervalsMs": [
+            200.7,
+            198.7
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": true,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 1,
+      "action": "latest",
+      "openMs": 445,
+      "requests": [
+        [
+          1,
+          6,
+          16,
+          10000
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 116,
+      "firstRows": 21,
+      "allMs": 116,
+      "readyMs": 117,
+      "navigationToFirstMs": 543,
+      "samples": [
+        {
+          "openMs": 552,
+          "navigationToFirstMs": 685,
+          "firstMs": 127,
+          "firstRows": 21,
+          "allMs": 127,
+          "readyMs": 128,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 445,
+          "navigationToFirstMs": 543,
+          "firstMs": 93,
+          "firstRows": 21,
+          "allMs": 93,
+          "readyMs": 94,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        },
+        {
+          "openMs": 411,
+          "navigationToFirstMs": 531,
+          "firstMs": 116,
+          "firstRows": 21,
+          "allMs": 116,
+          "readyMs": 117,
+          "requests": [
+            [
+              1,
+              6,
+              16,
+              10000
+            ]
+          ],
+          "intervalsMs": [
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "label": "current",
+      "version": "1.3.12",
+      "account": true,
+      "profiles": "warm",
+      "fastFeed": true,
+      "sequence": "latest-older",
+      "click": 2,
+      "action": "older",
+      "openMs": 445,
+      "requests": [
+        [
+          1,
+          6,
+          16
+        ]
+      ],
+      "added": 30,
+      "visible": 21,
+      "firstMs": 164,
+      "firstRows": 21,
+      "allMs": 164,
+      "readyMs": 164,
+      "navigationToFirstMs": 718,
+      "samples": [
+        {
+          "openMs": 552,
+          "navigationToFirstMs": 922,
+          "firstMs": 227,
+          "firstRows": 21,
+          "allMs": 227,
+          "readyMs": 227,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            203.5
+          ]
+        },
+        {
+          "openMs": 445,
+          "navigationToFirstMs": 718,
+          "firstMs": 164,
+          "firstRows": 21,
+          "allMs": 164,
+          "readyMs": 164,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            202.7
+          ]
+        },
+        {
+          "openMs": 411,
+          "navigationToFirstMs": 701,
+          "firstMs": 156,
+          "firstRows": 21,
+          "allMs": 156,
+          "readyMs": 156,
+          "requests": [
+            [
+              1,
+              6,
+              16
+            ]
+          ],
+          "intervalsMs": [
+            205.9
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,33 +1,33 @@
-# 検証結果 · マイク・ライアン 1.3.3
+# Test results · mikeryan 1.3.3 (「マイク・ライアン」)
 
-実行日: 2026-10-16。対象は添付された1.3.2に、右側検索バー削除・埋め込み最大深度2・表示名変更を適用した1.3.3です。
+Run on 2026-10-16. Version 1.3.3 changed the supplied 1.3.2 by removing the right search bar, raising the maximum embed depth to 2 and updating the display name.
 
-## 実行結果
+## Test results
 
-- 修正前のNode試験: 310件すべて合格。
-- 修正後のNode試験: 335件すべて合格。`docs/unit-tests.tap`に今回の実行結果を保存。
-- 実DOM・ES modulesを使うブラウザー試験: 152項目すべて合格。`docs/content-browser-results.json`に今回の結果を保存。
-- `npm run check`: 構文、相対参照、入口アセット、CSP定義、必要ファイルの検査に合格。
-- `npm run build`: 配信ファイルの生成に成功。
+- All 310 Node tests passed before the change.
+- All 335 Node tests passed after the change. The run saved the results to `docs/unit-tests.tap`.
+- All 152 browser checks using the real DOM and ES modules passed. The run saved them to `docs/content-browser-results.json`.
+- `npm run check` passed syntax, relative references, entry assets, CSP definitions and required file checks.
+- `npm run build` generated the distribution successfully.
 
-環境: Node.js 22.16.0、Chromium 144.0.7559.96。過去のテスト結果は今回の件数に加算していません。前回の主要結果を`docs/history/1.3.2/`へ分離しました。
+Node.js 22.16.0 and Chromium 144.0.7559.96 ran these checks. The totals exclude earlier results, archived separately in `docs/history/1.3.2/`.
 
-## 今回の重点検証
+## Focus areas
 
-元投稿を深さ0とし、投稿 → 埋め込み1段目 → 埋め込み2段目が表示されることを確認しました。署名付きの3段目ターゲットも用意し、そのIDへの照会が発生しないことを検査しています。同じ投稿に複数のNostr・画像・動画リンクがあっても直接の埋め込みは1枠のままです。
+With the original post at depth 0, the tests confirmed visible embeds at depths 1 and 2. No query targeted the signed third-level fixture's ID. Even with multiple Nostr, image and video links, each post retained one direct embed slot.
 
-NIP-21の5形式、q引用、kind:6/16のリポスト、再リポスト、2段目の画像・YouTube、深度上限、祖先循環、参照失敗、最初のURIの不正、重複取得抑制を検査しました。モバイル幅320px/390pxでも入れ子カードが画面外へはみ出さないことを確認しています。
+Checks included all five NIP-21 forms, q quotes, kind:6/16 reposts, repeated reposts, second-level images and YouTube, depth limits, ancestor cycles, failed references, an invalid first URI and duplicate retrieval suppression. Nested cards stayed within 320px and 390px mobile widths.
 
-右側の検索フォーム・入力・ボタンが存在しないこと、削除後もアプリが起動すること、モバイル検索が開閉できること、画面名・タブ名が「マイク・ライアン」であること、サイドバー内で名前が1行に収まること、初回にリレー照会を開始しないことを検査しました。
+The app started without the right search form, field or button. Mobile search opened and closed. The page and tab both showed 「マイク・ライアン」 and the name fit on one sidebar line. Startup sent no relay queries.
 
-## 模擬試験の範囲と未検証事項
+## Simulations and omissions
 
-ブラウザー試験は実際のDOMとアプリの描画クラスを使いますが、リレー通信・保存・履歴・署名拡張・SHA・画像取得・YouTubeの応答は明示的なアダプターに置き換えています。画像の実配信や動画の実再生を確認した結果ではありません。
+Browser checks used the real DOM and application renderers with explicit adapters for relay transport, storage, history, the signing extension, SHA, image retrieval and YouTube responses. Live image delivery and video playback remained unverified.
 
-通常のローカルHTTP経由でも起動確認を試みましたが、`ERR_BLOCKED_BY_ADMINISTRATOR`によりページ読み込み前に実行環境が遮断しました。この試行はブラウザー152項目の合格数には含めていません。`docs/native-ui-results.json`に記録しています。HTTP経由の未改変モジュール実行・実CSP・実SharedWorker・公衆リレー・実NIP-07拡張・実配信先の動作は未検証です。
+`ERR_BLOCKED_BY_ADMINISTRATOR` prevented a normal local HTTP startup before page load. The 152 browser passes exclude that attempt, recorded in `docs/native-ui-results.json`. Untested areas include unmodified modules over HTTP, enforced CSP, native SharedWorker, public relays, a real NIP-07 extension and the deployed site.
 
-その他の既存ブラウザースイートは今回再実行していません。過去版の通信削減率も今回の結果ではありません。
+Other browser suites did not rerun. Savings from earlier traffic tests apply only to those earlier versions.
 
-## 保持した設定
+## Preserved settings
 
-受領時のdefault.jsonはバイト単位で維持しています。保存キー、履歴キー、ログイン・下書き・プロフィールの保存形式、ミュート、接続先リレーの設定は変更していません。表示名変更に伴うサイトデータの削除や再ログインは不要です。
+The supplied default.json remained byte-identical. Storage and history keys, login, draft and profile formats, mutes and relay settings were unchanged. The display name change required no site data removal or new login.

@@ -1,8 +1,8 @@
-# テスト方法 · 1.3.3
+# Test procedure · 1.3.3
 
-## 今回実行した検査
+## Checks performed
 
-Node.js 20以上。npm依存パッケージは不要です。今回の実行環境はNode 22.16.0とChromium 144.0.7559.96です。
+Requires Node.js 20 or later and no npm dependencies. This run used Node 22.16.0 and Chromium 144.0.7559.96.
 
 ```sh
 npm run check
@@ -11,49 +11,49 @@ python3 tests/browser_content.py
 npm run build
 ```
 
-Nodeは335件、本文・UIのブラウザー試験は152項目です。現在版の結果と範囲は [検証結果](./TEST_RESULTS.md) に記載しています。テスト数は旧X表示試験を含めず、現在のソースを実行した件数です。
+This release ran 335 Node tests and 152 browser content and UI checks. See [results](./TEST_RESULTS.md) for scope. Counts exclude obsolete X rendering tests.
 
-ブラウザー試験の依存関係はPlaywright、cryptography、Pillowです。Chromiumのパスは必要に応じて指定してください。
+Browser tests require Playwright, cryptography and Pillow. Specify the Chromium path if needed.
 
 ```sh
 python3 -m pip install playwright cryptography pillow
 CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_content.py
-# X/Twitterを通常リンクに限定する回帰試験のみ
+# X/Twitter plain-link regressions only
 node --test tests/x-links.test.js
-# 本文解析・参照取得の試験のみ
+# Content parsing and reference retrieval only
 node --test tests/content.test.js
-# 今回の画面表示・深度・幅の回帰試験
+# Regressions for display, depth and width in this release
 node --test tests/ui-depth.test.js
 ```
 
-`browser_content.py` は実DOM・ネイティブES modulesを使います。通信・保存・履歴・署名拡張・SHA計算、画像の取得、YouTubeの通知は明示的なテストアダプターを使います。X widgetsやX専用フレームの模擬実装はありません。X/Twitterリンクを表示してもiframeや埋め込みジョブが作成されないこと、元のリンクと安全属性が残ること、後続の画像・Nostr・YouTube・q引用を妨げないことを検査します。
+`browser_content.py` uses the real DOM and native ES modules with explicit adapters for networking, persistence, history, the signing extension, SHA calculations, image retrieval and YouTube notifications. It contains no X widget or frame mocks. X/Twitter links must retain their URL and safety attributes, create no iframe or embed job and leave later images, Nostr references, YouTube and q quotes eligible.
 
-ブラウザー試験ではミュートを無効にした一時設定を使います。ユーザーの保存設定、配布するdefault.json、実アカウントは変更しません。画像生成用のPillowはテストだけの依存です。
+The browser uses temporary settings with mutes disabled. Saved user settings, distributed default.json and real accounts stay untouched. Only test image generation requires Pillow.
 
-NIP-21の5形式、画像・NIP-92、YouTube、kind:6/16とqタグ、正常・失敗・複数・ネスト・混在・重複抑制・DOM上限・モバイル・後片付けの既存試験も実行します。結果は `tests/output/content-browser-results.json`、スクリーンショットは `tests/output/` に出力します。CSP違反イベントの注入はCSPの実適用確認ではありません。公開リレー・実サービスの画像取得・YouTubeの実再生は検証していません。通常のローカルHTTP起動も試みましたが、環境のERR_BLOCKED_BY_ADMINISTRATORでアプリ実行前に遮断されました。
+Existing tests also cover all five NIP-21 forms, images and NIP-92, YouTube, kind:6/16 and q tags, success, failure, multiple candidates, nesting, mixed content, deduplication, DOM limits, mobile layouts and cleanup. Results go to `tests/output/content-browser-results.json` and screenshots to `tests/output/`. Injected violation events leave actual CSP enforcement unverified. Public relays, live images and real YouTube playback were untested. ERR_BLOCKED_BY_ADMINISTRATOR blocked a regular local HTTP launch before the application ran.
 
-## その他の既存スイート
+## Other existing suites
 
-以下のスイートも引き続き同梱しますが、1.3.3の変更では再実行していません。過去結果を今回の合格数に加算しません。
+The following suites remained available but did not run for 1.3.3. Totals exclude previous passes.
 
 ```sh
 MIKERYAN_TEST_FAST=1 CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_persistence.py
 CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_completeness.py
 CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_relationships.py
 CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_audit.py
-# Node 22以上の標準WebSocket、Python websocketsを使用
+# Uses built-in WebSocket in Node 22 or later and Python websockets
 python3 tests/transport_integration.py
-# 通常のURLアクセスが可能な環境で実HTTP等を確認する追加スイート
+# Additional real HTTP suite for environments with regular URL access
 CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_smoke.py
 ```
 
-`browser_offline.py` / `browser_navigation.py` は現行試験が利用するハーネスを含みます。この2つおよび `browser_profile.py` の古い直接実行部分は過去の自動取得仕様用です。現行仕様の通過数として数えないでください。
+`browser_offline.py` and `browser_navigation.py` supply test helpers. Their old standalone entry points and that of `browser_profile.py` target earlier automatic fetching. Exclude those from pass counts for this release.
 
-公開テスト鍵のフィクスチャ再生成は `python3 tests/fixture_content.py` です。フィクスチャ鍵は公開のテスト専用であり、実アカウントやウォレットに使用しないでください。旧X用のbridge・診断・実通信試験は機能とともに削除しました。
+Regenerate public test fixtures with `python3 tests/fixture_content.py`. Never use these public test keys with accounts or wallets. Removing X embeds also removed the bridge, diagnostics and live transport tests specific to X.
 
-## 過去の通信比較
+## Historical traffic comparison
 
-TRAFFIC.mdと通信比較JSONは過去版の記録です。今回の通信削減率ではありません。計測し直す場合は過去ログを上書きしない出力先を指定します。
+TRAFFIC.md and the traffic comparison JSON describe earlier versions. Preserve those logs by choosing a separate output path for new measurements.
 
 ```sh
 node scripts/benchmark-persistence.mjs --output /tmp/traffic.json

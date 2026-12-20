@@ -1,37 +1,36 @@
-# 検証結果 · 舞久雷庵 1.3.4
+# Test results for 舞久雷庵 1.3.4
 
-実行日: 2026-11-11。添付版に、投稿間のメディア重複表示、いいね送信の廃止、ネコのアイコン、操作名の短縮、説明文とリンクコピーボタンの削除を適用した。
+On 2026-11-11 the supplied version gained repeated media across posts, a cat icon and shorter action labels. The update removed outgoing likes, explanatory text and the copy-link button.
 
-## 実行結果
+## Results
 
-| 検査 | 結果 |
+| Check | Result |
 | --- | --- |
-| Nodeテスト | 349件合格、失敗0、スキップ0。`unit-tests.tap`に保存 |
-| 構文・依存参照・入口アセット検査 | `npm run check`成功 |
-| 配布用静的サイトの生成 | `npm run build`成功 |
-| Pythonブラウザーテストの構文 | 全`browser_*.py`のコンパイル成功 |
-| ネコSVG | XMLとして解析成功 |
-| default.json | 添付版とバイト単位で一致 |
-| 既存の通常・永続化通信ベンチマーク | 現行版の実行成功。旧版との比較は未実施 |
-| Chromiumによるブラウザー試験 | 起動前に実行環境が遮断。合格数に含めない |
+| Node tests | 349 passed, 0 failed, 0 skipped in `unit-tests.tap` |
+| Syntax, dependency references and entry assets | `npm run check` passed |
+| Static site generation | `npm run build` passed |
+| Python browser suite syntax | All `browser_*.py` files compiled |
+| Cat SVG | Parsed as XML |
+| default.json | Byte-identical to the supplied file |
+| Existing ordinary and persistence traffic benchmarks | Completed for 1.3.4 alone |
+| Chromium suite | Environment blocked startup, excluded from passes |
 
-Node.jsはv24.22.1。修正前の337件中1件は、テストが旧アプリ名「マイク・ライアン」を期待していたため失敗した。現行コードの名前「舞久雷庵」に期待値を合わせた。過去版のテスト数・ブラウザー結果は今回の合格数に加算していない。
+The run used Node.js v24.22.1. One of the 337 original tests failed because it still expected the old display name `マイク・ライアン`. The assertion now matches `舞久雷庵`. The totals exclude results from earlier versions.
 
-## 今回の回帰検証
+## Regressions checked
 
-- 実際の`Embeds`モジュールを使い、同じ画像・YouTube・Xが別投稿でそれぞれ表示されることを確認。
-- 一つの重複動画を閉じても、別投稿の同じ動画は表示を続ける。
-- 一投稿の埋め込みは1件、最大深度2。Nostr参照取得の共有も継続。
-- タイムライン・スレッド・埋め込み投稿に、いいねと「リンクをコピー」の操作がない。
-- kind:7をpublish・sendSigned・retryへ渡しても、署名と送信が発生しない。通常投稿の署名・送信は成功する。
-- 過去の未完了いいねは設定の再送一覧へ表示されず、通常投稿の再送行は残る。
-- 受信した署名付きkind:7が通知の取得条件に一致し、通知ラベルと元投稿へのリンクを表示する。
-- 投稿者が全員既知の場合、投稿装飾用の追加問い合わせは発生しない。自分のいいね状態の取得は行わない。
+- The production `Embeds` module displayed the same image, YouTube video or X post independently across multiple posts. Closing one video left the other open.
+- Each post still had one embed slot and a maximum depth of two. Nostr references continued to share reads.
+- Timeline, thread and embedded posts offered neither Like nor `リンクをコピー`.
+- Passing kind:7 to `publish`, `sendSigned` or `retry` caused no signing or delivery. Ordinary posting still signed and sent.
+- Settings omitted legacy pending likes from retries while retaining ordinary posts.
+- Signed incoming kind:7 events matched the notifications filter, with a label and a link to the original post.
+- Known authors required no decoration query. The client no longer queried its own like state.
 
-## 検証の限界
+## Limits
 
-新しい描画テストは、DOM・イベント・画像ロード・動画プロバイダー通知を限定的なフィクスチャに置き換え、本体のJavaScriptを実行する。ブラウザーのレイアウト、実画像の取得、実動画の再生、イベントのバブリングを検証したものではない。
+The rendering tests ran production JavaScript with limited fixtures for the DOM, events, image loads and video provider notifications. They did not exercise browser layout, actual image downloads, video playback or event bubbling.
 
-`python3 tests/browser_content.py`を実行したが、Chromiumが`socket() failed: Operation not permitted (1)`で起動前に終了した。画面の目視確認、実ブラウザー、実NIP-07拡張、公衆リレー、GitHub Pages上の確認は未実施。既存ブラウザーテストは新しい操作名と重複表示仕様に合わせて更新し、対応環境で再実行できるよう同梱した。
+Running `python3 tests/browser_content.py` ended before Chromium startup with `socket() failed: Operation not permitted (1)`. Visual review, browser execution, a real NIP-07 extension, public relays and GitHub Pages remained untested. The bundled browser tests were updated for the new action names and media behavior.
 
-添付されていた1.3.3の検証記録は`history/1.3.3/`へ保存した。現在のブラウザー結果JSONは起動制限を記録し、過去の合格結果を流用していない。
+The supplied 1.3.3 report is in `docs/history/1.3.3/`. The browser result JSON for this run records the launch restriction without importing previous passes.

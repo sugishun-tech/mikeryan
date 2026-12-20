@@ -1,13 +1,20 @@
 /** Publication and delivery-state regressions; no real relays or account. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Session } from '../js/auth/session.js';
 import { Social } from '../js/social/service.js';
 import { isRetryableDelivery, normalizeDelivery } from '../js/social/delivery.js';
 import { Emitter } from '../js/core/utils.js';
 
-const owner='1'.repeat(64), target='2'.repeat(64);
+// Recorded with tests/fixture_signer.py, default public test key, timestamp 100.
+// Retry verifies the stored event before handing it to the mocked transport.
+const owner='f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9', target='2'.repeat(64);
 const relays=['wss://a.example/','wss://b.example/','wss://c.example/'];
-const event={id:'3'.repeat(64),pubkey:owner,created_at:100,kind:1,content:'post',tags:[]};
+const event={
+  id:'f9d459229eff601e6ccdeb593ba674d1acd287740e9d48e0cce5dc3f77a096fd',
+  pubkey:owner,created_at:100,kind:1,content:'post',tags:[['client','舞久雷庵']],
+  sig:'86c4769a9df135c228288d2dc94de058c4e8a520eb80eac14a7a876f368a86a60f690d26e211eda54e45bd07e521a1a2b99a1fba60938e276ad23b45e9433cf8'
+};
 const refusal=relay=>({relay,accepted:false,ignored:true,retryable:false,reason:'blocked: kind is not allowed'});
 function harness(publish=async({relays})=>({results:relays.map(relay=>({relay,accepted:true}))})) {
   const values=new Map(),calls=[],signs=[],notices=[],deliveries=[],published=[];
@@ -109,4 +116,81 @@ test('A refused public relay edit leaves the old relay list intact',async()=>{
   const result=await h.social.changeRelay(owner,{action:'add',url:relays[1],mode:'write'});
   assert.equal(result.changed,false);assert.equal(result.rejected,true);
   assert.deepEqual(result.entries,[{url:relays[0],mode:'read'}]);
+});
+
+for(const field of ['content','tags','sig','pubkey'])test(`NIP-07: changed ${field} cannot reach the outbox or transport`,async()=>{
+  const altered={...event,[field]:{content:'changed',tags:[['p',target]],sig:'0'.repeat(128),pubkey:target}[field]};
+  const h=harness(),session=new Session();
+  session.pubkey=owner;session.extension=async()=>({getPublicKey:async()=>owner,signEvent:async()=>altered});
+  h.social.session=session;
+  await assert.rejects(h.social.publish({kind:1,content:event.content,created_at:event.created_at,tags:[]}),/署名/);
+  assert.equal(h.calls.length,0);assert.equal(h.values.size,0);
+});
+
+test('Late acknowledgements update only the original account outbox',async()=>{
+  let start,finish;
+  const started=new Promise(resolve=>{start=resolve;});
+  const h=harness(()=>new Promise(resolve=>{finish=resolve;start();}));
+  const job=h.social.sendSigned(event);
+  await started;
+  h.social.session.pubkey=target;h.social.session.epoch++;
+  finish({results:[{relay:relays[0],accepted:true},{relay:relays[1],accepted:false,reason:'timeout'}]});
+  assert.deepEqual(await job,event);
+  const [row]=await h.storage.get(`outbox:${owner}`);
+  assert.equal(row.results.filter(r=>r.accepted).length,1);
+  assert.equal(row.results.filter(isRetryableDelivery).length,2);
+  assert.equal(await h.storage.get(`outbox:${target}`),undefined);
+  assert.equal(h.published.length,0);assert.equal(h.notices.length,0);assert.equal(h.deliveries.length,0);
+});
+
+test('Retry cannot send to a relay added to the stored record since the user saw it',async()=>{
+  const h=harness();
+  const shown=[{relay:relays[0],accepted:false,reason:'timeout'}];
+  await h.storage.set(`outbox:${owner}`,[{event,time:1,results:[...shown,{relay:relays[1],accepted:false}]}]);
+  await assert.rejects(h.social.retry(event,shown),/送信先|リレー/);
+  assert.equal(h.calls.length,0);assert.equal(h.signs.length,0);
+});
+
+test('A malformed stored acknowledgement cannot authorize a retry or count as success',async()=>{
+  const h=harness();
+  const results=[{relay:relays[0],accepted:'false'},{relay:relays[1],accepted:false}];
+  await h.storage.set(`outbox:${owner}`,[{event,time:1,results}]);
+  await assert.rejects(h.social.retry(event),/送信記録|検証/);
+  assert.equal(h.calls.length,0);assert.equal(h.deliveries.length,0);
+});
+
+test('A retry with one malformed sibling keeps both records until the relay confirms',async()=>{
+  const h=harness(async()=>({results:[]}));
+  await h.storage.set(`outbox:${owner}`,[null,{event,time:1,results:[{relay:relays[0],accepted:false}]}]);
+  await assert.rejects(h.social.retry(event),/受理を確認できません/);
+  assert.equal(h.calls.length,1);assert.equal((await h.storage.get(`outbox:${owner}`)).length,2);
+});
+
+for(const first of ['retry','sendSigned'])test('Two tabs cannot race a retry against '+first+' of the same signed note',async t=>{
+  const descriptor=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+  const held=new Set();
+  const locks={async request(name,options,task){
+    if(typeof options==='function'){task=options;options={};}
+    if(held.has(name)){assert.equal(options.ifAvailable,true);return task(null);}
+    held.add(name);
+    try{return await task({name});}finally{held.delete(name);}
+  }};
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{locks}});
+  t.after(()=>descriptor?Object.defineProperty(globalThis,'navigator',descriptor):delete globalThis.navigator);
+  let started,finish;
+  const sending=new Promise(resolve=>started=resolve);
+  const a=harness(async({relays})=>{started();await new Promise(resolve=>finish=resolve);
+    return {results:relays.map(relay=>({relay,accepted:true}))};});
+  const b=harness();b.social.storage=a.storage;
+  const key='outbox:'+owner;
+  await a.storage.set(key,[{event,time:1,results:[{relay:relays[0],accepted:false,reason:'timeout'}]}]);
+  const pending=a.social[first](event);await sending;
+  try{
+    await assert.rejects(b.social.retry(event),/別のタブ/);
+    assert.equal(b.calls.length,0);
+  }finally{finish();await pending;}
+  assert.deepEqual(await a.storage.get(key),[]);
+  await b.social.retry(event);
+  assert.equal(b.calls.length,0);
+  assert.equal(held.size,0);
 });

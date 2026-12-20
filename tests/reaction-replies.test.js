@@ -302,3 +302,11 @@ test('A saturated exact-target lookup does not treat an unobserved like as absen
   const h=harness({source:[...fixtures.events,...saturated]});
   await assert.rejects(h.replies.like(received));assert.equal(h.calls.signs.length,0);assert.equal(h.calls.publishes.length,0);
 });
+
+test('A reaction retry cannot silently add a relay absent from the displayed destinations',async t=>{
+  browser(t);const h=harness({publishHook:async({relays})=>({results:relays.map(relay=>({relay,accepted:false,reason:'timeout'}))})});
+  await assert.rejects(h.replies.like(received));
+  const [row]=await h.replies.pendingRows();
+  await assert.rejects(h.replies.retry(row.event,row.results.slice(0,1)),/送信先|リレー/);
+  assert.equal(h.calls.signs.length,1);assert.equal(h.calls.publishes.length,1);
+});

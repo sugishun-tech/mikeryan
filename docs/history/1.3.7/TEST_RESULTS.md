@@ -1,48 +1,48 @@
-# 舞久雷庵 1.3.7 の検証記録
+# Test results for 舞久雷庵 1.3.7
 
-2026年12月12日。比較対象は添付版1.3.6。Node.js v24.24.0、Python 3.12.16で実施。
+2026-12-12. The comparison used the supplied 1.3.6, Node.js v24.24.0 and Python 3.12.16.
 
-## 実行結果
+## Test results
 
-| 対象 | 結果 |
+| Area | Result |
 | --- | --- |
-| Nodeの全テスト | 483件合格、失敗0、スキップ0 |
-| 原版の全テスト | 460件合格 |
-| 構文・相対参照・入口資産・CSP | 43モジュール合格 |
-| 署名付き投稿をローカルリレーで取得するフィード試験 | 16操作合格、クライアント側のCLOSE 16件、リレー側のCLOSED 1件 |
-| ローカルリレー3台による通信試験 | 20項目合格 |
-| 静的サイト | `npm run build` で生成 |
+| All Node tests | 483 passed, 0 failed, 0 skipped |
+| All baseline tests | 460 passed |
+| Syntax, relative references, entry assets and CSP | 43 modules passed |
+| Signed posts from a local relay | 16 feed actions passed, 16 client CLOSE and 1 relay CLOSED |
+| Transport with three local relays | 20 passed |
+| Static site | Generated with `npm run build` |
 
-変更した仕様に合わせ、旧版で画面端への巻き戻り、常時30件、空の区間の再照会抑止を要求していたテストを更新した。新規テストでは実際に取り込んだIDと順序を照合した。
+Tests that previously required resetting to a viewport edge, always requesting 30 posts or suppressing rechecks of empty intervals changed with the specification. New tests compared actual IDs in order.
 
-- 新着・過去・最新を混ぜた操作、全件非表示、下端だけ非表示、同秒の遅着、スクロール、読み込み中の投稿、リレー拒否、途中の通信失敗を確認した。
-- 取得数1、2、3、5、10、30、100、200で複数リレー・重複・同秒の集中を組み合わせ、80通りの生成データで上下を最後まで照合した。別途、1〜2台の件数制限のない模擬リレー、800組の生成データで1組最大15ページを調べ、「上」合計8,100回でIDの不一致、重複、件数不足は0だった。
-- 同じ秒の先頭しか返さないリレーで未確認の範囲を飛ばさないこと、制限解除後の手動取得、端末時計が戻っても下の範囲が欠落しないことを確認した。
-- 公開鍵と名前・本文で判定する表示条件、返信先プレビュー、JSON保存・移行も検査した。1万行の模擬一覧では、読んでいるカードを16回以下の位置参照で特定した。
+- Cases covered combinations of new, older and latest reads, fully hidden pages, a hidden bottom edge, late same-second events, scrolling, posting during loading, relay refusals and mid-fetch failures.
+- Eighty generated datasets exercised both directions to exhaustion with page sizes of 1, 2, 3, 5, 10, 30, 100 and 200, multiple relays, duplicates and same-second clusters. Another 800 datasets on one or two simulated relays without caps ran up to 15 pages each. Across 8,100 Up actions there were zero ID mismatches, duplicates or short counts.
+- When a relay kept returning only the first events in one second, no unchecked interval was skipped. Tests covered manual retrieval after removing that cap and no gap in Down after a backward clock change.
+- Checks also covered visibility rules for public keys, names and text, reply previews, JSON storage and migration. In a simulated 10,000-row list, at most 16 position reads identified the current card.
 
-## 「上」を1回押した結果
+## One Up (「上」) action
 
-設定30件、単一の模擬リレーで新しい順に応答させ、投稿取得のREQだけを計数した。時刻の境界を含む照会、探索や補完で同じ投稿を再受信することがある。設定件数は一覧に追加する重複のない件数で、非表示の投稿も含む。
+One simulated relay returned newest first with a configured size of 30. Counts cover post REQs only. Inclusive boundaries, searches and recovery can return the same post more than once. The configured size counts unique additions including hidden posts.
 
-| 新着の分布 | 旧版のREQ | 旧版の追加 | 修正版のREQ | 修正版の追加 |
+| Distribution of new posts | Old REQs | Old additions | New REQs | New additions |
 | --- | ---: | ---: | ---: | ---: |
-| 1件 | 1 | 1件 | 1 | 1件 |
-| 毎秒1件、合計30件 | 5 | 0件 | 1 | 30件 |
-| 毎秒1件、合計200件 | 3 | 28件 | 2 | 30件 |
-| 長い空白の後に1件 | 6 | 0件 | 1 | 1件 |
-| 29件の後、長い空白を挟んで100件 | 1 | 29件 | 4 | 30件 |
-| 同じ秒に100件 | 6 | 0件 | 2 | 30件 |
+| 1 post | 1 | 1 | 1 | 1 |
+| 1 per second, 30 total | 5 | 0 | 1 | 30 |
+| 1 per second, 200 total | 3 | 28 | 2 | 30 |
+| 1 after a long gap | 6 | 0 | 1 | 1 |
+| 29, then a long gap and 100 more | 1 | 29 | 4 | 30 |
+| 100 within one second | 6 | 0 | 2 | 30 |
 
-いずれも修正版の取得IDは起点に最も近い分と一致した。29件でいったん投稿が途切れるケースでは、30件目まで確認するため照会が増えた。プロフィールの取得、署名検証、実際のネットワークの待ち時間はこの表に含まない。
+Every new-version ID set matched the nearest posts to the anchor. A gap after 29 posts required more queries to confirm the thirtieth. This table excludes profile fetches, signature verification and actual network delays.
 
-## BIP-340署名とイベントIDの検証
+## BIP-340 signatures and event IDs
 
-同じ署名済み220件を各版で7回ずつ、実行順を交互に入れ替えて毎回検証した。中央値は375.68ミリ秒から167.73ミリ秒へ短縮し、所要時間は55.35%減った。実リレーの応答・ブラウザーの描画・NIP-05の外部照会を含む総時間には適用できない。公式のBIP-340ベクトル19件、署名改変、公開鍵やスカラーの境界を検査した。第三者による暗号実装の監査は未実施。
+Each version verified all 220 signed events seven times, alternating execution order. Median time fell from 375.68 ms to 167.73 ms, a 55.35% reduction. This excludes real relay responses, browser rendering and external NIP-05 requests. Tests covered 19 official BIP-340 vectors, modified signatures and public key and scalar boundaries. No independent cryptographic audit took place.
 
-## 制限
+## Limitations
 
-- [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md) の時刻フィルターは整数秒。ミリ秒を補って実際の投稿順を推測しない。最新秒と最古秒は再照会するが、すでに通過した内側の秒まで遡って遅着分を常時監視する仕組みはない。
-- 件数の暗黙制限、未保存・削除・拒否・実際には存在するイベントを返さないリレーなど、完全な取得を保証できない条件がある。判定できない境界や探索上限では警告を出す。警告がある場合は確認済みの件数にとどめ、同じ方向の手動操作で続きを確認する。「最新」では一覧が置き換わる。
-- フィード通信試験は本物のWebSocketと署名検証を通し、DOMとカード高さを模擬した。Chromiumの実行ファイルがなく、別のブラウザー環境からもローカル試験先に接続できなかった。実ブラウザーでの描画・位置、公開リレー、実アカウント、実際の署名拡張は未検証。外部への投稿は行っていない。
+- [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md) time filters use integer seconds. The client never invents milliseconds to infer posting order. It rechecks the newest and oldest seconds without continuously monitoring interior timestamps for late events.
+- Silent limits, missing storage, deletion, refusal and omitted events can all prevent complete retrieval. Ambiguous boundaries and search limits trigger warnings. Only confirmed items count then. Repeat the manual action in the same direction to continue. Latest (「最新」) replaces the list.
+- Feed tests used real WebSocket transport and signature verification with a simulated DOM and card heights. Chromium was missing and another browser environment could not connect to the local target. Actual layout and positions, public relays, real accounts and signing extensions remained unverified. No external posts were made.
 
-[試験方法](./TESTING.md) · [全テスト記録](./unit-tests.tap) · [フィード操作記録](./feed-loopback-results.txt) · [ローカル通信試験](./transport-results.json) · [REQ比較](./feed-benchmark-results.json) · [検証時間比較](./verification-benchmark-results.json)
+[Procedure](./TESTING.md) · [All tests](./unit-tests.tap) · [Feed actions](./feed-loopback-results.txt) · [Local transport](./transport-results.json) · [REQ comparison](./feed-benchmark-results.json) · [Verification timings](./verification-benchmark-results.json)

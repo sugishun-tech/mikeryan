@@ -167,3 +167,31 @@ test('Inserting a published post preserves the current scroll anchor',async t=>{
   await feed.insert(event(2,1001));
   assert.deepEqual(positions,[{id:anchor.id,top:120}]);
 });
+
+test('Leaving a feed while notes are being accepted cancels all remaining profile work',async t=>{
+  const anchor=event(1,1000),post=event(2,999);
+  const {feed,renders}=setup(t,[anchor,post],anchor);
+  let decorated=0;
+  feed.app.repo.accept=async()=>{feed.dispose();};
+  feed.app.repo.decorate=async()=>{decorated++;return {complete:true};};
+  await feed.read('older');
+  assert.equal(decorated,0);
+  assert.equal(renders.length,0);
+  assert.equal(feed.pager.edge('older'),anchor);
+  assert.equal(feed.pager.transaction,null);
+});
+
+test('A stale read failure after account navigation does not surface on the new page',async t=>{
+  const anchor=event(1,1000);
+  let reject;
+  const {feed,calls,renders}=setup(t,[anchor],anchor,{query:()=>new Promise((_,fail)=>{reject=fail;})});
+  const pending=feed.read('newer');
+  feed.dispose();
+  reject(new Error('abandoned query'));
+  await pending;
+  assert.equal(feed.pager.edge('newer'),anchor);
+  assert.equal(feed.pager.transaction,null);
+  await feed.read('newer');
+  assert.equal(calls.length,1);
+  assert.equal(renders.length,0);
+});

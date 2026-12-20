@@ -1,8 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
-const root=path.resolve(fileURLToPath(new URL('..',import.meta.url))),dist=path.join(root,'dist');
-fs.rmSync(dist,{recursive:true,force:true});fs.mkdirSync(dist,{recursive:true});
-// Only public application assets: no test signers, fixtures, or tooling in the deploy artifact.
-for(const item of ['index.html','.nojekyll','default.json','assets','js','docs','CHANGELOG.md','LICENSE','THIRD_PARTY_NOTICES.md'])fs.cpSync(path.join(root,item),path.join(dist,item),{recursive:true});
-console.log('Static site created in dist/. No npm install, bundler, or server component required.');
+import {root,siteFiles} from './site.mjs';
+
+const files=siteFiles();
+const dist=path.join(root,'dist');
+fs.rmSync(dist,{recursive:true,force:true});
+for (const name of files) {
+  const target=path.join(dist,name);
+  fs.mkdirSync(path.dirname(target),{recursive:true});
+  if(name==='CHANGELOG.md'){
+    // Historical reports, including raw logs, are source-only. Keep the exact
+    // source references in the distribution without linking to missing files.
+    const log=fs.readFileSync(path.join(root,name),'utf8');
+    fs.writeFileSync(target,log.replace(/\[([^\]]+)\]\((docs\/history\/[^)]+)\)/g,'$1 (source archive, `$2`)'));
+  }else fs.copyFileSync(path.join(root,name),target);
+}
+console.log(`Static site created in dist/ (${files.size} files). No npm install or bundler required.`);

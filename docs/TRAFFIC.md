@@ -1,60 +1,61 @@
-# 通信計測 · mikeryan 1.2.0（過去の計測）
+# Traffic measurements for mikeryan 1.2.0
 
-この文書と `persistence-traffic-results.json` は1.1.1対1.2.0の測定記録です。1.2.1以降の境界確認・条件分離・不足者補完ではREQが増える場合があり、以下の数値をその測定結果と解釈しないでください。
+See [the current release report](RELEASE.md) for current measurements. The original JSON and historical reports are in the source archive. Run the commands below with the archived client versions, since newer versions changed reaction handling.
+This report and `persistence-traffic-results.json` compare the supplied, unchanged **1.1.1** with **1.2.0**. The figures cover neither the original mynostr client nor the actual load on public relays. Starting with 1.2.1, boundary checks, split filters and follow-up queries for missing authors can increase REQ counts.
 
-## 比較対象と方法
+## Method
 
-変更していない添付版 **1.1.1** と今回の **1.2.0** を比較しました。元のmynostrや公開リレーの負荷を直接比較した結果ではありません。
+Both versions made five explicit reads of the same 30 signed posts by 30 authors from two simulated WebSocket relays. For a signed-in reader, the dataset included one positive kind:7 reaction by that user per post. Both relays returned the same complete data. The production Repository → RelayPool → RelayConnection path checked event IDs and BIP-340 signatures. The byte counts measure serialized UTF-8 JSON for outgoing REQ/CLOSE and incoming EVENT/EOSE messages, including subscription IDs.
 
-同じ署名済み30投稿・30投稿者、同じ2リレー、5回の明示取得です。ログイン済みの場合は各投稿に自分の正のkind:7リアクションを1件用意します。両リレーは同じ完全なデータを返します。本番のRepository → RelayPool → RelayConnectionを通し、イベントIDとBIP-340署名検証を有効にして、実際にシリアライズされるREQ/CLOSE・EVENT/EOSEのUTF-8バイトを数えました。相手のWebSocketは模擬実装です。
+In the restart scenario each operation created a fresh Repository, ProfileCache and RelayPool. Only the string storage adapter backed by the same disk file carried over. Version 1.1.1 lost its in-memory profiles at each restart. Version 1.2.0 read the saved values. This simulation did not measure browser restarts or native IndexedDB.
 
-「5回の再起動」は、各操作でRepository・ProfileCache・RelayPoolを新しく生成し、同じディスクファイルを使う文字列ストレージアダプターだけを引き継ぐ条件です。実ブラウザーのIndexedDB再起動を計測したわけではありません。1.1.1は起動し直すとプロフィールのメモリ再利用が失われ、1.2.0は保存値を読みます。
+## Five reads across restarts, totals for both relays
 
-## 再起動を挟む5操作・2リレーの合計
-
-| 条件 | 指標 | 1.1.1 | 1.2.0 | 削減率 |
+| Account | Measure | 1.1.1 | 1.2.0 | Reduction |
 | --- | --- | ---: | ---: | ---: |
-| ログイン済み | REQ数 | 20 | 20 | 0.00% |
-| ログイン済み | 送信JSONバイト | 42,640 | 26,264 | 38.41% |
-| ログイン済み | 受信JSONバイト | 423,170 | 308,930 | 27.00% |
-| ログイン済み | 受信イベント数 | 900 | 660 | 26.67% |
-| ログイン済み | kind:0の取得対象延べ人数（リレー合算） | 300 | 60 | 80.00% |
-| 匿名 | REQ数 | 20 | 12 | 40.00% |
-| 匿名 | 送信JSONバイト | 21,430 | 4,846 | 77.39% |
-| 匿名 | 受信JSONバイト | 272,270 | 157,926 | 42.00% |
-| 匿名 | 受信イベント数 | 600 | 360 | 40.00% |
-| 匿名 | kind:0の取得対象延べ人数（リレー合算） | 300 | 60 | 80.00% |
+| Signed in | REQ | 20 | 20 | 0.00% |
+| Signed in | Sent JSON bytes | 42,640 | 26,264 | 38.41% |
+| Signed in | Received JSON bytes | 423,170 | 308,930 | 27.00% |
+| Signed in | Received events | 900 | 660 | 26.67% |
+| Signed in | Author occurrences in kind:0 filters across relays | 300 | 60 | 80.00% |
+| Anonymous | REQ | 20 | 12 | 40.00% |
+| Anonymous | Sent JSON bytes | 21,430 | 4,846 | 77.39% |
+| Anonymous | Received JSON bytes | 272,270 | 157,926 | 42.00% |
+| Anonymous | Received events | 600 | 360 | 40.00% |
+| Anonymous | Author occurrences in kind:0 filters across relays | 300 | 60 | 80.00% |
 
-**ログイン済みではREQ数は減りません。** 毎回の投稿REQとページ内の自分のいいねREQを残しているためです。kind:0を後者から除外することでフィルタ・送信量・受信量を減らします。匿名の既知プロフィールでは追加REQ全体がなくなるため、REQ数も減ります。
+**The signed-in REQ count stayed constant.** Each read still requested posts and the user's own likes for the page. Removing kind:0 from the second request reduced filter counts and bytes in both directions. An anonymous reader with known profiles could omit that request entirely.
 
-初回取得の費用は両版とも同じです。2回目以降の既知30人は、新版ではkind:0の取得対象が0人、プロフィール受信が0件です。投稿とページ内の自分のいいねは毎回新規取得します。
+Both versions incurred the same first-read cost. On subsequent reads version 1.2.0 requested and received zero profiles for the 30 known authors. Each read still fetched posts and, when signed in, the user's own likes.
 
-## 1つのセッションで5操作した場合
+## Five reads in one session
 
-| 条件 | REQ（旧→新） | 送信JSON（旧→新） | 受信JSON（旧→新） |
+| Account | REQ (old → new) | Sent JSON bytes (old → new) | Received JSON bytes (old → new) |
 | --- | ---: | ---: | ---: |
-| ログイン済み | 20 → 20 | 26,268 → 26,268 | 308,992 → 308,992 |
-| 匿名 | 12 → 12 | 4,846 → 4,846 | 157,926 → 157,926 |
+| Signed in | 20 → 20 | 26,268 → 26,268 | 308,992 → 308,992 |
+| Anonymous | 12 → 12 | 4,846 → 4,846 | 157,926 → 157,926 |
 
-この条件のREQ数・JSON量の追加削減は **0%** です。旧版も同一セッション内のプロフィールは再利用していました。永続化で改善するのは主にセッションをまたぐ利用です。各比較のコネクション数は旧新版で一致します。
+The additional reduction in requests and bytes was **0%**. Both versions already reused profiles within a session. Persistence primarily benefits subsequent sessions. Connection counts matched in each comparison.
 
-## NIP-05の別計測
+## Separate NIP-05 measurement
 
-同じ署名済み1人のプロフィールを5つの新しいセッションで表示します。本番のNip05処理へ検証用HTTP応答を与え、HTTP呼び出し数を数えています。旧版は各回1回ずつで合計5回、新版は初回1回だけで合計1回、**80%減** です。保存後4回の再訪部分だけでは1回も検証HTTPを発生させません。上のリレーJSON量の表にこのHTTP回数やバイトを混ぜていません。
+Five new sessions displayed the same signed profile. The test supplied an HTTP response to the production Nip05 implementation and counted calls. Version 1.1.1 made one call per session, five in total. Version 1.2.0 made one on the first visit and none on the four return visits, an **80% reduction**. The relay JSON totals above exclude these HTTP calls and bytes.
 
-## 画面操作の確認
+## UI checks
 
-別のChromium画面試験で、ホーム・グローバル・通知・プロフィールの全タブ・スレッドへアクセスしただけではREQ0件であることを確認しました。未取得のプロフィールへの移動、ログイン、再起動相当の独立ページへの保存状態引継ぎでも自動取得しません。取得済みプロフィールを表示してもNIP-05 HTTPは0件です。これはアプリの読取り通信であり、HTML/JS/CSS/default.json/画像の通信が0という意味ではありません。
+A separate Chromium test counted zero REQs on opening Home, Global, Notifications, every profile tab and a thread. Navigating to an unknown profile, logging in and carrying storage into an independent page simulating a restart did not trigger automatic reads. Showing a known profile triggered no NIP-05 HTTP request. The browser could still request HTML, JavaScript, CSS, `default.json` and images.
 
-## 含まないもの・限界
+## Scope and limitations
 
-ログインアカウントのフォロー・ミュート初期確認、一覧そのものの大量読み取り、投稿・署名・公開リレー更新、HTML/JS/CSS、プロフィール画像、HTTP応答バイト、TCP/TLS、WebSocketのフレーム/ハンドシェイク、リレーのCPU・ストレージI/O・実遅延・利用料金はこの数値に含めません。CPUが27%下がる、料金が27%安くなるという結果ではありません。
+The totals exclude initial follow and mute lookups for signed-in accounts, large list reads, posting, signing, public relay updates, HTML/JS/CSS, avatars, HTTP response bytes, TCP/TLS, WebSocket framing and handshakes. Relay CPU, storage I/O, real latency and fees were outside the test. A 27% reduction in received JSON alone cannot establish a comparable reduction in CPU or cost.
 
-完全なプロフィールが返る条件です。欠落・件数制限・旧版混入・同秒境界・上方向の期間探索・複数の投稿者条件では追加REQがあり得ます。新しい未知ユーザーが多い場合や保存領域が使えない場合は削減が小さくなります。手動の「プロフィールを更新」と安全な書き込み前確認は意図的に再取得します。
+The relays supplied complete profiles. Missing, capped or stale results, same-second boundaries, searches for newer posts and multiple author filters can require extra REQs. Many unknown authors or unavailable storage reduce the benefit. Explicit profile refresh and pre-write safety checks deliberately refetch data.
 
-実IndexedDB・SharedWorker・Firefox・本番拡張機能・公開リレーは未検証です。保存領域の動作をテスト用アダプターで確認したことを、ネイティブ保存APIの実測に置き換えて説明しません。
+The test used a storage adapter. Native IndexedDB, SharedWorker, Firefox, production extensions and public relays remained untested.
 
-## 再現
+## Historical reproduction
+
+Extract the earlier 1.1.1 ZIP separately and supply its path. The 1.2.0 script did not fetch it automatically. It printed the comparison and wrote per-operation data to `docs/persistence-traffic-results.json` by default.
 
 ```sh
 cd mikeryan
@@ -63,11 +64,6 @@ node scripts/benchmark-persistence.mjs --baseline /path/to/1.1.1/mikeryan
 node scripts/benchmark-persistence.mjs --baseline /path/to/1.1.1/mikeryan --output /tmp/traffic.json
 ```
 
-旧版は自動取得しません。以前の1.1.1 ZIPを別ディレクトリへ展開して指定します。標準出力に比較、`docs/persistence-traffic-results.json` に操作別の生データが出ます。記載のバイト数には実際のsubscription IDも含みます。
+## Specifications
 
-## 仕様参照
-
-- NIP-01: https://github.com/nostr-protocol/nips/blob/master/01.md
-- NIP-65: https://github.com/nostr-protocol/nips/blob/master/65.md
-
-2026-09-24参照。
+The project consulted [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md) and [NIP-65](https://github.com/nostr-protocol/nips/blob/master/65.md) on 2026-09-24.

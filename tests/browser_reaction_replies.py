@@ -130,11 +130,11 @@ async def main():
                 await tab.locator('[data-view="notifications"]').click()
                 await tab.locator('.feed-toolbar').wait_for()
                 await tab.get_by_role('button', name='最新', exact=True).click()
-                await tab.wait_for_function("document.querySelector('.feed-toolbar') && !document.querySelector('.feed-toolbar').hasAttribute('aria-busy')")
-            def heart(tab, target):
-                return tab.locator(f'.timeline > .post[data-event-id="{target["id"]}"] button.heart-action')
+                await tab.locator('.feed-toolbar:not([aria-busy])').wait_for()
+            def heart(tab, target, state=''):
+                return tab.locator(f'.timeline > .post[data-event-id="{target["id"]}"] button.heart-action{state}')
             async def liked(tab, target):
-                await tab.wait_for_function("id=>document.querySelector('.timeline > .post[data-event-id=\"'+id+'\"] button.heart-action')?.getAttribute('aria-pressed')==='true'", arg=target['id'])
+                await heart(tab, target, '[aria-pressed="true"]').wait_for()
             await notifications(page)
             ok('Notification reading does not automatically sign or publish', not signed_requests and not publications())
             ok('Incoming plus and emoji reactions receive a heart', await heart(page, incoming).count()==1 and await heart(page, emoji).count()==1)
@@ -187,7 +187,7 @@ async def main():
             await heart(page, target).wait_for()
             reject_publish = True
             await heart(page, target).click()
-            await page.wait_for_function("id=>document.querySelector('.post[data-event-id=\"'+id+'\"] button.heart-action')?.classList.contains('is-pending')", arg=target['id'])
+            await heart(page, target, '.is-pending:not([aria-busy])').wait_for()
             pending = publications()[-1]
             ok('A rejected send stays disabled and is not falsely red', await heart(page, target).is_disabled() and await heart(page, target).get_attribute('aria-pressed')=='false')
             await page.locator('[data-view="settings"]').click()
@@ -208,7 +208,7 @@ async def main():
             await page.locator('[data-view="global"]').click()
             n = len(requests())
             await page.get_by_role('button', name='最新', exact=True).click()
-            await page.wait_for_function("!document.querySelector('.feed-toolbar')?.hasAttribute('aria-busy')")
+            await page.locator('.feed-toolbar:not([aria-busy])').wait_for()
             ok('Normal feed has no like buttons', await page.locator('button.heart-action').count()==0)
             ok('Normal feed issues no own-reaction state requests', not any(f.get('kinds')==[7] and f.get('authors')==[alice] for m in requests()[n:] for f in m[2:]))
             ok('No external HTTP requests or JavaScript page errors', not external and not errors)

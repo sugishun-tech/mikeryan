@@ -31,6 +31,10 @@ class Element {
   get firstElementChild() { return this.children[0]; }
   get nextElementSibling() { return this.parent.children[this.parent.children.indexOf(this) + 1]; }
   setAttribute() {} removeAttribute() {} addEventListener() {} querySelector() { return null; }
+  remove() {
+    if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
+    this.parent = null;
+  }
   append(...nodes) { for (const node of nodes) this.insertBefore(node, null); }
   insertBefore(node, before) {
     this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, node);

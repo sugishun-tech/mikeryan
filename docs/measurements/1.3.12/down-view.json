@@ -1,0 +1,239 @@
+{
+  "node": "v24.24.0",
+  "requestGapMs": 1200,
+  "conditions": "Down, 30 signed notes, one in-process fixture relay, 60 existing rows. Warm is the number of cached authors on the next page. Medians of independent staggered runs. First time ends after the first feed render adding eligible rows. Full time ends on feed.read completion. Includes REQ pacing, signature checks and profile queries. No real network, NIP-05, browser paint, layout or card content.",
+  "records": [
+    {
+      "cap": 10,
+      "warm": 30,
+      "version": "1.3.11",
+      "req": 4,
+      "firstRows": 30,
+      "firstMs": 614.64,
+      "fullMs": 614.69,
+      "samples": [
+        {
+          "firstMs": 614.64,
+          "fullMs": 614.69,
+          "firstRows": 30,
+          "req": 4
+        },
+        {
+          "firstMs": 607.29,
+          "fullMs": 607.33,
+          "firstRows": 30,
+          "req": 4
+        },
+        {
+          "firstMs": 626.87,
+          "fullMs": 626.94,
+          "firstRows": 30,
+          "req": 4
+        }
+      ]
+    },
+    {
+      "cap": 10,
+      "warm": 30,
+      "version": "1.3.12",
+      "req": 4,
+      "firstRows": 30,
+      "firstMs": 606.86,
+      "fullMs": 606.89,
+      "samples": [
+        {
+          "firstMs": 612.5,
+          "fullMs": 612.56,
+          "firstRows": 30,
+          "req": 4
+        },
+        {
+          "firstMs": 606.86,
+          "fullMs": 606.89,
+          "firstRows": 30,
+          "req": 4
+        },
+        {
+          "firstMs": 605.15,
+          "fullMs": 605.2,
+          "firstRows": 30,
+          "req": 4
+        }
+      ]
+    },
+    {
+      "cap": 30,
+      "warm": 30,
+      "version": "1.3.11",
+      "req": 2,
+      "firstRows": 30,
+      "firstMs": 205.82,
+      "fullMs": 206.15,
+      "samples": [
+        {
+          "firstMs": 205.82,
+          "fullMs": 206.09,
+          "firstRows": 30,
+          "req": 2
+        },
+        {
+          "firstMs": 206.52,
+          "fullMs": 206.57,
+          "firstRows": 30,
+          "req": 2
+        },
+        {
+          "firstMs": 205.77,
+          "fullMs": 206.15,
+          "firstRows": 30,
+          "req": 2
+        }
+      ]
+    },
+    {
+      "cap": 30,
+      "warm": 30,
+      "version": "1.3.12",
+      "req": 2,
+      "firstRows": 30,
+      "firstMs": 203.8,
+      "fullMs": 204.08,
+      "samples": [
+        {
+          "firstMs": 205.37,
+          "fullMs": 205.62,
+          "firstRows": 30,
+          "req": 2
+        },
+        {
+          "firstMs": 203.16,
+          "fullMs": 203.21,
+          "firstRows": 30,
+          "req": 2
+        },
+        {
+          "firstMs": 203.8,
+          "fullMs": 204.08,
+          "firstRows": 30,
+          "req": 2
+        }
+      ]
+    },
+    {
+      "cap": "none",
+      "warm": 20,
+      "version": "1.3.11",
+      "req": 2,
+      "firstRows": 20,
+      "firstMs": 64.97,
+      "fullMs": 219.64,
+      "samples": [
+        {
+          "firstMs": 64.97,
+          "fullMs": 223.99,
+          "firstRows": 20,
+          "req": 2
+        },
+        {
+          "firstMs": 92.89,
+          "fullMs": 214.77,
+          "firstRows": 20,
+          "req": 2
+        },
+        {
+          "firstMs": 53.45,
+          "fullMs": 219.64,
+          "firstRows": 20,
+          "req": 2
+        }
+      ]
+    },
+    {
+      "cap": "none",
+      "warm": 20,
+      "version": "1.3.12",
+      "req": 2,
+      "firstRows": 20,
+      "firstMs": 43.73,
+      "fullMs": 226.33,
+      "samples": [
+        {
+          "firstMs": 90.52,
+          "fullMs": 210.99,
+          "firstRows": 20,
+          "req": 2
+        },
+        {
+          "firstMs": 40.63,
+          "fullMs": 231.24,
+          "firstRows": 20,
+          "req": 2
+        },
+        {
+          "firstMs": 43.73,
+          "fullMs": 226.33,
+          "firstRows": 20,
+          "req": 2
+        }
+      ]
+    },
+    {
+      "cap": "none",
+      "warm": 30,
+      "version": "1.3.11",
+      "req": 1,
+      "firstRows": 30,
+      "firstMs": 44.07,
+      "fullMs": 44.11,
+      "samples": [
+        {
+          "firstMs": 44.07,
+          "fullMs": 44.11,
+          "firstRows": 30,
+          "req": 1
+        },
+        {
+          "firstMs": 57.04,
+          "fullMs": 57.2,
+          "firstRows": 30,
+          "req": 1
+        },
+        {
+          "firstMs": 34.08,
+          "fullMs": 34.1,
+          "firstRows": 30,
+          "req": 1
+        }
+      ]
+    },
+    {
+      "cap": "none",
+      "warm": 30,
+      "version": "1.3.12",
+      "req": 1,
+      "firstRows": 30,
+      "firstMs": 38.11,
+      "fullMs": 38.18,
+      "samples": [
+        {
+          "firstMs": 38.11,
+          "fullMs": 38.18,
+          "firstRows": 30,
+          "req": 1
+        },
+        {
+          "firstMs": 52.19,
+          "fullMs": 52.27,
+          "firstRows": 30,
+          "req": 1
+        },
+        {
+          "firstMs": 34.36,
+          "fullMs": 34.38,
+          "firstRows": 30,
+          "req": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,24 +1,24 @@
-# テスト方法 · 1.3.0
+# Test procedure · 1.3.0
 
-## Node・静的検査・ビルド
+## Node, static checks and build
 
-Node.js 20以上。npm依存パッケージは不要です。今回の実行はNode 22.16.0です。
+Requires Node.js 20 or later and no npm dependencies. This run used Node 22.16.0.
 
 ```sh
 npm run check
 npm test
 npm run build
-# 旧版で追加した47件の故障注入・履歴回帰だけ
+# Only the prior release's 47 fault injection and history regressions
 node --test tests/audit.test.js tests/network-client.test.js tests/router-history.test.js
-# 各100通りのページング生成データ
+# 100 generated pagination cases in each direction
 node --test tests/pagination-properties.test.js
-# Node標準の実行カバレッジ。UIや実ブラウザー統合の網羅率ではない
+# Native Node coverage excludes UI and real browser integration coverage
 node --test --experimental-test-coverage --test-coverage-include='js/**' tests/*.test.js
 ```
 
-全281件。1.2.3の211件と、本文・埋め込み参照の新規70件です。旧版との失敗比較や具体的な観点は [検証結果](./TEST_RESULTS.md) にあります。実行結果のスキップや失敗を合格へ読み替えないでください。
+The 281 tests combine 211 from 1.2.3 and 70 new content and embedded reference tests. See [results](./TEST_RESULTS.md) for scope and failures on older versions. Count only passes.
 
-## Chromium画面試験
+## Chromium UI tests
 
 ```sh
 python3 -m pip install playwright cryptography websockets pillow
@@ -29,55 +29,55 @@ CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_audit.py
 CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_content.py
 ```
 
-それぞれ65、34、30、47、99項目、合計275項目。結果は `tests/output/` のJSONへ保存します。Chromiumのパスは環境に合わせて変更します。
+The suites run 65, 34, 30, 47 and 99 checks respectively, totaling 275. JSON results go to `tests/output/`. Set the Chromium path for your environment.
 
-実DOM・ネイティブES modulesを使用し、通信・保存・履歴・署名拡張・SHA計算にはテストアダプターを使用します。投稿を公開リレーへ送らず、実秘密鍵も使用しません。模擬通信の要求間隔は上記保存試験では環境変数により、残る4試験ではローダーにより無効化します。製品の要求間隔はNodeの別試験で確認します。
+The suites use the real DOM and native ES modules with adapters for networking, persistence, history, the signing extension and SHA calculations. They use no real private keys and make no public posts. The persistence suite disables simulated request delays through an environment variable. The other four use the loader. Separate Node tests check production pacing.
 
-`browser_offline.py` / `browser_navigation.py` は現在試験が利用するハーネス関数を含みます。この2つおよび `browser_profile.py` の古い直接実行部分は過去の自動取得仕様向けで、上記の現行試験には含めません。古い単独エントリーを現行仕様の合格結果として扱わないでください。
+`browser_offline.py` and `browser_navigation.py` supply harness functions. Their old standalone entry points and that of `browser_profile.py` target earlier automatic fetching. These runs exclude them from the pass counts for this release.
 
-## 実WebSocketを使うlocalhost試験
+## Localhost test with real WebSockets
 
-Node 22以上の標準WebSocketとPython websocketsを使います。
+Requires native WebSocket in Node 22 or later and Python websockets.
 
 ```sh
 python3 tests/transport_integration.py
 ```
 
-実行時に127.0.0.1の空きポートへ一時的なリレーを起動し、公開テスト鍵で署名したフィクスチャだけを送受信します。9項目の結果を `tests/output/transport-results.json` へ保存します。サーバーは実行終了時に停止し、署名付きの一時ファイルも削除します。公衆リレー・実拡張・ブラウザーを検証する試験ではありません。
+This starts a temporary relay on a free port at 127.0.0.1 and exchanges only fixtures signed with public test keys. Nine results go to `tests/output/transport-results.json`. The run stops the server and deletes temporary signed files on exit. It excludes public relays, real extensions and browsers.
 
-## ネイティブのブラウザー統合確認
+## Native browser integration
 
 ```sh
 CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_smoke.py
 ```
 
-実HTTP・WebSocket・IndexedDB・URL・SharedWorkerを確認するためのスクリプトです。NIP-05とNIP-07は公開テストフィクスチャです。今回の環境では管理ポリシーがURLアクセスを遮断し、開始できませんでした。未通過として記録し、275項目にも9項目にも含めません。
+The script exercises HTTP, WebSocket, IndexedDB, URLs and SharedWorker using public test fixtures for NIP-05 and NIP-07. Administrative URL restrictions blocked startup in this environment. Neither the 275 nor the 9 passes above include it.
 
-通常の配信環境では、拡張機能の許可、CSP/CORS、保存容量、タブ間接続、戻る・進む、公衆リレーの認証・件数制限を別途確認してください。プロフィールを明示取得した後の再読み込みでも保存済みの名前が出ること、取得ボタンを押すまではREQがないこと、取得データの永続ストアがkind:0専用であることも確認点です。
+In a regular deployment, separately check extension permissions, CSP/CORS, storage quotas, cross-tab connections, Back and Forward, public relay authentication and result caps. Verify that a manually fetched profile name survives reload, no REQ occurs before a fetch click and only kind:0 data persists in the fetched-data store.
 
-## 過去の通信比較
+## Historical traffic comparison
 
 ```sh
-# 現在の計測を過去の記録と分けて出力
+# Keep new measurements separate from earlier records
 node scripts/benchmark-persistence.mjs --output /tmp/traffic.json
-# 元の1.1.1ソースを別途保持している場合だけ
+# Only with a separate copy of the original 1.1.1 source
 node scripts/benchmark-persistence.mjs --baseline /path/to/1.1.1/mikeryan --output /tmp/traffic.json
 ```
 
-同梱のTRAFFIC.mdとJSONは1.2.0の過去記録です。今回の全ケースの通信削減率ではありません。`npm run benchmark` は標準出力先の過去JSONを上書きするため、記録を残す場合は別の `--output` を指定してください。
+The bundled TRAFFIC.md and JSON record 1.2.0. Their savings do not generalize to this run. Set a different `--output` to keep `npm run benchmark` from overwriting the historical JSON at its default path.
 
-すべてのフィクスチャ鍵は公開のテスト専用です。実アカウントやウォレットには使用しないでください。
+All fixture keys are public and for testing only. Never use them for accounts or wallets.
 
 
-## 新規の本文・埋め込み試験
+## New content and embed tests
 
 ```sh
 node --test tests/content.test.js
 npm run test:browser:content
-# 公開テスト鍵のフィクスチャを再生成する場合
+# To regenerate fixtures with public test keys
 python3 tests/fixture_content.py
 ```
 
-ブラウザー試験は本物のDOM・ES modules・Xの不透明sandboxを使います。画像の取得先を小さなPNGへ置き換え、Xのwidgets.createTweetとYouTubeの通知を模擬します。画像error、Xの拒否・空結果・スクリプト失敗・タイムアウト、YouTubeの初期/遅延エラー・CSP違反通知・タイムアウト・偽メッセージ、1枠・深度・混在・破損・重複・モバイル・後片付けを確認します。CSP違反イベント注入はCSPの実適用確認ではありません。画像生成用のPillowはテストだけの依存です。
+Browser tests use the real DOM, ES modules and an opaque-origin X sandbox. A tiny PNG substitutes for remote images. X widgets.createTweet and YouTube notifications are simulated. Cases include image error, X rejection, empty results, script failure and timeouts, early and late YouTube errors, CSP violation notifications, timeouts and forged messages, slot and depth limits, mixed and broken content, duplicates, mobile layouts and cleanup. Injecting CSP violations leaves actual enforcement unverified. Only test image generation requires Pillow.
 
-公開サイトでの検証では、別々の投稿で各種リンクを先頭の対象候補にし、正常な公開投稿・削除/非公開投稿・埋め込み禁止動画・接続不能画像を確認してください。外部サービスに接続しない環境では模擬試験の成功を実表示成功と読み替えないでください。
+For deployed-site checks, put each link type first among eligible candidates in separate posts. Check public, deleted and private posts, videos that forbid embedding and unreachable images. Simulated passes in an offline environment give no assurance of live rendering.

@@ -1,21 +1,47 @@
-import { EventPager } from './pagination.js?v=1.3.11';
-import { chunks, compareEvents } from '../core/utils.js?v=1.3.11';
-import { el, button, busy, empty, avatar, toast } from '../ui/dom.js?v=1.3.11';
-import { local } from '../core/storage.js?v=1.3.11';
+import { EventPager } from './pagination.js?v=1.3.12';
+import { chunks, compareEvents } from '../core/utils.js?v=1.3.12';
+import { el, button, busy, empty, avatar, toast } from '../ui/dom.js?v=1.3.12';
+import { local } from '../core/storage.js?v=1.3.12';
 export function composer(app,parent=null){
   const area=el('textarea',{rows:3,placeholder:parent?'返信を投稿':'いまどうしてる？',maxLength:16000,'aria-label':parent?'返信本文':'投稿本文'});
-  const draftKey=`draft:${app.session.pubkey}:${parent?.id??'post'}`;area.value=local.get(draftKey)??'';
-  area.addEventListener('input',()=>local.set(draftKey,area.value));
+  const author=app.session.pubkey,draftKey=`draft:${author}:${parent?.id??'post'}`;
+  const unsaved=app.unsavedDrafts??=new Map();
+  app.currentDraft={area,draftKey};
+  area.value=author ? unsaved.get(draftKey)?.text??local.get(draftKey)??'' : '';
+  let composing=false;
+  area.addEventListener('compositionstart',()=>{composing=true;});
+  area.addEventListener('compositionend',()=>{composing=false;});
+  area.addEventListener('input',()=>{
+    if(!author || author!==app.session.pubkey || !row.isConnected)return;
+    if(local.set(draftKey,area.value)){unsaved.delete(draftKey);return;}
+    // A quota failure must not roll the draft back on the next route change.
+    let draft=unsaved.get(draftKey);
+    if(!draft){
+      draft={prior:local.get(draftKey)};
+      unsaved.set(draftKey,draft);
+      toast('下書きを保存できません。現在のタブ内だけに保持します。再読み込みすると失われます',true);
+    }
+    draft.text=area.value;
+  });
   const send=button(parent?'返信':'ポスト',async()=>busy(send,async()=>{
-    if(!app.session.pubkey){await app.login();return;}
+    if(composing || !row.isConnected || author!==app.session.pubkey)return;
+    if(!author){await app.login();return;}
     const submitted=area.value;if(!submitted.trim())return;
     const onPosted=app.onPosted;
     const event=await app.social.post(submitted,parent);
     if(!event)return;
     // Edits made while the signature/relay is pending belong to the next post.
-    if(area.value===submitted)area.value='';
-    if(local.get(draftKey)===submitted)local.remove(draftKey);
-    toast('投稿しました');if(row.isConnected)onPosted?.(event);
+    const current=app.currentDraft;
+    // Navigating away and back can re-create the same textarea before OK.
+    if(current?.draftKey===draftKey && current.area.value===submitted)current.area.value='';
+    const fallback=unsaved.get(draftKey),saved=local.get(draftKey);
+    if((!fallback || fallback.text===submitted) && (saved===submitted || saved===fallback?.prior)){
+      if(local.remove(draftKey))unsaved.delete(draftKey);
+      else unsaved.set(draftKey,{text:'',prior:saved});
+    }else if(fallback?.text===submitted)unsaved.delete(draftKey);
+    if(author!==app.session.pubkey || current?.draftKey!==draftKey || !current.area.isConnected)return;
+    toast('投稿しました');
+    if(row.isConnected)onPosted?.(event);
   }),'button primary');
   const row=el('section',{class:'composer'},avatar(app.repo.peekProfile(app.session.pubkey),'avatar',app.settings.value.loadImages),el('div',{class:'composer-content'},area,el('div',{class:'composer-bottom'},send)));
   if(!app.session.pubkey){area.disabled=true;area.placeholder='ログインすると投稿できます';send.textContent='ログイン';}
@@ -209,6 +235,7 @@ export class FeedView {
   }
   read(direction,{initial=false}={}) {
     if(this.operation)return this.operation;
+    if(!this.alive())return Promise.resolve();
     this.ignoredReadRelays=new Map();
     this.operation=(async()=>{
       const settings=this.app.settings;
@@ -230,6 +257,7 @@ export class FeedView {
         if(!this.alive())return;
         if(page.length>limit)throw new Error('取得件数が上限を超えたため、取得位置を戻しました。');
         await Promise.all(page.map(e=>this.app.repo.accept(e)));
+        if(!this.alive())return;
         const candidates=page.filter(e=>this.candidate(e));
         let info;
         const owner=this.pager.complete ? this.ownerProfile : null;
@@ -269,12 +297,12 @@ export class FeedView {
         if(result.pending)void this.verifyPage(info.unverified,result);
       } catch(error){
         this.pager.rollbackRead(readState);
-        if(this.alive()){
-          if(this.counts)this.counts.textContent='取得未完了';
-          this.jump?.remove();
-          const position=readState.previousPosition??this.scrollAnchor(true);
-          this.render();this.status.textContent=error.message;this.restorePosition(position);
-        }
+        // A later route or account must not inherit this operation's toast.
+        if(!this.alive())return;
+        if(this.counts)this.counts.textContent='取得未完了';
+        this.jump?.remove();
+        const position=readState.previousPosition??this.scrollAnchor(true);
+        this.render();this.status.textContent=error.message;this.restorePosition(position);
         throw error;
       }
       finally{

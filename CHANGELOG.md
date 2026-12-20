@@ -1,311 +1,318 @@
 # Changelog
 
+## 1.3.12 · 2026-12-20
+
+- Check the active NIP-07 public key before each new signature. Settings distinguishes a saved key from a key checked with the extension. Signing may require an extra local approval. Account changes cancel stale work, and the client checks a private copy of the signed fields before publishing.
+- Keep drafts available after a refusal. Count only requested relay acknowledgments, retain uncertain outcomes and retry the same signed event only at unresolved destinations. Web Locks prevent two tabs from sending the same event concurrently.
+- Fix repeated Up reads that could stall on sparse history. Keep verified nearby posts when a more distant second is capped, warn at unresolved boundaries and avoid immediate duplicate probes. Unproven pages can require more queries or yield fewer rows.
+- Reduce work when checking batches of author profiles and rendering mutual-follow badges. Keep manual reads, relay selection, pacing and optional connection-only startup unchanged.
+- Preserve the draft and keyboard focus when opening the composer, protect composition in search, and avoid an extra Back step after visiting your own profile. Version the fallback avatar and check the dependency graph during builds.
+- Limit the generated site to referenced assets and selected documentation. Retain previous measurements in the source archive. No storage migration is needed. Close old tabs and reload at the same address. See the [release report](docs/RELEASE.md) and [update instructions](docs/MIGRATION.md).
+
 ## 1.3.11 · 2026-12-12
 
-- 「下」「上」「最新」の共通処理で、初回の投稿取得と投稿者情報取得の間の待ち時間を短縮した。同じリレーへの連続読み込みには間隔の制限を残す。手動取得の高速化は設定からオフにできる。
-- ホームだけがフォローリストを待つ。グローバルと通知の初回は読み取りリレーが1台なら、投稿と公開ミュートを1回のREQで照会する。応答が片方だけなら不足分を確認し、ミュートの確認失敗時は投稿を確定しない。
-- プロフィールの保存をまとめ、NIP-05の確認が済んだ投稿者から順に表示条件へ反映する。公開鍵ミュートは維持する。
-- 読み取りリレーへの事前接続を追加した。初期値はオフ。オンでも操作前の投稿取得や自動再接続は行わない。
-- 初回の「下」、「最新」直後の「下」、事前接続の有無を実ブラウザーで測る試験を追加した。[検証結果](docs/TEST_RESULTS.md)に条件と限界を記録した。
+- Shortened the wait between the first request for posts and the author lookup for Down, Up and Latest. Consecutive reads from the same relay still observe a minimum interval. Settings can disable faster manual reads.
+- Only Home waits for the follow list. With one read relay, the first Global or Notifications request combines posts and public mutes in a single REQ. If only one part returns, the client checks the missing part. Posts remain unconfirmed if the mute lookup fails.
+- Batched profile writes and applied display rules as each author’s NIP-05 check finished. Public-key mutes still take precedence.
+- Added optional preconnection to read relays, off by default. Enabling it does not fetch posts before a click or reconnect automatically.
+- Added browser measurements for the first Down, Down immediately after Latest, and runs with and without preconnection. See `docs/TEST_RESULTS.md` at commit `d06eb00` for the conditions and limitations.
 
 ## 1.3.10 · 2026-12-12
 
-- 「下」「上」「最新」は押した時点の取得上限を1回の処理中は固定する。ミュート・プロフィール不足などで隠れる投稿も上限に含める。別タブで保存した件数は次回の操作で反映する。
-- 旧形式の `nostr_batch_size` がサイト既定の30件を80件などに上書きする問題を修正。旧版の自動移行と同じ内容が残る場合も、保存データを変更せずにサイトの指定件数を使用する。[移行条件](docs/MIGRATION.md)を参照。
-- 先頭付近で「上」を押したとき、新しい投稿を画面外へ押し出すスクロール補正を修正。途中を読んでいる場合は位置を保ち、「新着へ」で表示対象の先頭に移動できる。
-- 取得上限、今回の取得・表示・非表示件数を操作ボタンの下に表示する。公開鍵・名前・本文のミュートやプロフィール不足の内訳も確認できる。JSON内の空の正規表現は設定画面の空行と同様に無視する。
-- 既知の起点を含む30件でリレーが応答を切った場合、同じ秒に追加された投稿が抜けるケースを修正。曖昧な場合は境界を追加確認する。
-- FirefoxとChromiumの実画面試験、yabu.meとrelay-jpの読み取り試験を実施。[検証結果](docs/TEST_RESULTS.md)を参照。
+- Fixed the limit for the duration of each Down, Up or Latest action at the value in effect when clicked. Muted posts and posts hidden for incomplete profiles count toward it. A change saved in another tab takes effect on the next action.
+- Stopped legacy `nostr_batch_size` values such as 80 from overriding the site default of 30. When stored data matches an earlier automatic migration, the client uses the site limit without rewriting storage. See the [migration criteria](docs/MIGRATION.md).
+- Fixed scroll compensation that pushed new posts off screen when Up was clicked near the top. Readers farther down keep their place and can use `新着へ` to jump to the first visible new post.
+- Added the limit and counts for fetched, shown and hidden posts below the controls. The breakdown includes public-key, name and content mutes and incomplete profiles. Empty regular expressions in JSON are ignored like blank lines in Settings.
+- Fixed a gap when a relay cut off its response at 30 events including the known anchor, omitting new posts from that same second. Ambiguous boundaries now get an extra check.
+- Tested the interface in Firefox and Chromium and ran read tests against yabu.me and relay-jp. See the [results](docs/history/1.3.10/TEST_RESULTS.md).
 
 ## 1.3.9 · 2026-12-12
 
-- 「下」「上」「最新」の取得を `EventPager.fetchPage()` の1つのループに統合した。問い合わせる時刻と件数、確認できた範囲の判定は `PageRange` が担当する。
-- 取得済みの最古・最新の時刻とその秒の件数を更新時に記録する。通常の読み込みでは一覧全体の走査や復旧用の全件コピーを省く。表示条件の確認に必要な通信に失敗したら取得位置を戻し、操作中の自作投稿を残す。
-- 通常フィードの3操作で表示条件を確認できた投稿を先に表示し、NIP-05の完了前に次の操作を受け付ける。認証済み例外は検証成功後に適用する。連続する表示行をまとめて挿入する。
-- 同一ページの問い合わせで複数のリレーや補助照会から届いた同一イベントの署名検証を共有する。署名を含む内容の相違があれば別途検証する。リレーごとの取得範囲は独立して確認する。
-- `npm run benchmark:timeline` で3操作を同じ署名済み投稿で比較できる。計測と制約は [検証結果](./docs/TEST_RESULTS.md) に記載した。
+- Combined Down, Up and Latest into one `EventPager.fetchPage()` loop. `PageRange` determines the query times and limits and evaluates coverage.
+- Recorded the oldest and newest fetched timestamps and the number of events in each boundary second as state changes. Ordinary reads avoid scanning or copying the whole list for recovery. Failed requests needed for filtering restore the cursor and preserve posts written during the action.
+- All three actions in regular feeds show posts as soon as their display rules can be evaluated and allow the next action before NIP-05 finishes. Exemptions apply only after successful verification. Contiguous visible rows are inserted together.
+- Shared signature verification for identical events arriving from multiple relays or supplementary queries on one page. Differences in any data, including the signature, trigger separate verification. Coverage remains independent per relay.
+- Added `npm run benchmark:timeline` to compare all three actions on the same signed posts. See the [measurements and limits](docs/history/1.3.9/TEST_RESULTS.md).
 
 ## 1.3.8 · 2026-12-12
 
-- 「下」で取得済みの投稿者と未知の投稿者が混じる場合、表示条件を確認できた投稿を先に表示する。通常フィードではNIP-05の完了を待たず操作を再開できる。認証による表示条件の例外は確認成功後に反映する。
-- 未知のプロフィールを1ページ単位でまとめ、読み込み済みのプロフィールの再照会と、全員揃った後のキュー待ちを省く。必要なプロフィール照会に失敗したら先行表示と取得位置を戻す。
-- リレーの返信が件数制限で途切れた場合、末尾の秒を含めて不足分を直接取得する。古い秒が空でも最後の秒の途中で履歴を打ち切る不具合を修正した。実際に履歴が終わる場合は追加確認が1回増えることがある。
-- 投稿者の情報が新しく加わるたびに一覧全体を並べ直す処理を減らした。既存の表示条件に変更がない場合、追加する行だけを判定して末尾へまとめて挿入する。
-- 同じリレーへの設定済み要求間隔を維持。投稿の先読み・自動更新・永続キャッシュの追加はない。計測条件と結果は `docs/TEST_RESULTS.md` に記録した。
+- When Down returns both known and unknown authors, posts with resolved display rules appear first. Regular feeds accept another action before NIP-05 completes. Verification-based exemptions apply only after a successful check.
+- Batched unknown profiles by page, skipped repeat lookups of loaded profiles and removed the queue wait once all profiles arrived. A required profile lookup failure rolls back both the early display and the cursor.
+- When a relay truncates a response, the client fetches the remainder directly, including the last second. Fixed premature termination partway through that second when earlier seconds were empty. A true end of history can cost one extra check.
+- Reduced full-list reordering as author details arrive. When existing display rules are unchanged, only the new rows need evaluation and they are appended together.
+- Kept the configured request interval for each relay. Added no post prefetching, automatic refresh or persistent cache. See the [benchmark conditions and results](docs/history/1.3.8/TEST_RESULTS.md).
 
 ## 1.3.7 · 2026-12-12
 
-- 「上」「下」の起点を取得済み投稿の両端へ変更。ミュートを含む投稿の時刻・IDを使い、スクロールや新着ゼロの照会で起点を上書きしない。新着が多いときは直近の未読分から追加する。
-- 「最新」「下」で短く切られた結果の続きも確認。同じ秒に集中した投稿の扱いを修正し、自分の投稿の即時表示や端末時計の巻き戻りで未取得区間を飛ばさない。
-- 30件固定を解除し、設定画面・保存済み設定・JSON入出力・旧設定移行の batchSize を1〜200件に統一。初期値は30件。
-- 認証済みユーザーでも、公開鍵の明示ミュートと公開ミュートは優先。返信先・リアクションのプレビューへの本文の再表示を防止。
-- 画面位置の探索を二分探索に変更。既存行の再描画、時刻書式・プロフィールの反復処理、未知の投稿者情報の二重読み込みを削減。BIP-340公開署名の検証を高速化。
-- 同時刻・複数リレーの自動試験、署名付きローカルリレーでのボタン操作試験、原版と同じデータを使う比較ベンチマークを追加。詳細は `docs/TEST_RESULTS.md` を参照。
+- Anchored Up and Down to the two ends of the fetched range, using timestamps and IDs even for muted posts. Scrolling or an empty check for new posts leaves those anchors intact. When many new posts exist, Up starts with the nearest unread ones.
+- Checked for more events after short Latest and Down responses. Fixed handling of dense groups within one second so that immediate display of an authored post or a local clock moving backward cannot skip an unfetched interval.
+- Replaced the fixed 30-post limit with a `batchSize` range of 1–200 in Settings, saved data, JSON import/export and migration. The default remains 30.
+- Explicit public-key mutes and public mutes take priority even for verified authors. Reply and reaction previews no longer reveal muted text.
+- Switched viewport lookup to binary search. Reduced redraws of existing rows, repeated time formatting and profile processing, and duplicate fetches for unknown authors. Sped up BIP-340 signature verification.
+- Added automated same-second and multi-relay tests, button tests with signed events on a local relay, and comparative benchmarks using the same data as the original. See the [results](docs/history/1.3.7/TEST_RESULTS.md).
 
 ## 1.3.6 · 2026-11-30
 
-- 未対応kind、投稿制限、認証要求などのリレー拒否を通常の通信障害から分離。CLOSED/OK/対応するNOTICEを受けた時点で、そのリレーの補完取得・範囲探索を打ち切り、他の対応リレーで続行する。EOSEや保留中の署名検証を待たず、拒否先を再送候補へ入れない。
-- 拒否されたkindを理由にリレー全体を長時間停止していた処理を修正。別kindの明示取得は利用できる。レート制限の既存休止処理と、実際の通信障害の表示は維持する。
-- 上下読み込みの継続位置を、表示位置とは別のID・時刻カーソルで保持。同じ画面端で二度押しても前回の範囲を最初から取り直さない。空の上方向区間も探索済み時刻から続行する。
-- 取得中のスクロール、状況文の高さ変化、失敗した最新取得での位置ずれを修正。成功した最新取得だけが一覧と方向別カーソルをリセットする。
-- 同秒の短い応答を完全な境界と誤判定し、上方向で近くの投稿を飛ばす不具合を修正。上限を増やしても同じ末尾しか返らない場合は位置を維持し、同じ照会を繰り返さない。
-- 投稿は読み取り台数とは独立して設定済み全リレーへ同じ署名済みイベントを並行送信。受理と拒否の混在は成功扱い、全拒否では下書き・編集内容・既存のフォロー状態を保持する。過去の未完了送信に残った拒否先も再送対象から除く。
-- 読み込み待ちの間に投稿したイベントが、古い取得結果や失敗時の巻き戻しで画面から消える競合を修正。投稿追加でも読んでいた位置を維持する。
-- 通知への返礼も拒否先へ再送せず、全拒否時には未送信のままボタンを無効化。フォロワー探索で拒否された経路が永遠に未完了になる問題と、全経路失敗時の既存一覧消失を修正。
-- BIP-340検証の2本のスカラー乗算で倍算を共有。同じ購読内の検証済み重複フレームは再検証しない。最新プロフィールの選択・分類も不要な全件ソート・反復走査を削減する。取得済み投稿・問い合わせ結果のキャッシュは追加しない。
-- プロフィール保存失敗時のメモリ上限、複数タブの新旧比較、同時更新競合、IndexedDB読取中断を修正。引用だけを含む投稿への返信で、引用先を誤ってスレッドの根にする不具合も修正。
-- 回帰テスト、3台のlocalhostリレーを使う実WebSocket試験、原版との比較ベンチマークを追加。実行結果と未検証範囲は `docs/TEST_RESULTS.md` に記録する。
+- Distinguished relay refusals, including unsupported kinds, posting restrictions and authentication requirements, from transport errors. A refusal via CLOSED, OK or a matching NOTICE stops supplementary reads and range searches on that relay immediately. Other compatible relays continue. The client no longer waits for EOSE or pending signature checks on the refusing relay and excludes it from retries.
+- A refusal for one kind no longer pauses the entire relay for an extended period. Explicit reads for other kinds remain available. Rate-limit backoff and transport error reporting are unchanged.
+- Kept separate time and ID cursors for each direction, independent of the viewport. Clicking twice at the same screen edge no longer restarts the previous range. Empty upward intervals resume at the time already checked.
+- Fixed position shifts caused by scrolling during a read, changes in status text height and failed Latest requests. Only a successful Latest resets the list and directional cursors.
+- Fixed short same-second responses incorrectly marking a boundary as complete and skipping nearby posts on Up. If raising the limit still returns the same tail, the cursor stays put and the client stops repeating the query.
+- Sent the same signed event in parallel to every configured relay, independently of the read count. Mixed acceptance and refusal counts as success. If all refuse, drafts, edits and existing follow state survive. Refusing relays are also excluded from older pending retries.
+- Fixed a race where stale reads or rollback could remove a post published during a fetch. Inserting a new post also preserves reading position.
+- Return likes skip refusing relays. A complete refusal leaves the like unsent and disables its button. Fixed follower searches that remained incomplete indefinitely after a refusal and list loss when all search paths failed.
+- Shared doubling between the two scalar multiplications in BIP-340 verification. Verified duplicate frames within the same subscription need no second check. Reduced unnecessary full sorts and repeated scans when selecting and grouping current profiles. Added no cache of posts or query results.
+- Fixed the in-memory limit after profile persistence failures, comparisons of record freshness across tabs, simultaneous updates and interrupted IndexedDB reads. A reply to a quote-only post no longer treats the quoted post as the thread root.
+- Added regression tests, real WebSocket tests with three localhost relays and benchmarks against the original. See the [results and coverage limits](docs/history/1.3.6/TEST_RESULTS.md).
 
 ## 1.3.5 · 2026-11-11
 
-- 通知一覧に届いた他人のいいね・リアクションだけに、いいねを返すハートボタンを追加。通常投稿・返信・リポスト・埋め込みには追加しない。送信済みは赤く表示し、連打による追加送信を防ぐ。
-- NIP-25のkind:7、content:`+`で、受信リアクション自身のID・作者・kindを単一のe/p/kタグに指定。元投稿のタグは継承せず、送信前に宛先と元イベントの作者を確認する。
-- 自作の返礼イベントと送信結果を、期限のないアカウント別台帳に記録。Web Locksによるタブ間排他と送信前の永続保存を必須にし、対応できない場合は新規送信を中止する。
-- 新規送信前に全設定リレーへ自分の既存いいねを照会。不完全な応答や取得上限到達を未送信扱いにしない。通信失敗時は新しく署名せず、設定の未完了送信から同じ署名済みイベントを未達リレーへ再送する。
-- 通知の明示読み込みで返礼対象の既存いいねを照合。通常フィードにいいね同期の問い合わせは追加しない。汎用経路でのkind:7送信と、旧版の通常投稿へのいいねの再送は引き続き拒否する。
-- READMEの使い方と、設計・保存・検証方法の文書を更新。実行した試験の結果と限界はdocs/TEST_RESULTS.mdに記録する。
+- Added a heart button to return a like only on another person’s incoming like or reaction in Notifications. Ordinary posts, replies, reposts and embeds have no such button. Sent likes appear in red and repeated clicks cannot send another.
+- Used NIP-25 `kind:7` with `content` set to `+` and one each of the `e`, `p` and `k` tags for the incoming reaction’s ID, author and kind. The client checks the intended recipient and original author before sending and inherits no tags from the original post.
+- Recorded authored return likes and delivery results in a per-account ledger with no expiry. New sends require a cross-tab Web Lock and durable storage before transmission. Failure to meet either requirement cancels the send.
+- Queried all configured relays for existing likes by the account before creating a new one. Incomplete and limit-capped results cannot establish that a like is absent. After a transport failure, retry the same signed event from pending sends in Settings for relays that have yet to acknowledge it.
+- Reconciled existing likes for eligible reactions during explicit Notifications reads. Added no like-sync requests to regular feeds. Generic `kind:7` sends and retries of old likes on ordinary posts remain blocked.
+- Updated the README and design, persistence and testing documentation. See the [test results and limitations](docs/history/1.3.5/TEST_RESULTS.md).
+- A later change under this version (`80510cc`, 2026-11-25) added `allowVerifiedNip05`, enabled by default, and the `[[@]]` suffix for forced mute rules. The exemption initially extended to public-key mutes. See 1.3.7 for the precedence change.
 
 ## 1.3.4 · 2026-11-11
 
-- 画像・YouTube・Xの投稿間の重複表示抑制を廃止。同一URLを含む別投稿でも各カードで表示する。一投稿1枠と最大深度2は維持。
-- いいねボタン、自分のいいね状態、kind:7の送信・再送を廃止。過去の未完了いいねも再送一覧から除外。受信いいねの取得条件・通知表示は維持。
-- Mのロゴを文字のないネコのSVGへ変更。faviconとサイドバーへ適用。
-- 操作名を「下」「上」「最新」「ポスト」「返信」に短縮。投稿欄・未取得画面の定型説明を削除。
-- 投稿の「リンクをコピー」ボタンを削除。
-- 入口・CSS参照・JSインポート・SharedWorker・ロゴ参照のキャッシュ用バージョンを1.3.4へ更新。
-- 重複メディア表示、投稿の操作ボタン、受信通知、旧いいね再送防止の回帰試験を追加。検証範囲とブラウザー起動制限はdocs/TEST_RESULTS.mdへ記載。
+- Removed cross-post duplicate suppression for images, YouTube and X. Each card can display the same URL, with one slot per post and a maximum depth of two.
+- Removed the like button, own-like state, `kind:7` sends and retries. Old pending likes no longer appear in the retry list. Incoming like filters and notifications remain unchanged.
+- Replaced the M logo with a text-free cat SVG in the favicon and sidebar.
+- Shortened the controls to `下`, `上`, `最新`, `ポスト` and `返信`. Removed boilerplate from the composer and screens awaiting a first read.
+- Removed the `リンクをコピー` button from posts.
+- Updated cache versions for the entry point, CSS references, JS imports, SharedWorker and logo references to 1.3.4.
+- Added regressions for repeated media, post controls, incoming notifications and prevention of legacy like retries. See the [coverage and browser launch limits](docs/history/1.3.4/TEST_RESULTS.md).
 
 ## 1.3.3 · 2026-10-16
 
-- 右側の検索フォームと専用のイベント処理・CSSを削除。モバイルのヘッダー検索と右側のドキュメントリンクは維持。
-- 元投稿を深さ0とし、埋め込みを最大2段まで展開。親のdepthを子へdepth+1で渡し、NIP-21・画像・YouTube・引用・リポストに同じ上限を適用。各投稿から直接展開する件数は従来どおり1件。3段目の自動取得・媒体読み込みを抑止し、リンクを残す。
-- 画面・タブ・ドキュメント・新規投稿のclientタグ・設定ダウンロード名を「マイク・ライアン」に変更。サイドバー内で名前が1行に収まるよう調整。保存キー・履歴キー・パッケージ名・配布ディレクトリは互換性のため維持。
-- 入口・CSS参照・JSインポート・SharedWorkerの版を1.3.3へ統一。default.json、保存済み設定、ミュート、ログイン、下書き、プロフィールの形式は変更しない。
-- Node 335件、模擬通信によるブラウザー152項目、構文・参照検査を通過。2段目の表示、3段目の取得抑止、幅1の維持、循環、失敗時のリンク、モバイル幅、検索削除を検証。通常のHTTP起動試験は環境のERR_BLOCKED_BY_ADMINISTRATORで開始前に遮断され、実リレー・実YouTube・HTTP CSPは未検証。詳細はdocs/TEST_RESULTS.md。
+- Removed the right-hand search form and its handlers and CSS. Kept mobile header search and the right-hand documentation link in the initial release.
+- Allowed two levels of embedding with the root post at depth zero. Children inherit `depth + 1`. NIP-21, images, YouTube, quotes and reposts share the same limit of one direct expansion per post. Third-level references remain links without automatic lookups or media loading.
+- Changed the interface, tab title, documentation, `client` tag for new posts and settings download name to `マイク・ライアン`. Adjusted the sidebar name to fit one line. Preserved storage keys, history keys, package name and distribution directory for compatibility.
+- Synchronized the entry point, CSS references, JS imports and SharedWorker at 1.3.3. The initial update kept `default.json` and the formats for settings, mutes, login, drafts and profiles unchanged.
+- Passed 335 Node tests, 152 browser checks with simulated traffic, and syntax and reference checks. Coverage included second-level display, suppression of third-level reads, one direct child, cycles, links on failure, mobile widths and search removal. `ERR_BLOCKED_BY_ADMINISTRATOR` prevented normal HTTP startup. Live relays, live YouTube and HTTP CSP remained unverified. See the [results](docs/history/1.3.3/TEST_RESULTS.md).
+
+### Subsequent changes under 1.3.3
+
+- `37d27ff` (2026-10-18) changed the app name to `舞久雷庵` and removed the visible documentation and license links.
+- `5ca3519` (2026-10-20) removed `wss://yabu.me/` from `default.json`. `5864837` (2026-10-28) corrected the trailing comma so the single-relay file parses.
+- `2aa5a68` (2026-11-07) restored X status embeds using the sandboxed provider frame at `https://platform.twitter.com/embed/Tweet.html`, with origin and source checks and a link fallback.
 
 ## 1.3.2 · 2026-09-30
 
-- Remove X/Twitter card embedding, provider script loading, iframe bridge, dedicated CSS and diagnostics. X/Twitter page URLs remain ordinary links with their original spelling.
-- Do not reserve a rich-content slot for X/Twitter links, including imeta overrides. Later image, NIP-21, YouTube or q references remain eligible under the existing one-slot policy. Direct media hosts such as pbs.twimg.com still support image rendering.
-- Remove obsolete X embed tests and replace them with ordinary-link, no-widget/no-frame, mixed-content and depth regressions. Preserve the other content tests.
-- Remove the same-origin frame CSP allowance used by the deleted bridge; retain the YouTube player origin. Refresh entry assets, module imports and SharedWorker version to 1.3.2.
-- Preserve default.json, moderation, accounts, storage formats, relays and all other features. See docs/MIGRATION.md for files to remove when copying over an older deployment.
+- Removed X/Twitter card embedding, provider script loading, the iframe bridge, dedicated CSS and diagnostics. X/Twitter page URLs remained ordinary links with their original spelling.
+- Stopped reserving a rich-content slot for X/Twitter links, including `imeta` overrides. Later image, NIP-21, YouTube or `q` references remained eligible under the one-slot policy. Direct media hosts such as `pbs.twimg.com` still supported images.
+- Replaced obsolete X embed tests with ordinary-link, no-widget/no-frame, mixed-content and depth regressions. Kept the other content tests.
+- Removed the same-origin frame CSP allowance used by the deleted bridge and retained the YouTube player origin. Refreshed entry assets, module imports and SharedWorker to 1.3.2.
+- Preserved `default.json`, moderation, accounts, storage formats, relays and other features. See [migration notes](docs/MIGRATION.md) for files removed in this update.
 
 ## 1.3.1 · 2026-09-30
 
 ### X embedded posts
 
-- Load the official `platform.x.com/widgets.js` endpoint; permit both X/Twitter platform and syndication hosts in the isolated child CSP.
-- Install and wait for `twttr.ready` before invoking the factory once. Do not confuse script load with API readiness.
-- Measure the returned element rather than requiring an iframe in its light DOM. Wait for nonzero height with a deadline, handle missing ResizeObserver, and ignore unrelated global errors.
-- Retain ordinary links on failure, source/origin/token validation, opaque sandbox isolation, duplicate suppression and one-slot/depth-one limits. Reject invalid readiness heights.
-- Accept the documented 220px minimum; recognize status URLs with photo/video suffixes. Version the bridge URL and static modules as 1.3.1.
-- Add `docs/x-embed-check.html`, using the production renderer without account, mute, relay or storage access. No external request before explicit submission.
-- Tests executed: Node 295 passed; content DOM 103, X bridge/CSP 31, diagnostic UI 8 passed. The same X suite against 1.3.0 failed 16 of 31 checks.
-- Live unadapted browser test attempted but blocked by `ERR_BLOCKED_BY_ADMINISTRATOR` before navigation. Real X rendering is **not verified**; mock success is not counted as live success. See `docs/TEST_RESULTS.md`.
-- Keep default.json, persisted settings and account state unchanged.
+- Loaded the official `platform.x.com/widgets.js` endpoint and allowed both X/Twitter platform and syndication hosts in the isolated child CSP.
+- Installed and waited for `twttr.ready` before invoking the factory once, since script load alone does not signal API readiness.
+- Measured the returned element without requiring an iframe in its light DOM. Waited for nonzero height with a deadline, handled missing ResizeObserver and ignored unrelated global errors.
+- Retained ordinary links on failure, source/origin/token validation, opaque sandbox isolation, duplicate suppression and one-slot/depth-one limits. Rejected invalid readiness heights.
+- Accepted the documented 220 px minimum and recognized status URLs with photo/video suffixes. Versioned the bridge URL and static modules as 1.3.1.
+- Added `docs/x-embed-check.html` using the production renderer without account, mute, relay or storage access. External requests required explicit submission.
+- Passed 295 Node tests, 103 content DOM checks, 31 X bridge/CSP checks and 8 diagnostic UI checks. The same X suite against 1.3.0 failed 16 of 31 checks.
+- A live, unadapted browser test hit `ERR_BLOCKED_BY_ADMINISTRATOR` before navigation. Real X rendering remained **unverified**. The release treated mock results separately in `docs/TEST_RESULTS.md`.
+- Kept `default.json`, persisted settings and account state unchanged.
 
-## 1.3.0 (2026-09-30)
+## 1.3.0 · 2026-09-30
 
-### 投稿本文・埋め込み
+### Post content and embeds
 
-- NIP-21のnote / nevent / npub / nprofile / naddrを解析し、既存の投稿・プロフィールカードで表示。naddrのkind・公開鍵・識別子に一致する最新版を照会し、専用のハッシュルートを追加。
-- **1投稿につき全種類合計で最大1件。** 本文で最初に出現する対応候補を採用。NIP-21候補は最初のURIだけで、2件目以降もクリック可能なリンクとして残す。候補が取得に失敗しても後続候補を連鎖取得しない。本文に候補がなければqタグの最初の引用を表示。
-- 埋め込み内のNostr参照・画像・X・YouTube・再リポストを展開しない。リポストの元投稿も1枠を消費。循環・破損・未取得・個別の例外で一覧全体を止めず、説明とリンクを残す。
-- HTTPS画像のJPEG/PNG/WebP/GIF/AVIF/APNG/BMP、URLクエリ、NIP-92 imetaのurl/m/dim/altに対応。拡張子なしでも本文URLと対応するMIMEがあれば表示。lazy loading、縦横比維持、幅100%・高さ520px上限、エラー時のリンク表示を追加。
-- X/Twitterのstatus URLはローカルの不透明オリジンsandbox内で公式widgetsを実行。親画面・設定・NIP-07へアクセスさせず、作成拒否・スクリプト失敗・CSP・タイムアウト時はリンクへ戻す。狭すぎる画面もリンク表示。
-- YouTubeのwatch / youtu.be / shortsを許可リストで判定し、youtube-nocookie.comのiframeをレスポンシブ表示。親に外部スクリプトを追加せず、プレイヤー通知の互換ハンドシェイクと期限で成功・失敗を判定する。公開IFrame JavaScript APIそのものではなく、実サービスのプロトコル変更時もリンクへ戻る。他の動画サイトはiframe化しない。
+- Parsed NIP-21 `note`, `nevent`, `npub`, `nprofile` and `naddr` references for existing post and profile cards. For `naddr`, the client queries the latest match by kind, public key and identifier. Added a dedicated hash route.
+- Allowed **one embed per post across all types**. The first supported candidate in the text wins. Only the first NIP-21 URI is eligible and later ones remain clickable links. Failed lookups trigger no chain of further requests. When the text has no candidates, the first `q` tag supplies the quote.
+- Suppressed expansion of Nostr references, images, X, YouTube and further reposts inside embeds. A repost’s original uses the slot. Cycles, malformed data, unavailable content and individual errors leave an explanation and a link while the list continues rendering.
+- Supported HTTPS JPEG, PNG, WebP, GIF, AVIF, APNG and BMP images, query strings, and NIP-92 `imeta` fields `url`, `m`, `dim` and `alt`. A matching MIME type allows a URL in the text without a file extension. Added lazy loading, aspect ratio preservation, maximum width of 100%, maximum height of 520 px and a link on error.
+- Used official widgets for X/Twitter status URLs in a local, opaque-origin sandbox isolated from the parent, settings and NIP-07. A refused creation, script failure, CSP block, timeout or narrow screen leaves a link.
+- Recognized allowlisted YouTube `watch`, `youtu.be` and `shorts` URLs and used a responsive `youtube-nocookie.com` iframe. The parent loads no external script. A compatible player-message handshake and deadline determine success. This integration does not use the public IFrame JavaScript API and falls back to a link if the service protocol changes. Other video sites remain links.
 
-### リポスト・引用・通信
+### Reposts, quotes and traffic
 
-- kind:6 / kind:16をフィードとプロフィール投稿の取得対象に追加。リポスト者を元投稿の上に表示。contentの元JSONはIDと署名も検証し、なりすましJSONを信用しない。空・破損の場合はe / aタグで取得し、kind / k指定も確認。
-- qタグを引用として明示し、旧形式のeタグが併記されても引用だけなら返信扱いにしない。本当の返信との併用は維持。
-- 画面と設定リレー範囲内で重複参照を共有。メモは最大512件、永続保存なし。同じ外部メディアは現在画面内で1回だけ初期化し、ほかはリンク。長文は約64,000文字・128リンクごとの置換式表示にしてDOMの自動増殖を抑える。
-- 画面遷移・要素削除でタイマー、Observerの監視対象、メッセージリスナー、プレイヤーを片付ける。選択外のリレーヒントへ自動接続しない。自動タイムライン取得なし、3ボタン・最大30件、プロフィール専用永続保存を維持。
-- default.json、既存ミュート規則、保存形式は変更しない。初期設定のhttps / nostr\:ミュートに合致した投稿は引き続き非表示になる。表示したい利用者は設定で該当パターンを削除し、画像表示を有効にする。
+- Added `kind:6` and `kind:16` to feed and profile reads. The reposting author appears above the original. The client verifies the ID and signature of original JSON in `content`. Empty or malformed content triggers an `e` or `a` tag lookup with kind and `k` checks.
+- Marked `q` tags as quotes. A quote alone no longer counts as a reply when accompanied by a legacy `e` tag. A genuine reply can still contain a quote.
+- Shared duplicate references within the current view and configured relay scope. Kept at most 512 entries in memory with no persistence. Each external media item initialized once per view and duplicates remained links. Long posts used replaceable sections of approximately 64,000 characters or 128 links to bound DOM growth.
+- Cleaned up timers, observer targets, message listeners and players on navigation or element removal. The client ignored relay hints outside the selection. Manual timelines, three controls, a 30-post cap and profile-only persistence remained in place.
+- Kept `default.json`, mute rules and storage formats. The default `https` and `nostr\:` patterns still hid matching posts. To see them, remove the relevant patterns in Settings and enable images.
 
-### 検証と配布
+### Verification and distribution
 
-Node **281件**、Chromium **275項目**（既存176 + 新規99）、localhost実WebSocket **9項目**が通過。新規70件の解析・取得試験と99項目のDOM試験、結果JSONを同梱。X sandboxの親DOM・NIP-07遮断は実ブラウザーで確認したが、外部サービス、CSPの本番適用、実拡張・公衆リレーは未検証。画面試験では外部画像・X widgets・YouTube通知を模擬する。詳細はdocs/TEST_RESULTS.md。
+Passed **281 Node tests**, **275 Chromium checks** (176 existing and 99 new) and **9 localhost WebSocket checks**. Included 70 new parsing and lookup tests, 99 DOM checks and JSON results. A real browser confirmed that the X sandbox isolated the parent DOM and NIP-07. The UI tests simulated external images, X widgets and YouTube notifications. External services, production CSP, real extensions and public relays remained unverified. See the [results](docs/history/1.3.0/TEST_RESULTS.md).
 
-JS/CSS/SharedWorkerの版を1.3.0に統一。全体を更新し、特に新規js/content/、js/ui/embeds.js、assets/embeds/を欠落させない。変更履歴はこのファイルへ集約。
+Synchronized JS, CSS and SharedWorker at 1.3.0. A complete update for this version required `js/content/`, `js/ui/embeds.js` and `assets/embeds/`. Consolidated release history in this file.
 
-## 1.2.3 (2026-09-29)
+## 1.2.3 · 2026-09-29
 
-### 原因の補足
+### Explanation of the earlier report
 
-直前に報告されたフォロワー欠落は、ユーザーの確認により、旧mynostr_profileと今回のクライアントで設定したリレーが異なっていたことが原因と判明した。このリリースは、その接続先の相違とは別に、1.2.2へ遅延・失敗・同時操作を注入して再現した問題を修正する。接続先と読み取りリレー数は変更しない。
+The user confirmed that the reported follower gap came from different relay settings in `mynostr_profile` and this client. Injecting delays, failures and concurrent actions into 1.2.2 reproduced separate issues fixed here. The configured endpoints and read relay count stayed unchanged.
 
-### アカウントと書き込み
+### Accounts and writes
 
-- ログイン・ログアウトの世代を管理し、遅れて返ったログインでログアウトや新しいログインを取り消さない。同じ鍵へ再ログインしても、古い署名待ち操作は無効にする。
-- 署名内容を操作開始時にコピーし、キュー待ち・拡張機能待ち・署名検証後にアカウントの一致を再確認する。フォロー・プロフィール・公開リレー編集の読み取り待ちにアカウントが変わった場合は、署名前に中止する。
-- フォロー、プロフィール、公開リレーの更新は、全設定リレーへの再確認を維持しながら、現在画面で受信済みの新しい署名付き状態も比較する。空・古い応答による巻き戻りを防ぐ。不正な最新プロフィールJSONは空オブジェクトへ変換せず、上書きを中止する。
-- プロフィール編集は実際に変更した項目だけを最新状態へ適用する。未編集項目・未知の項目を保持し、変更がない保存では署名しない。kind:0がまだないアカウントも初回作成できる。アカウント切替時は前のアカウントの編集画面を閉じる。
+- Tracked login and logout generations so a delayed login cannot undo a logout or newer login. Even logging in again with the same key invalidates earlier pending signature requests.
+- Copied the intended payload at the start and checked the account after waiting in the queue, after the extension responded and after signature verification. A change of account during a read for a follow, profile or public relay edit cancels the action before signing.
+- Rechecked follow lists, profiles and public relay lists against all configured relays and compared any newer signed state already received in the current view. Empty or stale responses cannot roll state back. Invalid latest profile JSON stops the write instead of becoming an empty object.
+- Applied only edited fields to the latest profile. Untouched and unknown fields survive. Saving without changes skips signing. Accounts without `kind:0` can create their first profile. Switching accounts closes the previous editor.
 
-### 下書き・送信・保存
+### Drafts, delivery and storage
 
-- 投稿中に書き始めた次の下書きを、先の投稿完了で消さない。画面・アカウントが変わった後に返る投稿結果を、新しい画面へ挿入しない。
-- 署名済みイベントを通信に渡す前にoutboxへ登録する。通信処理の例外でも同じイベントを再送できる状態を保つ。同時送信の保存更新を直列化し、一方の未達イベントを消さない。同じイベントの同時再送をまとめ、受理済みの応答を保持する。
-- outboxの保存失敗を通知し、保存できたとは表示しない。失敗した書き込みの新しいメモリ状態を古いディスク値で戻さず、通常時は別タブの削除を尊重する。Web Locks利用可能時はoutbox更新にもタブ間ロックを使う。実ブラウザーでのタブ間ロック統合試験は未実施。
-- プロフィール保存の容量不足時にも、そのタブでは選択済みの新しいレコードを保持する。永続保存の失敗は警告し、再起動後も保存されるとは扱わない。
+- Prevented completion of a send from clearing a new draft started while it was pending. A late result after navigation or account change stays out of the new view.
+- Registered signed events in the outbox before handing them to the transport, allowing the same event to be retried after a transport exception. Serialized concurrent storage updates to protect other pending events, combined simultaneous retries of the same event and retained acknowledgments.
+- Reported outbox persistence failures and kept newer in-memory state after a failed write when disk data was stale. Normal reads still honor deletions in another tab. Outbox updates use Web Locks across tabs when available. Browser integration of cross-tab locking remained untested.
+- Retained newer selected profiles in the current tab even when storage ran out. Persistence failures show a warning and the records may be lost on restart.
 
-### 取得・画面・通信
+### Reads, interface and transport
 
-- 投稿IDのまとめ読みを画面世代とリレー範囲で分離する。古い画面のキューを新画面で実行・保持しない。取得失敗を「存在しない投稿」と誤表示しない。
-- スレッドの本文・親情報を準備してから表示を置き換える。更新失敗で既存本文と返信下書きを消さない。
-- フォロワー更新で全探索経路が失敗した場合、以前の一覧と取得状態を維持する。古い相互関係から再構成できた一部の人だけへ縮めない。再試行は明示操作のみ。
-- 相対ハッシュリンクでのタブ移動も履歴へ記録し、戻る・進む・再読み込み後の戻るを修正する。遅れた古いWebSocketのcloseが新しい接続の要求を終了しないよう分離する。
-- 最新の置換可能イベントを直接確認する際の不正署名・不正形式を、正常な空リストとして確定しない。
-- SharedWorkerの送信例外・停止・応答復号エラーで待ち要求とタイマーを終了する。以降の明示操作はタブ内プールを使用できる。既に送信された可能性のあるイベントを自動再送しない。
-- 設定JSONの配列・真偽値・数値の型を検証する。不正なインポートで設定を置き換えない。旧設定の移行時に保存権限がなくても起動を中断せず、タブ内の設定と警告を表示する。
+- Separated batched post-ID reads by view generation and relay scope. The new screen neither runs nor retains the old queue. A failed lookup no longer reports a missing post.
+- Prepared thread content and parent details before replacing the visible thread. Failed refreshes preserve the existing post and reply draft.
+- Kept the previous follower list and read state when all refresh paths failed, avoiding a truncated list built only from older mutual relationships. Retries require explicit action.
+- Recorded relative hash tab changes in history and fixed Back, Forward and Back after reload. A late WebSocket close from an old connection no longer terminates requests on its replacement.
+- Prevented malformed data or invalid signatures from confirming an empty list during direct checks of the latest replaceable event.
+- Finished pending requests and cleared timers on SharedWorker send exceptions, worker termination or message decoding errors. Later actions can use the in-tab pool. Events that may already have been sent receive no automatic retry.
+- Validated array, boolean and number types in settings JSON. Invalid imports leave settings intact. Missing write permission during legacy migration allows startup with in-tab settings and a warning.
 
-### 維持する仕様
+### Compatibility
 
-`default.json`、ミュート判定、CSSは1.2.2とバイト単位で同一。自動取得なし、上下・最新の3ボタン、1操作で新たに表示する件数は最大30件、取得データの永続保存はkind:0プロフィールとそのNIP-05検証情報のみ、という仕様を維持する。設定・ログイン・下書き・outboxの保存キーと形式は変更しない。
+`default.json`, mute logic and CSS were byte-for-byte identical to 1.2.2. The client kept three manual controls, at most 30 newly visible posts per action and persistence of fetched data only for `kind:0` profiles and their NIP-05 checks. Settings, login, draft and outbox storage keys and formats stayed unchanged.
 
-### 検証と配置
+### Verification and installation
 
-Node 211件、Chromium 176項目（65 + 34 + 30 + 47）、ローカルの実WebSocket通信9項目が通過。ページングは追加2テスト内で各100通りの生成データを確認した。追加回帰47件を1.2.2で実行し、39件の失敗を確認した。画面の追加試験でも旧版で14項目が失敗する。これらは複数の確認項目を含み、不具合の個数を表す数字ではない。結果・生ログ・検証範囲は `docs/TEST_RESULTS.md`。
+Passed 211 Node tests, 176 Chromium checks (65 + 34 + 30 + 47) and 9 local WebSocket checks. Each of two extra pagination tests used 100 generated cases. Of the 47 new regression tests, 39 failed on 1.2.2. Fourteen extra UI checks also failed there. These counts include multiple assertions and do not measure distinct defects. See the [results, raw logs and scope](docs/history/1.2.3/TEST_RESULTS.md).
 
-公衆リレー、実アカウント、実NIP-07拡張、実IndexedDB・SharedWorkerを含むブラウザー統合は未検証。ネイティブのブラウザー試験は、この実行環境のURLアクセス制限により開始できず、合格に数えていない。全状態の網羅率100%や、全Nostrで欠落がないことを保証するものではない。
+Public relays, real accounts, actual NIP-07 extensions and browser integration with native IndexedDB and SharedWorker remained unverified. URL restrictions prevented the native browser test from starting, so it was excluded from the pass count. The tests do not establish complete state coverage or complete retrieval across Nostr.
 
-全体ZIPの `mikeryan/` 内をまとめて更新する。JS参照・入口・SharedWorkerの版を1.2.3へ統一した。独自の `default.json` は保持し、古いタブを閉じて強制再読み込みする。サイトデータの削除は不要。更新履歴はこの `CHANGELOG.md` だけに追記し、UPDATEファイルは追加していない。
+Replace the entire contents of `mikeryan/` from the full ZIP for this version. Entry point, JS references and SharedWorker all use 1.2.3. Keep a customized `default.json`, close old tabs and force a reload. No site data reset is needed. This file is the sole release history and no UPDATE file was added.
 
-## 1.2.2 (2026-09-29)
+## 1.2.2 · 2026-09-29
 
-### フォロワー欠落・相互表示の再修正
+### Further fixes for missing followers and mutual status
 
-1.2.1ではフォロワー欠落と相互表示の問題が残っていた。今回、旧版で失敗する4つの具体的な回帰テストを先に作成し、以下の経路を修正した。以前の「欠落防止」の記載は全リレー・実アカウントでの完全性を意味しない。
+Version 1.2.1 still missed some followers and mutual indicators. Four concrete regression tests failed on the old version before these fixes. Earlier claims about preventing gaps never established complete coverage across all relays or real accounts.
 
-- 逆引き候補の署名付きkind:3を捨てて直接照会だけで判定していた処理を修正。候補検索・直接照会・現在画面で確認済みのイベントを比較し、作成時刻と同時刻のID順で最新状態を選ぶ。空・古い応答で新しいフォローを消さず、より新しい署名付き解除では正しく除外する。
-- 複数著者のkind:3照会が全件空の場合にも、不足著者を一度ずつ単独照会する。一つの空応答から全員を非フォローと推定しない。プロフィール用の空応答最適化とは分離する。
-- フォロー状態を「肯定・否定・未確認」に分離。個人単位で照会を集約し、一人の照会失敗で全員の行・相互バッジを失わせない。署名付きフォロー証拠のある人は警告を付けて保持し、証拠のない候補も永久除外せず明示再確認を可能にする。
-- フォロワーの候補検索をリレー別の独立カーソルへ変更。失敗したリレーの位置を進めず、健康なリレーで確認できた人物は表示する。境界確認中の失敗でも先に取得したイベントをpartialへ引き継ぐ。
-- 本人のフォロー先を最大30人ずつ直接確認し、逆引き索引で漏れた相互フォローを補う。表示待ちの候補を公開鍵で重複排除し、1操作で新たに表示する人数は最大30人とする。表示待ちの間に新しい解除が確認された人物も除外する。
-- 本人だけでなく相手のkind:3更新でも既存の相互バッジを再描画する。相互関係の証拠がない場合は「相互未確認」と表示する。
-- 未確認候補の再試行は「未確認の候補を再確認」。再試行で別ページへ飛ばず、30人ずつ未確認状態を確認する。保存済みプロフィールの強制更新方針、ミュート判定、default.json、選択済み読み取りリレー、公開リレー編集・署名・保存形式は変更しない。新たなリレー接続先・自動取得・リスト永続キャッシュは追加しない。
+- Stopped discarding the signed `kind:3` event from a reverse lookup. The client compares candidate results, direct queries and events already confirmed in the view, choosing the latest by creation time with ID as the tie-breaker. Empty or stale results cannot erase a newer follow. A newer signed unfollow excludes the candidate.
+- Retried each missing author individually once even when a multi-author `kind:3` query returned nothing. A single empty response no longer classifies everyone as a non-follower. The profile optimization for empty results remains independent.
+- Distinguished confirmed follows, confirmed non-follows and unknown status. Combined queries per person so one failure cannot remove everyone’s rows or mutual badges. People with signed follow evidence remain visible with a warning. Candidates without evidence can be rechecked explicitly.
+- Gave each relay an independent follower-candidate cursor. Failed relays keep their position and healthy relays’ results remain visible. If a boundary check fails, earlier events carry over to `partial`.
+- Checked up to 30 accounts followed by the profile owner directly to recover mutual follows missing from the reverse index. Deduplicated waiting candidates by public key, capped newly displayed people at 30 per action and excluded anyone with a newer confirmed unfollow while waiting.
+- Refreshed existing mutual badges when either person’s `kind:3` changed. Rows without sufficient evidence show `相互未確認`.
+- Added `未確認の候補を再確認` to retry unknown candidates 30 at a time without jumping pages. Kept the explicit profile refresh policy, mute rules, `default.json`, selected read relays, public relay editing, signing and storage formats. Added no endpoints, automatic reads or persistent list cache.
 
-### 配置
+### Installation
 
-全体ZIPの `mikeryan/` 内をまとめて更新する。新規 `js/social/followers.js` を必ず含める。入口・JS・CSS・SharedWorkerの参照を1.2.2へ統一した。独自の `default.json` は保持し、更新後は強制再読み込みする。サイトデータの削除は不要。UPDATEファイルは追加していない。
+Replace the entire contents of `mikeryan/` from the full ZIP for this version, including the new `js/social/followers.js`. The entry point, JS, CSS and SharedWorker references use 1.2.2. Preserve any custom `default.json` and force a reload without clearing site data. No UPDATE file was added.
 
-### 検証と限界
+### Verification and limits
 
-Node 162件通過（今回の関係・フォロワー回帰29件を含む）。Chromiumは保存・既存動作65項目、欠落回帰34項目、今回の相互表示・通信条件30項目、合計129項目通過。旧版で4件失敗する生ログと、現行版の結果を `docs/TEST_RESULTS.md` から確認できる。
+Passed 162 Node tests, including 29 new relationship and follower regressions, and 129 Chromium checks covering persistence and existing behavior (65), missing data (34), mutual status and traffic (30). See the [four failures on 1.2.1](docs/history/1.3.0/relationships-before.tap) and the [archived results confirming the 1.2.2 baseline](docs/history/1.2.3/TEST_RESULTS.md).
 
-画面試験は署名済み公開テストフィクスチャと模擬WebSocketを使う。保存試験は `MIKERYAN_TEST_FAST=1` で要求間隔を無効化し、実際の間隔・拒否時の制御はNode試験で別途検証した。公衆リレー・ユーザーの実アカウント・実NIP-07拡張・実配信環境との照合は未実施。設定中の読み取りリレーで入手できないイベントや、検出できない索引欠落を全Nostrから回収する保証はしない。照会は設定中のリレーだけを使い、今回の回復確認に伴うREQ増加を旧版の通信削減率と混同しない。
+Browser checks used signed public test fixtures and simulated WebSockets. Persistence tests disabled pacing with `MIKERYAN_TEST_FAST=1`. Separate Node tests checked actual spacing and refusal handling. No comparison used public relays, the user’s account, a real NIP-07 extension or production hosting. Queries use only configured relays. Missing events and undetectable gaps in their indexes may remain unrecoverable. The extra REQs for recovery checks change the basis for earlier traffic savings.
 
-## 1.2.1 (2026-09-29)
+## 1.2.1 · 2026-09-29
 
-### 修正
+### Fixes
 
-- 投稿・通知・フォロワー候補をリレー別／フィルタ別に取得し、合算件数による誤った終端・飽和判定を修正。少件数応答の古い側を確認し、読み取り済みの共通境界だけを採用する。見つかった同秒上限を飛ばさず、上下の探索状態を次の手動操作へ引き継ぐ。
-- 非空の部分応答でも、失敗した「最新」で既存一覧を消したり取得位置を進めたりしない。表示準備の失敗時はページ状態を戻す。プロフィール取得の失敗を、既存の表示条件で隠してよいユーザーと誤認しない。
-- フォロー・公開ミュートのユーザー行を、名前と相互フォローの取得より先に表示する。補助情報の失敗でユーザーを省略せず、未確認表示と再取得ボタンを追加する。保存済みプロフィールの強制更新方針は変更しない。
-- フォロワーの最新フォロー状態を確認できなかった場合、同じ候補ページを保留して再確認する。再試行で次のページへ飛ぶ問題を修正。解除済みの古い候補は引き続き最新kind:3で除外する。
-- 最新プロフィール・フォロー・公開ミュート・公開リレーの複数ユーザー取得を整備。リレーが複数条件を一部しか処理しない場合は不足者だけを単独条件で確認する。再試行段数と要求間隔を制限し、拒否後の自動ループは作らない。
-- 大きい公開リストを一般投稿の256KiB制限で捨てないよう、kind:3 / 10000 / 10002の上限を4MiB・50,000タグ、受信フレームを8MiBとする。通常投稿の上限は変更しない。超過は空リストではなく取得失敗として表示する。
-- 署名検証中の例外でもREQを確実に終了し、未完了と成功を区別する。一覧の更新・次ページ処理の競合を抑止し、処理中の状態を表示する。
-- ミュート判定・default.json・読み取りリレー数・接続先・ログイン／設定／下書き／保存形式は変更しない。自動取得なし、1操作最大30件、プロフィールのみ永続保存を維持する。
+- Fetched posts, notifications and follower candidates per relay and filter to avoid false end-of-history and saturation decisions from combined counts. Checked the older side of short responses and advanced only through the shared covered boundary. A detected same-second cap no longer causes a skip. Both directions resume their search on the next manual action.
+- Preserved the list and cursor after a failed Latest even if some data arrived. Failed display preparation restores page state. Profile lookup failure no longer counts as a reason to hide an author under display rules.
+- Showed follow and public mute rows before names and mutual status arrived. Supplementary lookup failures keep the rows with an unknown indicator and a retry control. The explicit refresh policy for saved profiles stayed unchanged.
+- Kept the current candidate page pending when the latest follow state could not be confirmed. Retrying no longer skips ahead. The latest `kind:3` still excludes candidates who have unfollowed.
+- Improved multi-author reads of current profiles, follows, public mutes and public relay lists. When relays process only some filters, individual lookups target missing authors. Retry depth and pacing are bounded, with no automatic loop after refusal.
+- Raised limits for `kind:3`, `10000` and `10002` to 4 MiB and 50,000 tags, with 8 MiB incoming frames. Ordinary posts retain the 256 KiB cap. Oversized public lists now report a read failure instead of appearing empty.
+- Finished REQs even when signature verification raised an exception. Distinguished incomplete and successful reads, prevented races between refresh and pagination and displayed progress.
+- Preserved mute behavior, `default.json`, relay count and endpoints, login, settings, drafts and storage formats. Reads remained manual with a 30-item cap and profile-only persistence.
 
-### 更新と履歴の統合
+### Update and release history
 
-全体ZIPの `mikeryan/` 内を既存プロジェクトの同じ位置へ配置する。新規 `js/network/page.js` を含め、依存JS・入口CSS・SharedWorkerを1.2.1でそろえる。独自の `default.json` は保護する。更新後は強制再読み込みし、サイトデータは消去しない。
+Place the contents of `mikeryan/` from this version’s full ZIP at the same project path. Include the new `js/network/page.js` and update dependent JS, entry CSS and SharedWorker together to 1.2.1. Preserve a custom `default.json`. Force a reload without clearing site data.
 
-既存の `UPDATE-1.1.0.txt`、`UPDATE-1.1.1.txt`、`UPDATE-1.1.1-files.json`、`UPDATE-1.2.0.txt`、`UPDATE-1.2.0-files.json` を配布物から削除し、更新履歴と移行上の注意はこのファイルへ統合した。上書き配置だけでは旧UPDATEファイルは削除されないため、既存リポジトリに残っている場合は上記5ファイルを削除する。新しいUPDATEファイル・変更ファイル一覧マニフェストは作らない。
+Consolidated release history and migration notes here. Removed `UPDATE-1.1.0.txt`, `UPDATE-1.1.1.txt`, `UPDATE-1.1.1-files.json`, `UPDATE-1.2.0.txt` and `UPDATE-1.2.0-files.json` from the distribution. An overlay leaves old files behind, so remove those five if still present. No new UPDATE files or changed-file manifests are needed.
 
-### 検証
+### Verification
 
-Node 133件（今回の欠落回帰21件を含む）、Chromium画面65項目＋欠落回帰33項目。実行範囲・生ログ・未検証の境界は `docs/TEST_RESULTS.md`。公衆リレー・実アカウント・実NIP-07拡張・本番配信での完全性は保証しない。通信比較表は1.2.0の過去計測として区別する。
+The recorded run covered 133 Node tests, including 21 new missing-data regressions, and 65 Chromium UI checks plus 33 missing-data checks. The release recorded scope, logs and limitations in `docs/TEST_RESULTS.md`. Completeness remained unverified on public relays, real accounts, live NIP-07 extensions and production hosting. The traffic comparison table described earlier measurements from 1.2.0.
 
-## 1.2.0 (2026-09-24)
+## 1.2.0 · 2026-09-24
 
-更新時は新規 `js/profiles/cache.js`、`relay-list.js`、`relays-view.js` を含めて配置する。1.1.1以前のメモリ上のプロフィールは移せず、この版で初めて取得した人から永続保存が始まる。公開リレーの編集と接続先設定は別であり、サイトデータの消去は不要。旧1.1.1計測は `docs/history/1.1.1/` に保存。
+Include the new `js/profiles/cache.js`, `relay-list.js` and `relays-view.js` when updating. In-memory profiles from 1.1.1 and earlier cannot migrate. Persistence begins with the first read of each person in this version. Editing a public relay list leaves connection settings alone. Site data can stay in place. Earlier 1.1.1 measurements are under `docs/history/1.1.1/`.
 
-- プロフィールkind:0とそのNIP-05検証結果だけを専用ストアへ永続保存。IndexedDBを優先し、利用不能時はlocalStorageへ切替。
-- TTL・背景更新なし。プロフィールの明示更新まで保存内容を使い、全表示箇所・再起動・ログアウト・リレー設定変更後にも再利用。
-- ページアクセス・ログイン時の投稿／リスト自動取得を停止。全ページで明示ボタンから取得。3ボタン・30件・現在位置基準は保持。
-- 自分のNIP-65公開リレーの追加／削除と用途指定を追加。最新読み取り後の差分更新、未知タグ・他のURLを保持。接続先設定は非変更。
-- 取得済みリストと投稿は永続保存せず、画面遷移時の自分のリストも消去。設定・ログイン・下書き・未達送信は従来どおり。
-- 単体112件、現在仕様の画面65項目、1.1.1との再起動を含む4条件の通信比較を追加。実IndexedDB/SharedWorker等の未検証境界を明記。
-- 全JS/CSS/SharedWorkerを1.2.0へ更新。旧リリースの計測はdocs/historyへ移動。
+- Persisted only `kind:0` profiles and associated NIP-05 results in a dedicated store, preferring IndexedDB with localStorage as a fallback.
+- Reused profiles until an explicit refresh, across all displays, restarts, logouts and relay configuration changes. No TTL or background update.
+- Stopped automatic post and list reads on page visits and login. All pages use explicit controls. Retained three buttons, a 30-item limit and viewport-based navigation.
+- Added editing of the account’s NIP-65 public relay list, including addition, deletion and usage flags. Changes apply to freshly read state, preserving unknown tags and other URLs without changing connection targets.
+- Kept fetched lists and posts out of persistent storage and cleared the account’s lists on navigation. Retained settings, login, drafts and pending sends.
+- Added 112 unit tests, 65 UI checks for this behavior and a four-condition traffic comparison against 1.1.1 including restart. Documented coverage limits for native IndexedDB, SharedWorker and other integrations.
+- Updated JS, CSS and SharedWorker to 1.2.0 and moved earlier measurements to `docs/history/`.
 
-以下は当時の仕様の記録で、現在版の保存方針ではありません。
+The entries below describe storage behavior at the time of each release.
 
-## 1.1.1 (2026-09-24)
+## 1.1.1 · 2026-09-24
 
-更新時の新規必須モジュールは `js/network/profile-batch.js`。全体版は新規配置可能、当時の差分ZIP単体では起動しない。独自のdefault.jsonとログイン・設定・下書きを保持し、関連モジュールを一括配置する。
+The update requires `js/network/profile-batch.js`. The full package supports a new installation. The original changes-only ZIP cannot run alone. Deploy the related modules together and keep custom `default.json`, login, settings and drafts.
 
-- Replace per-author kind-0 filters with bounded authors-list batches and share the REQ with page-scoped own reactions.
-- Share the repository's pending metadata work across feed/profile/list paths; query only unknown authors.
-- Retain successful, valid profiles in tab memory only. Reload/logout/account changes clear reuse; changed relay scope, explicit refresh and read-before-write bypass it. No fetched data is persisted.
-- Repair missing profiles on the affected relay only, once, without resending reactions or already returned authors. Stop after refusal/timeout; no retry loop or negative-result caching.
-- Keep the three viewport-anchored 30-post buttons and all existing UI/removal choices unchanged.
-- Keep each post/like read fresh; preserve full latest-state verification before profile/follow writes.
-- Add signed 30-author wire-count benchmarks against the unchanged 1.1.0 source and failure/scope/refresh regressions. See docs/TEST_RESULTS.md and docs/TRAFFIC.md for measured results and unverified integration boundaries.
-- Version all JS module imports, entry CSS and SharedWorker as 1.1.1; storage/default settings stay unchanged.
+- Replaced per-author kind-0 filters with bounded author-list batches and shared the REQ with page-scoped own reactions.
+- Shared the repository’s pending metadata work across feed, profile and list views. Queried only unknown authors.
+- Retained valid profiles in tab memory only. Reload, logout and account changes cleared reuse. A change of relay scope, an explicit refresh or a read before a write bypassed reuse. Fetched data did not persist.
+- Recovered missing profiles only on the affected relay, once, without resending reactions or authors already returned. A refusal or timeout stopped recovery. There was no retry loop or caching of negative results.
+- Kept the three viewport-anchored 30-post buttons and other interface choices unchanged.
+- Read posts and likes afresh and kept full latest-state checks before profile or follow writes.
+- Added signed 30-author network benchmarks against unchanged 1.1.0 sources and failure, scope and refresh regressions. See the [results](docs/history/1.1.1/TEST_RESULTS.md) and [traffic measurements](docs/history/1.1.1/TRAFFIC.md) for coverage limits.
+- Versioned all JS module imports, entry CSS and SharedWorker as 1.1.1. Storage and defaults stayed unchanged.
 
-## 1.1.0 (2026-09-24)
+## 1.1.0 · 2026-09-24
 
-1.0系のIndexedDBは使用も自動削除もしない。旧DBに未完了送信が残る場合は旧版で処理してから更新する。1.1系以降の未完了送信はlocalStorageで管理。HTMLが古い場合は強制再読み込みし、サイトデータは消去しない。
+Version 1.1.0 left the 1.0.x IndexedDB database unused and intact. Process any pending sends there with the old version before updating. Starting with 1.1, pending sends use localStorage. If the HTML is stale, force a reload without clearing site data.
 
-- Restore the three manual controls: 下に読み込む, 上に読み込む, 最新を読み込む.
-- Use actual visible post anchors; reflect at most 30 posts per action.
-- Keep controls sticky on desktop/mobile and preserve reading position on insertion.
-- Bound nearest-newer searches and retain only scalar continuation cursors.
-- Remove fetched-data/response caches, IndexedDB access, old timeline controls, and the right-side network card.
-- Fetch only the selected page, batch names and own reactions, share active connections and concurrent identical requests, and close finite subscriptions at EOSE.
-- Keep public-key login, settings, drafts, and authored pending sends.
-- Remove duplicate refresh requests and version all JS imports/CSS/SharedWorker.
-- Add viewport/no-cache browser regressions. See docs/TEST_RESULTS.md for executed tests and limitations.
+- Restored the manual controls `下に読み込む`, `上に読み込む` and `最新を読み込む`.
+- Used actual visible post anchors and showed at most 30 posts per action.
+- Kept controls sticky on desktop and mobile and preserved reading position on insertion.
+- Bounded nearest-newer searches and retained only scalar continuation cursors.
+- Removed fetched-data and response caches, IndexedDB access, old timeline controls and the right-side network card.
+- Fetched only the selected page, batched names and own reactions, shared active connections and concurrent identical requests, and closed finite subscriptions at EOSE.
+- Kept public-key login, settings, drafts and authored pending sends.
+- Removed duplicate refresh requests and versioned all JS imports, CSS and SharedWorker.
+- Added viewport and no-cache browser regressions. See `docs/TEST_RESULTS.md` at `88ec5b5` for executed tests and limitations.
 
-Earlier entries below describe their historical releases, not the current cache/UI behavior.
-
-## 1.0.1 (2026-09-24)
+## 1.0.1 · 2026-09-24
 
 ### Profile editor
 
-- Fix the profile button failing before the dialog opens: `textarea.type` is
-  read-only, and assigning to it throws in an ES module. Only `input` elements
-  now receive a `type` property.
-- Move the editor into `js/profiles/editor.js`. Keep the existing export from
-  `profiles/view.js` and wrap the opening action in the normal error handler.
-- Submit through the form handler, including Enter in a single-line field.
-  Do not use `method="dialog"`, which can dismiss a form without saving it.
-- Show rejected or failed saves inside the modal, preserve the entered values,
-  and allow retrying. Disable duplicate submissions and dismissal during a save.
-- Retain existing profile fields, signing and relay publication behavior.
-  Opening the editor performs no additional relay query.
+- Fixed the profile button failing before the dialog opened. Assigning to read-only `textarea.type` throws in an ES module. Only `input` elements now receive a `type` property.
+- Moved the editor into `js/profiles/editor.js`, kept the existing export from `profiles/view.js` and wrapped the opening action in the normal error handler.
+- Submitted through the form handler, including Enter in a single-line field. Avoided `method="dialog"`, which can dismiss a form without saving it.
+- Showed rejected or failed saves inside the modal, preserved the entered values and allowed retries. Disabled duplicate submissions and dismissal during a save.
+- Retained existing profile fields, signing and relay publication behavior. Opening the editor performed no additional relay query.
 
 ### Interface
 
-- Remove the header slogan, the promotional sidebar card and footer slogan.
-- Use a single-line header and the functional heading "通信状況".
-- Remove promotional headings from the documentation and use a plain login prompt.
-- Keep search, relay counters, settings, navigation and help links.
+- Removed the header slogan, promotional sidebar card and footer slogan.
+- Used a single-line header and the functional heading `通信状況`.
+- Removed promotional headings from the documentation and used a plain login prompt.
+- Kept search, relay counters, settings, navigation and help links.
 
 ### Tests
 
-- Correct the offline browser harness to preserve ES-module strict behavior.
-  Its old non-strict transformation silently ignored the invalid property write,
-  which is why the 1.0.0 profile-edit test did not catch this defect.
-- Add `tests/browser_profile.py`: native ES modules loaded through local Blob
-  URLs, native browser form controls and the actual ProfileView button. Only
-  module/asset URLs and repository/social services are adapted for the test.
-- Re-run 52 Node unit tests, 24 strict-mode offline browser checks and 14 native
-  module/profile regression checks. All pass in Chromium.
-- Real extensions, public relay acceptance, Firefox and production hosting remain
-  unverified. No real account was accessed and no public event was published.
+- Corrected the offline browser harness to preserve ES-module strict behavior. Its old non-strict transformation silently ignored the invalid property write, which is why the 1.0.0 profile-edit test missed this defect.
+- Added `tests/browser_profile.py` using native ES modules loaded through local Blob URLs, native browser form controls and the actual ProfileView button. Only module and asset URLs and repository and social services were adapted for the test.
+- Re-ran 52 Node unit tests, 24 strict-mode offline browser checks and 14 native module/profile regression checks. All passed, with Chromium used for the browser tests.
+- Real extensions, public relay acceptance, Firefox and production hosting remained unverified. No real account was accessed and no public event was published.
 
 ### Updating
 
-Copy the contents of `mikeryan/` over the existing project and redeploy.
-The changes-only archive contains changed/new files with the same directory
-layout. It is not a standalone application. Neither archive deletes files.
+Copy the contents of `mikeryan/` over the existing project and redeploy. The changes-only archive for this version contained changed and new files with the same directory layout and required an existing installation. Neither archive deleted files.
 
-The new `js/profiles/editor.js` must be deployed together with `view.js`.
-`default.json`, relay settings, storage key prefixes and the login persistence
-format are unchanged. Preserve any deployment-specific changes to `default.json`.
-After deployment, reload the page without using the old cached scripts. Browser
-storage does not need to be cleared.
+Deploy the new `js/profiles/editor.js` together with `view.js`. The `default.json` file, relay settings, storage key prefixes and login persistence format were unchanged. Preserve deployment-specific changes to `default.json`. After deployment, reload without using old cached scripts. Browser storage can stay intact.
+
+## 1.0.0 · 2026-09-24
+
+Reconstructed from the initial source, README and test report at `24396a0` and the follow-up commit `10275ba`.
+
+- Combined `mynostr` and `mynostr_profile` into one static GitHub Pages client. The initial site offered Global and Home timelines, notifications, posts, threads, replies, likes, profiles, follow lists, public mutes and relay lists.
+- Supported anonymous reads and NIP-07 signing, public-key login restoration, local drafts and manual retries of pending signed events. Incoming events underwent ID and signature checks.
+- Shared relay connections across tabs where SharedWorker was available. Batched profile lookups and cached fetched posts, pages, profiles, lists and NIP-05 checks.
+- Migrated eligible same-origin legacy settings and public keys while keeping the old keys in place. Paths had separate storage namespaces.
+- The original report recorded 52 Node tests and 24 offline Chromium checks passing with fixtures and adapters. Native browser integration, real extensions, public relays and live Pages deployment remained unverified. See 1.0.1 for the original profile editor test limitation.
+- The first commit included an optional Pages workflow for `dist/`. Commit `10275ba` removed `.github/workflows/pages.yml` on the same day without changing the application version.

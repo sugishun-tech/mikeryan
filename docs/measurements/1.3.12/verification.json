@@ -1,0 +1,38 @@
+{
+  "node": "v24.24.0",
+  "fixture": "tests/fixtures/traffic.json",
+  "eventsPerRound": 220,
+  "rounds": 7,
+  "conditions": "Each event is fully reverified in every round. Alternating versions in one Node process; no network or retained event-verification results. This measures local CPU/WebCrypto cost, not page loading or public-relay latency.",
+  "runs": [
+    {
+      "version": "1.3.11",
+      "milliseconds": [
+        344.74529800000005,
+        315.02717299999995,
+        370.186097,
+        338.94549800000004,
+        274.7707869999999,
+        331.67931799999997,
+        246.8165429999999
+      ],
+      "medianMs": 331.67931799999997,
+      "eventsPerSecond": 663.2912818519484
+    },
+    {
+      "version": "1.3.12",
+      "milliseconds": [
+        274.462712,
+        272.46112700000015,
+        335.580244,
+        248.500587,
+        262.9944660000001,
+        266.2707790000004,
+        227.51731000000018
+      ],
+      "medianMs": 266.2707790000004,
+      "eventsPerSecond": 826.2265984507435
+    }
+  ],
+  "medianTimeReductionPercent": 19.720415307896754
+}

@@ -1,46 +1,40 @@
-# 検証結果 · 舞久雷庵 1.3.5
+# Test results for 舞久雷庵 1.3.5
 
-実行日: 2026-11-11。添付1.3.4に、通知で受信したいいね・リアクションだけへいいねを返す機能を追加した。
+On 2026-11-11 the supplied 1.3.4 gained the ability to like a received like or reaction in Notifications only.
 
-## 実行結果
+## Results
 
-| 検査 | 結果 |
+| Check | Result |
 | --- | --- |
-| Nodeテスト全体 | 387件合格、失敗0、スキップ0。`unit-tests.tap`に保存 |
-| 通知リアクション専用の送信・永続化テスト | 上記のうち33件合格 |
-| 投稿操作・通知UI・設定再送のDOMテスト | 上記のうち8件合格 |
-| 構文・相対参照・入口アセット検査 | `npm run check`成功、39モジュール |
-| 配布用静的サイトの生成 | `npm run build`成功 |
-| 追加Pythonテスト・fixture生成スクリプト | 構文検証成功 |
-| 差分の空白エラー検査 | `git diff --check`成功 |
-| 実ブラウザー試験 | Chromiumの起動制限により未実行。合格数に含めない |
+| Node suite | 387 passed, 0 failed, 0 skipped in `unit-tests.tap` |
+| Notification reply delivery and persistence | 33 of the above passes |
+| DOM checks for post controls, notifications and Settings retries | 8 of the above passes |
+| Syntax, relative references and entry assets | `npm run check` passed for 39 modules |
+| Static site generation | `npm run build` passed |
+| Added Python suite and fixture generator | Syntax passed |
+| Whitespace | `git diff --check` passed |
+| Browser tests | Chromium launch blocked, excluded from passes |
 
-Node.js v24.22.1。通常の `npm test` はNodeだけで実行できる。署名テストには公開の決定論的テスト鍵による117件の事前署名fixtureを使い、実際のSession・BIP-340署名検証・Storage・Socialを通す。ブラウザーテストと任意のfixture再生成だけにPythonの追加ライブラリーが必要になる。
+The run used Node.js v24.22.1. The standard `npm test` suite required only Node. The signing tests exercised Session, BIP-340 verification, Storage and Social with 117 fixtures signed in advance using public deterministic test keys. Additional Python libraries were needed only for browser tests and optional fixture regeneration.
 
-## 今回の回帰検証
+## Regressions checked
 
-- ハートは通知一覧の最上位にある他者のkind:7だけに表示する。最後のpタグが自分、最後のeタグが有効なイベントIDであることを確認する。
-- 通常投稿・返信・リポスト・埋め込み・スレッドにはハートを表示しない。
-- 送信前に受信リアクションの署名を検証し、その直接の対象イベントが本当に自分のイベントか確認する。自分をpタグに書いただけの偽の宛先指定では送信しない。
-- 送信はNIP-25のkind:7、content:"+"。eタグは受信リアクション自身、pタグはその作者、kタグは"7"。元投稿のタグを継承しない。
-- 受信したいいね、空文字、絵文字、カスタム絵文字のリアクションにいいねを返せる。既存のいいねはcontentが"+"または空文字の場合だけ認識する。
-- 自分の既存イベントの最後のeタグを検査し、祖先タグの一致だけで既送信にしない。
-- 連打・同一アカウントの複数タブ・再読み込みで新しい重複イベントを作らない。
-- 自分の既存いいねの照合は全設定リレーに行う。不完全応答や100件上限に達した結果を「未送信」とみなさない。
-- 一度確認した署名済みのいいねを後続の空応答で未送信へ戻さない。
-- 受理確認後はハートを赤くし、押下済み・操作不可にする。結果未確認は赤にせず、設定画面からの再送を案内する。
-- 署名済みイベントと送信対象の証跡を送信前に永続保存する。保存・読み出しの失敗、台帳破損、Web Locks未対応、アカウント変更では送信を止める。
-- 保存失敗したタブの古い台帳で、別タブの新しい送信記録を上書きしない。
-- ACK喪失・部分受理・汎用outboxの期限切れでも、専用台帳の同一署名イベントを復元する。再送では新規署名せず、未達のリレーだけに送る。
-- 設定の再送操作は専用台帳のイベントだけを専用経路へ渡す。従来の任意kind:7送信はpublish・sendSigned・retryで引き続き拒否する。
-- 通知以外の表示にはいいね照合の追加問い合わせを入れない。表示・通知受信だけで署名や送信を行わない。
+- A heart appears only on another author's top-level kind:7 notification with the account in its last p tag and a valid event ID in its last e tag. Ordinary posts, replies, reposts, embeds and threads have no heart.
+- The client verifies the received reaction's signature and the account's ownership of its direct target before sending. A p tag naming the account alone cannot authorize a reply.
+- The NIP-25 reply has kind:7 and `content:"+"`. Its e tag names the received reaction, its p tag names that author and its k tag contains `"7"`. It inherits no original-post tags.
+- A reader can like incoming likes, empty-content reactions, emoji and custom emoji. Existing likes count only when content is `"+"` or empty. An ancestor tag alone cannot match the last e tag of the user's own reaction.
+- Repeated clicks, concurrent tabs of the same account and reloads create no duplicate events in the tested cases.
+- All configured relays are checked for existing likes. Incomplete responses or a result reaching 100 events cannot establish absence. Later empty results cannot erase a confirmed signed like.
+- After acceptance the heart turns red, pressed and disabled. A pending result leaves it unconfirmed and directs the reader to retry in Settings.
+- Signed event and target evidence persist before delivery. Read or write failure, ledger corruption, unavailable Web Locks or an account change stop sending. A stale ledger in a tab that failed to save cannot overwrite a newer receipt from another tab.
+- A lost ACK, partial acceptance or expiry of the ordinary outbox leaves the original signed event recoverable in the dedicated ledger. A retry reuses it for unresolved relays only.
+- Settings passes only ledger events to the dedicated retry path. Generic `publish`, `sendSigned` and `retry` still reject arbitrary kind:7 events.
+- Other views do not add like lookups. Rendering or receiving a notification alone triggers no signing or sending.
 
-## 検証の限界
+## Limits
 
-UI検証は限定的なDOMフィクスチャを使う。実ブラウザーのレイアウト、ネイティブなstorageイベント・Web Locks、実際の拡張機能、公開リレー、GitHub Pages上の動作を確認したものではない。
+The UI tests used narrow DOM fixtures. Browser layout, native storage events and Web Locks, a real extension, public relays and GitHub Pages remained unverified. The supplied `tests/browser_reaction_replies.py` requires a working Chromium launch. This environment reported `socket() failed: Operation not permitted`. No real account or public relay received a post.
 
-実ブラウザー試験用の `tests/browser_reaction_replies.py` を同梱した。この実行環境ではChromiumの起動時に `socket() failed: Operation not permitted` が発生するため、起動可能な環境での実行が必要になる。実ユーザーのアカウントや公開リレーへの送信は行っていない。
+NIP-25 imposes no uniqueness constraint per target. Persistent local records, browser Web Locks and configured-relay lookups reduce duplicates, but other devices or clients can race and relays can omit history.
 
-NIP-25は対象ごとの一意性を規定していない。別端末・別クライアントでの同時送信や、リレーによる過去イベントの欠落を完全に解消する仕組みではない。同じクライアントの永続送信記録、同じブラウザーのWeb Locks、設定リレーの事前照合で重複を抑える。
-
-旧1.3.4の検証結果とテストログは `history/1.3.4/` に保存した。過去版のブラウザー試験結果は今回の合格数に含めない。
+The previous report and logs remain under `docs/history/1.3.4/`. The totals exclude older browser results.

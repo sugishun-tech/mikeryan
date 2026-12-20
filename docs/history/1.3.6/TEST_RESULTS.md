@@ -1,80 +1,74 @@
-# 検証結果 · 舞久雷庵 1.3.6
+# Test results for 舞久雷庵 1.3.6
 
-実行日: 2026-11-30（日本時間）。添付の1.3.5を基準に修正した。
+The 2026-11-30 run (Japan time) compared the supplied 1.3.5 with 1.3.6.
 
-## 実行結果
+## Results
 
-| 検査 | 結果 |
+| Check | Result |
 | --- | --- |
-| Nodeの全テスト | 460件成功、失敗0、スキップ0 |
-| 元の添付版の全テスト | 387件成功。今回73件の回帰テストを追加 |
-| 3台のlocalhostリレーによる実WebSocket統合試験 | 20項目成功 |
-| JavaScript構文・相対import・入口資産・CSP検査 | 42モジュール成功 |
-| 配布用静的サイト | `npm run build` で生成 |
-| Pythonの変更箇所 | 構文確認と統合試験の実行成功 |
-| 差分の空白検査 | `git diff --check` 成功 |
-| 実ブラウザーの画素単位の位置確認 | 未実施。Chromium本体がこの環境にない |
+| Complete Node suite | 460 passed, 0 failed, 0 skipped |
+| Supplied baseline | 387 passed, with 73 regressions added in 1.3.6 |
+| Real WebSockets on three localhost relays | 20 checks passed |
+| JS syntax, relative imports, entry assets and CSP | 42 modules passed |
+| Static site | Generated with `npm run build` |
+| Changed Python code | Syntax and integration checks passed |
+| Whitespace | `git diff --check` passed |
+| Browser position in pixels | Untested because the Chromium binary was missing |
 
-Node.js v24.22.3、Python 3.12.14。Node本体の実行記録は `unit-tests.tap`、実通信は `transport-results.json` に保存した。現在のNode全体試験は `node --test --test-reporter=tap tests/*.test.js` で実行し、npm testと同じ全テストを対象にした。
+The run used Node.js v24.22.3 and Python 3.12.14. `unit-tests.tap` contains the Node results and `transport-results.json` contains the transport results. `node --test --test-reporter=tap tests/*.test.js` covered the same tests as `npm test`.
 
-## リレー拒否と送信
+## Refusals and publication
 
-- CLOSED、OK、限定的に認識できるNOTICEのkind・権限等の拒否を、通常の通信障害から分離する。
-- 拒否を受けたリレーへの残りのフィルター群・不足者補完・同じボタン操作中の範囲探索を止める。EOSEや保留中の署名検証を待たない。
-- 別の読み取りリレーが正常完了した場合は、その結果で続行する。読み取り台数は既存設定の範囲に従う。
-- 全拒否は完全な空一覧とは扱わない。任意の投稿参照は静かに終了し、必須の編集前確認は既存データを保持したまま中止する。
-- kind拒否を原因とするリレー全体の長時間休止を廃止。別kindの明示取得は可能。既存のレート制限休止は維持し、自動再送はしない。
-- 拒否先は新旧の未完了送信記録から再送対象として除外。明示的な `retryable:true` の通信障害やローカル保護エラーは失わない。
-- 投稿は設定済み全リレーへ同じ署名済みイベントを送る。読み取りリレー数による制限はない。全拒否時は投稿成功とせず、下書き・編集内容・フォロー状態を保持する。
-- ネイティブ統合試験では3サーバー全部がEVENTを受け取るまでACKを一切返さず、その後2台受理・1台拒否で完了させた。各サーバーの記録でも当該投稿は1回ずつだった。
-- フォロワー探索で拒否された経路が永久に未完了になる問題と、全探索先の拒否・失敗時に既存一覧を失う問題を修正した。
+- The client separates kind and permission refusals in CLOSED, OK and recognized NOTICE messages from ordinary transport errors.
+- Refusal stops remaining filter groups, missing-author repairs and range probes for that relay during the click. Neither EOSE nor pending signature verification holds up completion.
+- Other successful read relays can supply results within the configured count. If all refuse, optional post references end quietly and mandatory pre-edit checks stop while retaining existing data. Universal refusal cannot establish an empty list.
+- A kind refusal no longer imposes an extended relay-wide cooldown. An explicit read for a different kind can proceed. Rate-limit cooldowns remain in force without automatic retries.
+- Both old and new pending records exclude refused destinations from retries. Explicit `retryable:true` transport failures and local protection errors retain their status.
+- All configured relays receive the same signed event regardless of the read count. If all refuse, the app preserves drafts, edits and follow state without reporting success.
+- The native test withheld ACKs until all three servers received EVENT. Two accepted and one refused. Each server logged the post once.
+- Follower discovery now finishes refused paths and preserves the previous list if all paths fail or refuse.
 
-## ページングと表示位置
+## Paging and reading position
 
-- 上下の連続押下では、前回取得したID・時刻の境界から継続する。表示されたページでも全件非表示のページでも同じ扱いとなる。
-- 手動スクロールで画面端が変われば、実際の画面端を新しい起点にする。
-- 取得中の状況文の高さ変化、応答待ち中のスクロール、失敗した最新取得で元の位置へ飛ぶ経路を回帰確認した。
-- 最新取得の成功時だけ一覧と方向別の継続位置をリセットする。
-- 空の上方向区間は探索済み時刻から続行する。次の秒では境界秒を含め、遅れて届いた同秒イベントの余地を残す。
-- 同秒80件、起点ID61、リレーの暗黙上限3件という再現例では、旧版が近くのID31〜60を飛ばしてID1〜3を返した。修正版はlimit30→60の2回で未確認の境界と判断し、位置を保持する。上限がなければlimit30→60→120で正しい近傍30件を取得する。
-- 読み込み中に投稿したイベントを、遅い最新応答・プロフィール取得失敗の巻き戻しで失わない。未確定の一覧を投稿追加によって先に表示しない。投稿追加時の位置も保持する。
+- Repeated Up or Down continues from previously fetched IDs and timestamps, including entirely hidden pages. In this version manual scrolling changes the anchor to the actual viewport edge.
+- Regression tests covered status-height changes during a read, scrolling while waiting for a response and jumps to an old position after a failed Latest. Only successful Latest resets both the list and directional continuation state.
+- Empty upward ranges continue from the time already searched. A later second includes the boundary second to catch late events.
+- With 80 events in one second, anchor ID 61 and an implicit relay cap of three, the old client skipped IDs 31–60 and returned IDs 1–3. The fix recognized the unresolved boundary after limits 30 → 60 and kept position. Without a cap, limits 30 → 60 → 120 returned the correct nearest 30.
+- Neither a delayed Latest response nor rollback after failed profile reads removed a post submitted during loading. Local insertion preserved position without exposing an uncommitted list.
 
-これらの表示試験は本体FeedViewを呼ぶ制御テストと限定DOMフィクスチャを含む。実ブラウザーのレイアウトエンジン、画像の遅延読み込みやフォントの変化まで実測した結果ではない。
+These tests used the production FeedView with controlled operations and limited DOM fixtures. They did not measure real layout, lazy image loads or font changes.
 
-## 高速化の計測
+## Performance measurements
 
-添付原版と修正版を同じプロセス・同じ公開署名済みデータで比較した。プロフィール以外の取得結果キャッシュは追加していない。
+Both versions ran in the same process on the same signed public fixtures. Only profiles were cached.
 
-| 処理 | 原版1.3.5 | 修正版1.3.6 | 条件 |
+| Operation | 1.3.5 | 1.3.6 | Conditions |
 | --- | ---: | ---: | --- |
-| 220件のイベントID・BIP-340署名検証 | 596.74ms | 382.33ms | 7回の中央値。毎回全件を再検証 |
-| 同じ署名済みイベント30フレーム | 80.742ms / 検証30回 | 3.109ms / 検証1回 | 同一購読内。検証関数は両版とも原版を使用 |
-| 未対応kindのNOTICE＋正常リレー | 152.259ms / 全体未完了 | 4.923ms / 正常結果で完了 | 試験用タイムアウト150ms。7回の中央値 |
+| Event IDs and BIP-340 signatures for 220 events | 596.74 ms | 382.33 ms | Median of 7, all events reverified each time |
+| 30 frames of one signed event | 80.742 ms / 30 checks | 3.109 ms / 1 check | One subscription, baseline verifier in both versions |
+| Unsupported kind NOTICE and a healthy relay | 152.259 ms / incomplete | 4.923 ms / completed from healthy relay | 150 ms test timeout, median of 7 |
 
-純粋なイベント検証の処理時間は、この条件で約35.9%短縮した。共有倍算と一時的な定数個の点だけで計算し、検証結果を保存しない。公式BIP-340の19検証ベクトルも全体テストに含む。
+Verification time alone fell about 35.9% under these conditions. The implementation shared doubling work, used a constant number of temporary points and retained no verification results. The full suite included 19 official BIP-340 verification vectors.
 
-重複の試験では次の明示取得でも再び署名検証することを確認した。NOTICEの試験は、認識できなかった拒否でタイムアウトを待つ経路を解消したことを測る。本番のタイムアウト値は変更していない。公開リレーの遅延、TLS、ブラウザー描画、回線状況を含む画面全体の高速化率ではない。
+The duplicate test confirmed that the next explicit read reverified the signature. The NOTICE test measured the wait avoided by recognizing the refusal. Production timeouts stayed unchanged. These timings exclude public relay latency, TLS, rendering and network conditions.
 
-生の結果と再現条件は `verification-benchmark-results.json` と `transport-benchmark-results.json`、再現コマンドは `TESTING.md` にある。
+The original report identified `verification-benchmark-results.json` and `transport-benchmark-results.json` as raw data and `TESTING.md` as the source of reproduction commands.
 
-## その他の不具合
+## Other fixes
 
-- プロフィール保存先が使えない場合のメモリ上限を2000件に統一。
-- 保存に失敗した古いメモリ情報が、別タブで保存した新しいプロフィールを上書き・隠蔽しないよう比較。
-- 同時更新時の非IDB経路の非同期読取競合、IDBの読取中断を処理。
-- 最新プロフィールの抽出を著者単位の一度の走査へ変更し、最新1件の選択に全件ソートを使わない。
-- 引用と同じIDのマーカーなしeタグを、返信スレッドの根として誤継承しない。
-- 不正なOKの型、接続確立中の中止、保存障害時の未完了Promiseも回帰確認した。
+- The memory limit for unavailable profile storage became 2,000 entries.
+- An old failed write in memory cannot hide or overwrite a newer profile saved by another tab.
+- Tests covered concurrent reads outside IndexedDB, aborted IndexedDB reads, malformed OK types, cancellation during connection and unresolved promises after storage failure.
+- Selecting the latest profile now takes one pass per author without a full sort.
+- An unmarked e tag sharing a quote ID no longer becomes the inherited reply-thread root.
 
-## 限界と未検証範囲
+## Limits and untested cases
 
-1. ブラウザー試験は `CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_persistence.py` を試したが、実体 `/usr/lib/chromium/chromium` がなく起動できなかった。実ブラウザーでの位置の画素実測、ネイティブSharedWorker・Web Locks・IndexedDB、実際のNIP-07拡張機能は今回の合格数に含めていない。
-2. 公開リレーと実アカウントへの投稿は行っていない。通信検証の送信先はlocalhost、署名鍵は公開テスト用だけを使用した。
-3. NIP-01のsince/untilは秒単位の包含条件で、排他的な時刻＋IDの続きを指定する機能はない。境界秒のイベント自体の再受信を完全になくす仕様ではない。
-4. リレーが同秒の返却数を黙って減らした場合、本当に少ない応答と隠れた上限を応答だけで区別できないことがある。検出した曖昧な上方向境界では安全に停止する。起点を保持していない正常な少数イベントのリレーでも、同じ曖昧さにより停止し得る。「最新」または表示位置の変更で再開する。
-5. 下方向と通常の最新取得は既存のEOSE終端判定を維持する。任意の虚偽応答・すべての非標準リレーについて完全な取得を保証するものではない。
-6. NOTICEは仕様上自由文なので、すべての独自文言を拒否として識別できるわけではない。認識できない異常や通信切断は通常の失敗として扱う。
+1. `CHROMIUM_PATH=/usr/bin/chromium python3 tests/browser_persistence.py` could not start because `/usr/lib/chromium/chromium` was missing. The passes exclude browser pixel positions, native SharedWorker, Web Locks, IndexedDB and real NIP-07 extensions.
+2. Only localhost relays and public test signing keys participated. No public relay or real account received a post.
+3. NIP-01 since/until are inclusive at second resolution. There is no exclusive time-plus-ID continuation, so boundary events can repeat on the wire.
+4. A silent cap within a second can resemble a genuinely short result. The client stopped at ambiguous upward boundaries, even on some honest relays with sparse data and no anchor. This version allowed resumption through Latest or a changed viewport.
+5. Down and ordinary Latest kept the prior EOSE completion rule. Dishonest or nonstandard relays can still omit events.
+6. NOTICE permits free text. Unknown wording or disconnects remain ordinary failures.
 
-仕様確認: [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)、[NIP-10](https://github.com/nostr-protocol/nips/blob/master/10.md)。2026-11-30に公式文書を確認した。
-
-前版の検証文書・ログは `history/1.3.5/` に残した。その他の既存の過去レポートを今回の実行実績に数えていない。
+The project checked [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md) and [NIP-10](https://github.com/nostr-protocol/nips/blob/master/10.md) on 2026-11-30. Previous reports and logs remain in `docs/history/1.3.5/` and do not count toward this run.

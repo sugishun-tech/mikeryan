@@ -1,38 +1,38 @@
-# 舞久雷庵 1.3.9 の検証記録
+# Test results for 舞久雷庵 1.3.9
 
-2026年12月12日。Node.js v24.24.0。比較対象は1.3.8。各条件を5回測定し、各列の中央値をミリ秒で示す。
+2026-12-12. Node.js v24.24.0 ran the comparison against 1.3.8. Each column shows the median of five runs per condition in milliseconds.
 
-## 既知20人と未取得10人が混在する場合
+## 20 known and 10 unknown authors
 
-既存30件の一覧で「下」「上」「最新」を個別に実行し、同じ署名済み30件を取得した。模擬リレーは1台。同じリレーへの要求間隔は既定の1,200ミリ秒。未取得の10人をまとめて問い合わせ、1人について模擬NIP-05の応答を400ミリ秒遅延させた。新規行が初めて模擬DOMに入った時点と、30件が揃った時点、ボタンが再び使える時点をそれぞれ測った。
+Down (「下」), Up (「上」) and Latest (「最新」) each started with 30 rows and fetched the same 30 signed posts. One simulated relay used the default 1,200 ms spacing. A batch fetched the 10 unknown profiles, with a simulated 400 ms NIP-05 delay for one. Measurements recorded the first addition to the simulated DOM, all 30 rows and button availability separately.
 
-| 操作 | 初回追加 1.3.8 → 1.3.9 | 最初の件数 | 30件表示 1.3.8 → 1.3.9 | 再操作 1.3.8 → 1.3.9 |
+| Action | First addition 1.3.8 → 1.3.9 | Initial rows | All 30 visible 1.3.8 → 1.3.9 | Button ready 1.3.8 → 1.3.9 |
 |---|---:|---:|---:|---:|
-| 下 | 26.14 → 27.10 | 20 → 20 | 1,211.43 → 1,211.06 | 1,211.61 → 1,211.20 |
-| 上 | 1,612.42 → 26.29 | 30 → 20 | 1,612.42 → 1,210.84 | 1,612.46 → 1,211.14 |
-| 最新 | 1,611.50 → 28.36 | 30 → 20 | 1,611.50 → 1,211.24 | 1,611.67 → 1,211.46 |
+| Down | 26.14 → 27.10 | 20 → 20 | 1,211.43 → 1,211.06 | 1,211.61 → 1,211.20 |
+| Up | 1,612.42 → 26.29 | 30 → 20 | 1,612.42 → 1,210.84 | 1,612.46 → 1,211.14 |
+| Latest | 1,611.50 → 28.36 | 30 → 20 | 1,611.50 → 1,211.24 | 1,611.67 → 1,211.46 |
 
-「上」「最新」は表示条件を満たす20件が先に並ぶ。1.3.8ですでに先行表示していた「下」はほぼ同じ。各操作のREQは両版とも投稿1回とプロフィール1回。NIP-05の結果保存までの時間は両版とも約1.61秒。認証結果が必要な表示条件の例外は成功後に反映する。
+Up and Latest now show the 20 eligible posts first. Down already did so in 1.3.8 and changed little. Each action used one post and one profile REQ in both versions. Saving the NIP-05 result took about 1.61 seconds in each version. Visibility exceptions requiring verification apply after success.
 
-## 全員のプロフィールが既知の場合
+## All profiles known
 
-NIP-05を無効にして、30件すべてが揃うまでを測定した。2台の場合は両方が同じデータを返す。リレーごとに投稿のREQは1回。プロフィールのREQは0回。
+With NIP-05 disabled, measurements covered the time to all 30 rows. In the two-relay case both returned identical data. Each relay received one post REQ and zero profile REQs.
 
-| 操作 | 1台 1.3.8 → 1.3.9 | 2台 1.3.8 → 1.3.9 |
+| Action | One relay 1.3.8 → 1.3.9 | Two relays 1.3.8 → 1.3.9 |
 |---|---:|---:|
-| 下 | 27.24 → 26.39 | 47.05 → 29.57 |
-| 上 | 26.55 → 25.71 | 47.69 → 25.88 |
-| 最新 | 26.03 → 25.35 | 51.87 → 27.76 |
+| Down | 27.24 → 26.39 | 47.05 → 29.57 |
+| Up | 26.55 → 25.71 | 47.69 → 25.88 |
+| Latest | 26.03 → 25.35 | 51.87 → 27.76 |
 
-リレー1台では境界確認を含めた投稿の署名検証が両版とも31回。2台では全操作で62回から31回に減った。重複が少ないと削減幅も小さくなる。イベントIDだけが一致し、署名や本文が異なる場合の検査も行った。
+With one relay each version verified 31 signatures including the boundary check. With two, verification fell from 62 to 31 for each action. Fewer duplicate posts yield smaller savings. Tests also covered matching event IDs with different signatures or text.
 
-## 検証範囲
+## Coverage
 
-- 構文・相対インポートなどの検査は47モジュールで合格。Node.jsのテストは516件合格、失敗・スキップともに0件。
-- ローカルリレーと標準WebSocketを使った通信20件、フィード操作16件が合格。フィードはミュートを含む取得位置、同秒の遅着、拒否応答、再試行、一覧のリセットを確認した。
-- 「下」13条件と「上」6条件の取得試験で、追加IDと順序が期待値に一致した。リレーの件数上限で境界を確定できない条件では、該当範囲を飛ばさずに停止した。1.3.8との比較でREQ数と受信件数は同じ。
-- 3操作それぞれの先行表示、失敗時の復旧、取得中の自作投稿、認証の完了と次の読み込みの競合を確認した。連続する30行を1回の一覧操作で反映し、追加読み込みで既存行の要素を維持することも確認した。
+- Syntax, relative imports and related checks passed for 47 modules. All 516 Node.js tests passed with 0 failures and 0 skips.
+- A local relay setup and native WebSockets passed 20 transport and 16 feed checks. Feed cases covered retrieval positions with mutes, late same-second arrivals, refusal, retry and list reset.
+- Added IDs and order matched expectations in 13 Down and 6 Up cases. Unresolved boundaries at relay caps stopped progress without skipping the range. REQ and received counts matched 1.3.8.
+- Each action covered early display, recovery on failure, posting during retrieval and races between verification completion and another fetch. Tests also confirmed insertion of 30 consecutive rows with one list operation and retention of existing elements on additional reads.
 
-計測は本体のフィード処理、署名検証、ミュート判定を使用。リレーとプロフィール保存先はメモリ上で模擬した。公開リレー、実ブラウザーのレイアウト・描画、本文や画像の表示は未計測。実効速度は回線、リレー間の投稿の重なり、投稿者情報の取得状況に左右される。
+Measurements used production feed logic, signature verification and mute checks with simulated in-memory relays and profile storage. They excluded public relays, real browser layout and painting, text and images. Effective speed depends on the connection, overlap between relays and profile availability.
 
-[再現手順](./TESTING.md) · [1台の計測](./timeline-benchmark-results.json) · [2台の計測](./timeline-benchmark-pair.json) · [下の取得範囲](./down-benchmark-results.json) · [上の取得範囲](./feed-benchmark-results.json) · [全テスト記録](./unit-tests.tap) · [フィード操作](./feed-loopback-results.txt) · [通信試験](./transport-results.json) · [1.3.8の記録](../1.3.8/TEST_RESULTS.md)
+[Procedure](./TESTING.md) · [One relay](./timeline-benchmark-results.json) · [Two relays](./timeline-benchmark-pair.json) · [Down coverage](./down-benchmark-results.json) · [Up coverage](./feed-benchmark-results.json) · [All tests](./unit-tests.tap) · [Feed actions](./feed-loopback-results.txt) · [Transport](./transport-results.json) · [1.3.8 record](../1.3.8/TEST_RESULTS.md)

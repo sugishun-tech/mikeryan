@@ -1,3 +1,3 @@
-# 1.3.2の記録
+# 1.3.2 record
 
-アップロードされた1.3.2に含まれていた検証結果です。1.3.3の検証結果ではありません。
+These results belong to the uploaded 1.3.2 release. They predate 1.3.3.

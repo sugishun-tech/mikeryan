@@ -1,42 +1,42 @@
-# 舞久雷庵 1.3.8 の検証記録
+# Test results for 舞久雷庵 1.3.8
 
-2026年12月12日。比較対象は1.3.7。Node.js v24.24.0。シナリオごとの実行記録はこの文書の末尾から参照できる。
+2026-12-12. Node.js v24.24.0 ran the comparison against 1.3.7. Links at the end lead to individual scenarios.
 
-## 「下」の表示までの時間
+## Time to display after Down (「下」)
 
-既存60件に署名済み30件を追加。リレー1台、要求間隔1,200ミリ秒。5回の中央値をミリ秒で記載した。最初の表示は、模擬DOMに新しい行が最初に追加された時点。完了はボタンの処理が終了した時点を表す。投稿の署名検証・プロフィール取得・送信間隔の待ちを含む。リレーとプロフィールストアはメモリ上の模擬環境。NIP-05は無効。ネットワーク遅延、実ブラウザーのレイアウト、本文・画像の描画を含まない。
+One relay with 1,200 ms pacing supplied 30 signed posts for a list of 60. Times are medians of five runs in milliseconds. First display marks the first new row added to a simulated DOM. Completion marks the end of button handling. Measurements include signature verification, profile retrieval and pacing waits. The relay and profile store ran in memory with NIP-05 disabled. Measurements exclude network latency, browser layout and text and image painting.
 
-| 条件 | 旧版の最初の表示 | 1.3.8の最初の表示 | 旧版の完了 | 1.3.8の完了 | REQ数の変化 |
+| Condition | Old first display | 1.3.8 first display | Old completion | 1.3.8 completion | REQs |
 |---|---:|---:|---:|---:|---:|
-| 全員既知、上限なし | 27.97 | 25.87 | 28.01 | 25.93 | 1 → 1 |
-| 20人既知・10人未知、上限なし | 1,211.65 | 26.62 | 1,211.67 | 1,211.61 | 2 → 2 |
-| 全員既知、リレー上限30件 | 2,405.96 | 1,204.32 | 2,406.02 | 1,204.33 | 3 → 2 |
-| 全員既知、リレー上限10件 | 6,021.89 | 3,607.38 | 6,021.90 | 3,607.39 | 6 → 4 |
+| All known, uncapped | 27.97 | 25.87 | 28.01 | 25.93 | 1 → 1 |
+| 20 known and 10 unknown, uncapped | 1,211.65 | 26.62 | 1,211.67 | 1,211.61 | 2 → 2 |
+| All known, relay cap 30 | 2,405.96 | 1,204.32 | 2,406.02 | 1,204.33 | 3 → 2 |
+| All known, relay cap 10 | 6,021.89 | 3,607.38 | 6,021.90 | 3,607.39 | 6 → 4 |
 
-20人既知の条件では旧版は30件まとめて表示し、1.3.8は先に20件を表示してから残りを時刻・ID順に加えた。30件すべての完了時間はほぼ同じ。30人とも未知の場合は、表示条件の判定に必要な投稿者情報が届くまで待つ。全員既知で制限のないリレーでは両版とも1回の照会で完了する。数ミリ秒の差を普遍的な速度差とみなせない。
+With 20 known authors the old version displayed all 30 together. Version 1.3.8 showed 20 first and inserted the rest in timestamp and ID order. Completion times stayed close. When all 30 authors are unknown, visibility checks must wait for their profiles. With all authors known and an uncapped relay, both versions finish in one query. Differences of a few milliseconds may not generalize.
 
-## 取得範囲と末尾の検証
+## Retrieval coverage and the end of history
 
-- 1リレー、複数リレー、複数投稿者条件、同秒集中、暗黙の上限など13条件の「下」で、追加した投稿ID・順序・取得位置を照合。別に「上」の6条件も新旧で照合した。
-- 件数設定とリレー上限を変え、重複・同秒投稿を含む1〜2台の模擬リレーで200通りの履歴を最後まで取得した。各秒の投稿数はリレー上限未満に設定。欠落・重複・順序違いは0。
-- 1.3.7では、取得対象の最後の秒に7件あり、そのうち4件でリレーの上限に達すると、さらに古い秒が空だったため3件を残して終了する場合があった。1.3.8では最後の秒を再度含めて残りを取得できる。追加の確認により、実際に残りが7件や15件の場合は2回から3回に照会が増えた。片方のリレーや投稿者グループだけ履歴が短い場合にも追加の確認があり得る。
-- 同じ秒に100件集中し、リレーが上限30件で同一の先頭しか返さず、さらに古い投稿があるときは、続きが未確定のまま古い秒に飛ばず警告する。リレーが応答から黙って取り除いた投稿、最後の秒だけで上限を超えて残りが見えない場合、通過済みの時刻への遅着は完全な取得を保証できない。
+- Thirteen Down cases compared added IDs, order and retrieval positions for one or more relays, multiple author filters, dense same-second events and silent caps. Six Up cases also compared both versions.
+- Tests fetched 200 generated histories to completion on one or two simulated relays with varying page sizes and caps, duplicates and same-second posts. Counts per second stayed below relay caps. No gaps, duplicates or ordering errors occurred.
+- In 1.3.7, a relay cap after four of seven posts in the final second could leave three behind when older seconds were empty. Version 1.3.8 includes that second again to retrieve the remainder. Confirmation increased queries from two to three when exactly 7 or 15 posts remained. A shorter history on one relay or author group can also cost another check.
+- In one test, 100 events shared a second and older posts existed. When the relay kept returning only the first 30, the client warned and held the unresolved boundary. It cannot guarantee discovery of silently omitted posts, excess posts hidden in the last second or late arrivals at previously covered timestamps.
 
-## 描画・プロフィール・競合
+## Rendering, profiles and races
 
-- 既存3,000件に新しい投稿者の30件を追加する模擬DOM試験で、既存の表示条件に変更がなければ投稿の表示判定は30回、一覧末尾への追加は1回。従来は3,030回の判定と30回の追加が発生した。
-- 取得済みプロフィール、未取得プロフィール、公開鍵ミュートなどを混ぜて先行表示を確認した。必要なプロフィール取得の失敗時は先行表示と位置を戻し、待機中に投稿した自分の投稿を維持した。
-- 応答を遅延させた検証用のNIP-05処理で、認証の完了前にボタンが有効になること、認証成功後の例外適用、認証失敗時の非表示、別の読み込みやミュート変更との競合、最新取得後の旧投稿の再表示防止を確認した。実サイトのNIP-05通信は行っていない。
+- Appending 30 posts by new authors to 3,000 rows in a simulated DOM took 30 visibility checks and one append when existing conditions stayed unchanged. Previously it took 3,030 checks and 30 appends.
+- Early display tests mixed known and unknown profiles with public key mutes. When required profile retrieval failed, the view rolled back provisional rows and position while preserving posts written during the wait.
+- Delayed NIP-05 fixtures checked button availability before verification, exceptions after success, hidden results on failure, races with another fetch or mute changes, and stale posts staying absent after Latest. No live NIP-05 requests occurred.
 
-## 試験結果
+## Test results
 
-| 試験 | 結果 |
+| Test | Result |
 |---|---|
-| 自動テスト | 497件合格、失敗0、スキップ0 |
-| 構文・相対参照・入口資産・CSP | 45モジュール合格 |
-| 署名付き投稿のローカルWebSocket試験 | 16操作合格。固定高の模擬DOMを使用 |
-| ローカルリレー3台による通信試験 | 20項目合格 |
+| Automated tests | 497 passed, 0 failed, 0 skipped |
+| Syntax, relative references, entry assets and CSP | 45 modules passed |
+| Signed posts over local WebSockets | 16 actions passed using a fixed-height simulated DOM |
+| Transport with three local relays | 20 passed |
 
-補完を1回にまとめた条件と、短い初期履歴の確認に合わせて、2つの既存テストの照会回数の判定を更新した。確認対象の「上」の照会回数を初期取得から分けた。ブラウザー実行ファイルがないため実際のFirefoxやChromium上の描画は未検証。公開リレー、実アカウント、実際の署名拡張を使った確認は行っていない。
+Two existing query-count expectations changed for single-step recovery and short initial histories. Counts for Up were separated from initial loading. Missing browser executables prevented Firefox and Chromium rendering checks. Public relays, real accounts and signing extensions remained untested.
 
-[試験方法](./TESTING.md) · [時間計測](./down-view-benchmark-results.json) · [下の照会回数](./down-benchmark-results.json) · [上の照会回数](./feed-benchmark-results.json) · [全テスト記録](./unit-tests.tap) · [フィード操作](./feed-loopback-results.txt) · [通信試験](./transport-results.json) · [旧版の記録](../1.3.7/TEST_RESULTS.md)
+[Procedure](./TESTING.md) · [Timings](./down-view-benchmark-results.json) · [Down queries](./down-benchmark-results.json) · [Up queries](./feed-benchmark-results.json) · [All tests](./unit-tests.tap) · [Feed actions](./feed-loopback-results.txt) · [Transport](./transport-results.json) · [Previous release](../1.3.7/TEST_RESULTS.md)

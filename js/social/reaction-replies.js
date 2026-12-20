@@ -1,7 +1,7 @@
-import { APP_NAME, storagePrefix } from '../core/config.js?v=1.3.11';
-import { Emitter, isHex, normalizeRelay, unique } from '../core/utils.js?v=1.3.11';
-import { verifyEvent } from '../core/crypto.js?v=1.3.11';
-import { isRetryableDelivery } from './delivery.js?v=1.3.11';
+import { APP_NAME, storagePrefix } from '../core/config.js?v=1.3.12';
+import { Emitter, isHex, normalizeRelay, unique } from '../core/utils.js?v=1.3.12';
+import { verifyEvent } from '../core/crypto.js?v=1.3.12';
+import { isRetryableDelivery, retryRelays, validDeliveryResults } from './delivery.js?v=1.3.12';
 
 const LOOKUP_LIMIT = 100;
 const lastTag = (event, name) => {
@@ -76,8 +76,7 @@ export class ReactionReplies extends Emitter {
         event.content !== '+' || exact('e').length !== 1 || exact('p').length !== 1 ||
         exact('p')[0][1] !== target.pubkey || exact('k').length !== 1 || exact('k')[0][1] !== '7' ||
         tags.some(tag => !['e', 'p', 'k', 'client'].includes(tag[0])) ||
-        !Array.isArray(record.results) || !record.results.length ||
-        record.results.some(result => !normalizeRelay(result?.relay) || typeof result.accepted !== 'boolean') ||
+        !validDeliveryResults(record.results) ||
         !await verifyEvent(target) || !await verifyEvent(event)) {
       throw new Error('いいねの送信記録を検証できません。新しいいいねは作成しません');
     }
@@ -259,7 +258,7 @@ export class ReactionReplies extends Emitter {
     this.social.checkSession(context);
     return rows.sort((a, b) => b.time - a.time);
   }
-  retry(event) {
+  retry(event, displayed) {
     const context = this.social.sessionContext();
     if (event?.pubkey !== context.pubkey || event.kind !== 7) return Promise.reject(new Error('自分が送信したいいねだけを再送できます'));
     const id = targetId(event), key = `${context.pubkey}:${id}`;
@@ -269,7 +268,7 @@ export class ReactionReplies extends Emitter {
       await this.validateRecord(record, context.pubkey, id);
       this.social.checkSession(context);
       if (record.event.id !== event.id) throw new Error('保存済みのいいねとイベントIDが一致しません');
-      const relays = record.results.filter(isRetryableDelivery).map(result => result.relay);
+      const relays = retryRelays(record.results, displayed);
       if (!relays.length) return accepted(record) ? record.event : null;
       // A previous failed storage write can be available only in this tab's
       // memory. Re-establish durable recovery before any retry reaches a relay.

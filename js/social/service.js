@@ -1,8 +1,10 @@
-import { relayEntries, relayListTags, changeRelayTags } from '../profiles/relay-list.js?v=1.3.11';
-import { APP_NAME, OUTBOX_RETENTION, storagePrefix } from '../core/config.js?v=1.3.11';
-import { Emitter, compareEvents, isHex, latest, nowSeconds, normalizeRelay, parseJSON, replyTags, unique } from '../core/utils.js?v=1.3.11';
-import { ReactionReplies } from './reaction-replies.js?v=1.3.11';
-import { isRetryableDelivery, normalizeDelivery } from './delivery.js?v=1.3.11';
+import { relayEntries, relayListTags, changeRelayTags } from '../profiles/relay-list.js?v=1.3.12';
+import { APP_NAME, OUTBOX_RETENTION, storagePrefix } from '../core/config.js?v=1.3.12';
+import { Emitter, compareEvents, isHex, latest, nowSeconds, normalizeRelay, parseJSON, replyTags, unique } from '../core/utils.js?v=1.3.12';
+import { snapshotSignedEvent } from '../auth/session.js?v=1.3.12';
+import { verifyEvent } from '../core/crypto.js?v=1.3.12';
+import { ReactionReplies } from './reaction-replies.js?v=1.3.12';
+import { isRetryableDelivery, normalizeDelivery, retryRelays } from './delivery.js?v=1.3.12';
 const pubkeys = event => unique((event?.tags ?? []).filter(t=>t[0]==='p' && isHex(t[1])).map(t=>t[1]));
 const REACTION_REPLY = Symbol('notification reaction reply');
 const checkOutgoing = (event, permission) => { if (event.kind === 7 && permission !== REACTION_REPLY) throw new Error('いいねの送信は通知のリアクション専用ボタンから行ってください'); };
@@ -11,6 +13,7 @@ export class Social extends Emitter {
   constructor(repository, session, settings, storage, network) {
     super(); this.repo=repository;this.session=session;this.settings=settings;this.storage=storage;this.network=network;
     this.following=new Set();this.followingKnown=false;this.pending=new Set();this.writeQueue=Promise.resolve();this.outboxQueue=Promise.resolve();this.deliveries=new Map();
+    this.actions=new Map();
     this.reactionReplies=new ReactionReplies(this,(event,relays,results,onDelivery)=>this.sendSigned(event,relays,results,REACTION_REPLY,onDelivery));
     this.repo.on('replace',({event})=>{if(event.pubkey===this.session.pubkey && event.kind===3){this.following=new Set(pubkeys(event));this.followingKnown=true;this.emit('following',this.following);}});
   }
@@ -27,11 +30,14 @@ export class Social extends Emitter {
     if(this.session.pubkey!==key||generation!==this.repo.generation)return;
     this.following=new Set(pubkeys(latest([contacts,this.repo.replacements?.get(`3:${key}`)])));this.followingKnown=true;this.emit('following',this.following);
   }
-  sessionContext() { return {pubkey:this.session.pubkey, epoch:this.session.epoch}; }
+  sessionContext() {
+    return {pubkey:this.session.pubkey, epoch:this.session.epoch, relays:JSON.stringify(this.settings.value.relays)};
+  }
   sameSession(context) { return !!context.pubkey && this.session.pubkey === context.pubkey && this.session.epoch === context.epoch; }
   checkSession(context) {
     if (!context.pubkey) throw new Error('ログインしてください');
-    if (!this.sameSession(context)) throw new Error('操作中にアカウントが変更されました。元のアカウントで操作し直してください');
+    if (this.session.loginPromise || !this.sameSession(context)) throw new Error('操作中にアカウントが変更されました。元のアカウントで操作し直してください');
+    if (context.relays !== JSON.stringify(this.settings.value.relays)) throw new Error('送信先リレーが変更されました。設定を確認して操作し直してください');
   }
   async publish(template, context = this.sessionContext()) {
     checkOutgoing(template);
@@ -48,7 +54,7 @@ export class Social extends Emitter {
     const task = async () => {
       const key=`outbox:${event.pubkey}`, stored=await this.storage.get(key);
       const outbox=Array.isArray(stored)?stored:[];
-      const previous=outbox.find(item=>item.event?.id===event.id);
+      const previous=outbox.find(item=>item?.event?.id===event.id);
       const merged=new Map();
       for (const raw of [...(previous?.results??[]),...results]) {
         const result=normalizeDelivery(raw);if(!result)continue;
@@ -57,10 +63,10 @@ export class Social extends Emitter {
         // accepted result or requeue an explicit terminal relay refusal.
         if (!old?.accepted && (result.accepted || !old?.ignored || result.ignored)) merged.set(result.relay,result);
       }
-      const delivery=[...merged.values()], remaining=outbox.filter(item=>item.event?.id!==event.id);
+      const delivery=[...merged.values()], remaining=outbox.filter(item=>item?.event?.id!==event.id);
       if (!delivery.length || delivery.some(isRetryableDelivery)) remaining.push({event,results:delivery,time:previous?.time??Date.now()});
       const persistent=await this.storage.set(key,remaining.slice(-30),OUTBOX_RETENTION)!==false;
-      if (!persistent) this.emit('notice','再送情報を永続保存できません。このタブを閉じる前に保存許可・容量を確認してください');
+      if (!persistent && this.session.pubkey===event.pubkey) this.emit('notice','再送情報を永続保存できません。このタブを閉じる前に保存許可・容量を確認してください');
       return {results:delivery,persistent};
     };
     const run=this.outboxQueue.then(()=>globalThis.navigator?.locks
@@ -69,56 +75,98 @@ export class Social extends Emitter {
   }
   sendSigned(event, relays = this.settings.value.relays, acceptedResults = [], permission, onDelivery) {
     try { checkOutgoing(event,permission); } catch (error) { return Promise.reject(error); }
-    if (this.deliveries.has(event.id)) return this.deliveries.get(event.id);
     const context=this.sessionContext(), generation=this.repo.generation;
-    const job=(async()=>{
-      this.checkSession(context);
-      if (event.pubkey!==context.pubkey) throw new Error('別アカウントの送信は再実行できません');
-      const targets=unique(relays.map(normalizeRelay));
-      if (!targets.length || targets.includes(null)) throw new Error('送信先リレーが不正です');
-      // Persist BEFORE transport: a crashed worker or lost OK must not lose the
-      // exact signed event, or encourage composing a duplicate post.
-      await this.updateOutbox(event,[...acceptedResults,...targets.map(relay=>({relay,accepted:false,reason:'送信結果を確認中'}))]);
-      this.checkSession(context);
-      let response;
-      try { response=await this.network.publish({event,relays:targets,gap:this.settings.value.requestGapMs}); }
-      catch(error) { response={results:targets.map(relay=>({relay,accepted:false,retryable:true,reason:error?.message||'送信結果を確認できません'}))}; }
-      const saved=await this.updateOutbox(event,[...acceptedResults,...(response?.results??[])]);
-      const result={results:saved.results,accepted:saved.results.filter(r=>r.accepted).length,total:saved.results.length,
-        pending:saved.results.filter(isRetryableDelivery).length,ignored:saved.results.filter(r=>r.ignored).length};
-      if(onDelivery)await onDelivery(result);
-      this.emit('delivery',result);
-      if (!result.accepted && !result.pending) {
-        this.emit('notice','このイベントを受理したリレーがないため、送信は完了していません。拒否したリレーには再送しません');
-        return null;
-      }
-      if (!result.accepted) throw new Error(saved.persistent
-        ? 'どのリレーにも受理を確認できませんでした。署名済みイベントを設定の「未完了の送信」に保存しました。新しく投稿し直す前に、そちらから再送してください'
-        : 'どのリレーにも受理を確認できず、再送情報の永続保存にも失敗しました。このタブを閉じず、設定の「未完了の送信」から再送してください');
-      if (this.sameSession(context) && generation===this.repo.generation) {
-        try { await this.repo.published(event); }
-        catch(error) { this.emit('notice',`送信は完了しましたが、画面への反映に失敗しました: ${error?.message??'表示更新失敗'}`); }
-      }
-      if (result.pending) this.emit('notice',`${result.accepted}リレーに保存しました。結果未確認の${result.pending}リレーは設定画面から再送できます`);
-      return event;
-    })().finally(()=>{if(this.deliveries.get(event.id)===job)this.deliveries.delete(event.id);});
+    const signed=snapshotSignedEvent(event), targets=[...relays];
+    return this.#delivery(signed,()=>this.#transmit(signed,targets,acceptedResults,onDelivery,context,generation));
+  }
+  // Serialize the entire delivery, not just individual outbox writes. A late
+  // timeout in a second tab must never recreate a row removed after an OK.
+  // Reaction replies already hold a separate account lock across the send.
+  #delivery(event,task) {
+    if(this.deliveries.has(event.id))return this.deliveries.get(event.id);
+    const locks=globalThis.navigator?.locks;
+    const run=event.kind!==7 && locks
+      ? locks.request(`${storagePrefix()}delivery:${event.id}`,{ifAvailable:true},lock=>{
+          if(!lock)throw new Error('別のタブで同じ投稿を送信中です。完了後に送信結果を確認してください');
+          return task();
+        })
+      : task();
+    const job=run.finally(()=>{if(this.deliveries.get(event.id)===job)this.deliveries.delete(event.id);});
     this.deliveries.set(event.id,job);return job;
   }
-  async retry(event) {
+  async #transmit(event,relays,acceptedResults,onDelivery,context,generation) {
+    this.checkSession(context);
+    if (event.pubkey!==context.pubkey) throw new Error('別アカウントの送信は再実行できません');
+    const targets=unique(relays.map(normalizeRelay));
+    if (!targets.length || targets.includes(null)) throw new Error('送信先リレーが不正です');
+    // Persist BEFORE transport: a crashed worker or lost OK must not lose the
+    // exact signed event, or encourage composing a duplicate post.
+    await this.updateOutbox(event,[...acceptedResults,...targets.map(relay=>({relay,accepted:false,reason:'送信結果を確認中'}))]);
+    this.checkSession(context);
+    let response;
+    try { response=await this.network.publish({event,relays:targets,gap:this.settings.value.requestGapMs}); }
+    catch(error) { response={results:targets.map(relay=>({relay,accepted:false,retryable:true,reason:error?.message||'送信結果を確認できません'}))}; }
+    // Count only explicit acknowledgements for the requested destinations.
+    // A missing or malformed result leaves a retryable entry, even if the
+    // provisional outbox write has since been evicted by another tab.
+    const reports=Array.isArray(response?.results) ? response.results : [];
+    const outcomes=targets.map(relay=>({relay,accepted:false,retryable:true,reason:'送信結果を確認できません'}));
+    for(const report of reports) {
+      if(typeof report?.accepted==='boolean' && targets.includes(normalizeRelay(report.relay)))outcomes.push(report);
+    }
+    const saved=await this.updateOutbox(event,[...acceptedResults,...outcomes]);
+    const result={results:saved.results,accepted:saved.results.filter(r=>r.accepted).length,total:saved.results.length,
+      pending:saved.results.filter(isRetryableDelivery).length,ignored:saved.results.filter(r=>r.ignored).length};
+    if(onDelivery)await onDelivery(result);
+    // Complete the original account's receipts even after logout, without
+    // surfacing a delivery status or triggering a render for another user.
+    if(!this.sameSession(context))return result.accepted ? event : null;
+    this.emit('delivery',result);
+    if (!result.accepted && !result.pending) {
+      this.emit('notice','このイベントを受理したリレーがないため、送信は完了していません。拒否したリレーには再送しません');
+      return null;
+    }
+    if (!result.accepted) throw new Error(saved.persistent
+      ? 'どのリレーにも受理を確認できませんでした。署名済みイベントを設定の「未完了の送信」に保存しました。新しく投稿し直す前に、そちらから再送してください'
+      : 'どのリレーにも受理を確認できず、再送情報の永続保存にも失敗しました。このタブを閉じず、設定の「未完了の送信」から再送してください');
+    if (this.sameSession(context) && generation===this.repo.generation) {
+      try { await this.repo.published(event); }
+      catch(error) { if(this.sameSession(context))this.emit('notice',`送信は完了しましたが、画面への反映に失敗しました: ${error?.message??'表示更新失敗'}`); }
+    }
+    if (result.pending && this.sameSession(context)) this.emit('notice',`${result.accepted}リレーに保存しました。結果未確認の${result.pending}リレーは設定画面から再送できます`);
+    return event;
+  }
+  shareAction(key,task) {
+    if(this.actions.has(key))return this.actions.get(key);
+    const job=task().finally(()=>this.actions.delete(key));
+    this.actions.set(key,job);return job;
+  }
+  async retry(event,displayed) {
     checkOutgoing(event);
     const context=this.sessionContext();this.checkSession(context);
     if(event.pubkey!==context.pubkey)throw new Error('別アカウントの送信は再実行できません');
-    if(this.deliveries.has(event.id))return this.deliveries.get(event.id);
-    const item=(await this.storage.get(`outbox:${event.pubkey}`)??[]).find(item=>item.event.id===event.id);
-    this.checkSession(context);
-    if(!item)return event;
-    const failed=item.results.filter(isRetryableDelivery).map(r=>r.relay);
-    if(!failed.length){await this.updateOutbox(event,item.results);return event;}
-    return this.sendSigned(event,failed,item.results.filter(r=>!isRetryableDelivery(r)));
+    const selected=snapshotSignedEvent(event), generation=this.repo.generation;
+    return this.#delivery(selected,async()=>{
+      const rows=await this.storage.get(`outbox:${context.pubkey}`);
+      this.checkSession(context);
+      const item=rows?.find(row=>row?.event?.id===selected.id);
+      if(!item)return null;
+      const stored=snapshotSignedEvent(item.event);
+      if(JSON.stringify(stored)!==JSON.stringify(selected) || !await verifyEvent(stored))
+        throw new Error('保存済みの送信内容または署名を検証できないため、再送を中止しました');
+      this.checkSession(context);
+      const failed=retryRelays(item.results,displayed);
+      if(!failed.length){await this.updateOutbox(stored,item.results);return item.results.some(r=>r.accepted)?stored:null;}
+      return this.#transmit(stored,failed,item.results.filter(r=>!isRetryableDelivery(r)),null,context,generation);
+    });
   }
   post(content, parent=null) {
     const text=String(content).trim();if(!text)throw new Error('本文を入力してください');
-    return this.publish({kind:1,content:text,tags:parent?replyTags(parent,this.session.pubkey):[]});
+    // Navigation can recreate a second enabled composer for the same draft
+    // before the first signature or acknowledgement arrives.
+    const context=this.sessionContext();
+    const key=JSON.stringify([context,parent?.id,text]);
+    return this.shareAction(key,()=>this.publish({kind:1,content:text,tags:parent?replyTags(parent,context.pubkey):[]},context));
   }
   exclusive(kind,task,context=this.sessionContext()) {
     const pubkey=context.pubkey;if(!pubkey)return Promise.reject(new Error('ログインしてください'));

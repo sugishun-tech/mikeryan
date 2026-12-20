@@ -1,3 +1,3 @@
-# 過去版の記録
+# Release archive
 
-このフォルダーは1.1.1リリース時の記録です。現在版の検証結果ではありません。
+This folder records release 1.1.1. Its results apply only to that version.
